@@ -169,3 +169,6 @@ After integration, git switch main; git pull --ff-only origin main. Run uv run -
 
 ## Transactional architecture correction (ADR-028 / PR #39)
 After merge, git switch main; git pull --ff-only origin main. Same command uv run --locked python -m planforge.cli --sample. No configuration changes. Offline suite 153 tests passed (48143712690). If native architect rejects a revision, retained accepted artifact remains available; actual final candidate still requires all mandatory coverage and matching native evidence. Corrected live sample pending; if incomplete, record actual new diagnostics and trace, not credentials. Do not increase limits merely to bypass invalid architecture.
+
+### Recorded successful corrected 01.6.3 demonstration
+User returned COMPLETE, 29/30h, 24h ideal parallel duration, one critical path and T4 slack 3h; all three native tool calls OK, supervisor 28.796s. PR #39 merged/main CI passed. No automatic scope reduction occurred; optional R5 was deferred by the model before validation. No need to rerun this successful sample solely for evidence. Evaluate a genuine over-capacity proposal and recovery separately in Phase 06, alongside remaining smoke/difficult scope checks.
