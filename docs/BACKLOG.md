@@ -16,14 +16,20 @@ GitHub Issues are live ownership and discussion records; IDs below are stable de
 | [P01-06-03](https://github.com/Aliz-f/planforge/issues/26) | Critical path and scope optimization | A | P01-06-02 | deterministic DAG analysis, mandatory coverage |
 | [P01-06-04](https://github.com/Aliz-f/planforge/issues/27) | Risk register | A | P01-06-03 | structured risks/mitigations |
 | [P01-06-05](https://github.com/Aliz-f/planforge/issues/28) | Optional native Critic | A | P01-06-04 | actual review trace and bounded revisions |
-| [P02-01](https://github.com/Aliz-f/planforge/issues/6) | Knowledge base + retriever | B | foundation contracts available and coordinated | offline retrieval tests, source IDs |
-| [P02-02](https://github.com/Aliz-f/planforge/issues/7) | RAG integration | B/A | P01-06-05,P02-01 | real retrieval trace and grounded answer |
-| [P03-01](https://github.com/Aliz-f/planforge/issues/8) | SQLite repository | C | foundation contracts available and coordinated | CRUD, restart and revision conflict tests |
+| [P01-07-01](https://github.com/Aliz-f/planforge/issues/51) | Journal schema + durable storage | A/C | P01-06-05 | Redaction, persistence, retention and export |
+| [P01-07-02](https://github.com/Aliz-f/planforge/issues/52) | Observable native execution + metrics | A | P01-07-01 | Actual messages, tool I/O, artifacts, replay and metrics |
+| [P01-07-03](https://github.com/Aliz-f/planforge/issues/53) | Operational lifecycle and safeguards | A/C | P01-07-02 | Cancellation, retries, model/session caps, recovery |
+| [P01-07-04](https://github.com/Aliz-f/planforge/issues/54) | Native planning tools | A | P01-07-03 | 3 optional deterministic tools, native tests and live journal |
+| [P02-01](https://github.com/Aliz-f/planforge/issues/6) | Knowledge base + retriever | B | P01-07-04 (independent curation coordinated) | offline retrieval tests, source IDs |
+| [P02-02](https://github.com/Aliz-f/planforge/issues/7) | RAG integration | B/A | P01-07-04,P02-01 | journaled native retrieval, grounded answer |
+| [P03-01](https://github.com/Aliz-f/planforge/issues/8) | SQLite repository | C | P01-07-01 storage boundary coordinated | project CRUD, restart and revision conflict tests |
 | [P03-02](https://github.com/Aliz-f/planforge/issues/9) | MCP server | C | P03-01 | actual stdio discovery and invocation |
-| [P03-03](https://github.com/Aliz-f/planforge/issues/10) | Memory integration | C/A | P01-06-05,P03-02 | authorized save/load and continuation |
-| [P04-01](https://github.com/Aliz-f/planforge/issues/11) | Streamlit + export | B | P01-06-05 core contract | minimal UI and redacted real trace |
-| [P05-01](https://github.com/Aliz-f/planforge/issues/12) | Docker + volume | C | P04-01 | clean uv-locked build and persisted data |
-| [P06-01](https://github.com/Aliz-f/planforge/issues/13) | Integration, security, evaluation | all | P01–05 | real evidence and acceptance matrix |
+| [P03-03](https://github.com/Aliz-f/planforge/issues/10) | Memory integration | C/A | P01-07-04,P03-02 | journaled authorized save/load and continuation |
+| [P04-01](https://github.com/Aliz-f/planforge/issues/11) | Interactive Streamlit shell | B/A | P01-07-03,P02-02,P03-03 | shared run controls, clarification/cancel and result |
+| [P04-02](https://github.com/Aliz-f/planforge/issues/55) | Live execution inspector | B/A | P04-01,P01-07-02/03 | actual timeline, messages, artifacts, metrics, replay |
+| [P04-03](https://github.com/Aliz-f/planforge/issues/56) | Project workspace/history | B/C | P04-01/02,P03-03 | project/revision management, comparisons and exports |
+| [P05-01](https://github.com/Aliz-f/planforge/issues/12) | Docker + volume | C | P04-03,P03-03 | clean uv-locked build and both persisted databases |
+| [P06-01](https://github.com/Aliz-f/planforge/issues/13) | Integration, security, evaluation | all | P01–05 including 01.7 and expanded UI | real evidence, journal safety, operational and semantic evaluation |
 | [P07-01](https://github.com/Aliz-f/planforge/issues/14) | Report and agent table | all | P06-01 | templates, declaration, own reflection |
 | [P07-02](https://github.com/Aliz-f/planforge/issues/15) | Release/submission | A/all | P07-01 | clean ZIP including pyproject.toml/uv.lock, public URL only if applicable |
 

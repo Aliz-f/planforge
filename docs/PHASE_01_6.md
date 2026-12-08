@@ -22,7 +22,7 @@ Add deterministic DAG analysis for critical path, earliest times and parallelism
 ## 01.6.4 — integrated and live demonstration passed
 Add risk register with specific technical/delivery risks, qualitative likelihood and impact, actionable mitigations. Existing specialists own this output initially. No false numeric probabilities or guarantee of security. Keep concise and validated.
 
-## 01.6.5 — implemented, offline verified
+## 01.6.5 — integrated, functional live demonstration passed
 Implement distinct native Critic agent, selectable by trusted opt-in mode. Supervisor invokes Critic for semantic review of actual candidate, including gaps, estimates, security and risks. Bound revisions and record actual evidence; never label a plan reviewed if not called. Critic may recommend changes, cannot bypass deterministic validation or execute work. Default three-agent flow remains available. Add course agent table entry and tests; compare added latency/quality during evaluation.
 
 ## Workflow
@@ -113,4 +113,7 @@ Manual dependency check: T1=3h, T2=5h (T1), T3=4h (T1), T4=5h (T2/T3), T5=4h (T2
 
 Semantic limitations: approval summary checks mappings, capacity, simplicity and deferrals but T2 still lacks explicit password hashing, T4 lacks cross-user ownership criteria, T7 lacks explicit negative authorization cases. Risk register correctly identifies ownership as advisory. R7/R8 are not requested in the original sample, R6 email notification was optional in the original sample and is labeled should here; R5 scaffolding is an enabling requirement. All additional optional scope is deferred; this is a requirement-extraction quality issue, not a demonstrated security vulnerability. No proof of semantic correctness, quality improvement or live revise/re-review. Evaluate these cases, comparison against human reference, real review recovery and automatic scope reduction in Phase 06 (#13).
 
-Phase 01.6.5 functional live acceptance passed; all five advanced capabilities integrated and demonstrated. No further sample rerun required solely for evidence. Next Phase 02 #6 knowledge base/TF-IDF, then #7 architect RAG integration, subject to ownership coordination. No RAG implemented in this session.
+Phase 01.6.5 functional live acceptance passed; all five advanced capabilities integrated and demonstrated. No further sample rerun required solely for evidence. Next Phase 01.7 #51–54 before Phase 02 #6/#7; scope expanded after this live demonstration. No RAG implemented in this session.
+
+## Subsequent roadmap decision
+Next implementation is Phase 01.7.1 (#51) execution journal schema, redaction and SQLite storage. Phase 01.7.2–4 (#52–54) implement native capture, operational lifecycle and optional planning tools. Integrated Phase 02 waits for accepted 01.7; coordinate independent knowledge curation and storage design. Phase 04 expands to interactive workspace (#11/#55/#56). See PHASE_01_7.md, PHASE_04.md and ADR-033/034. All new capabilities remain planned.

@@ -28,3 +28,6 @@ Use a pinned uv image/binary with Python 3.12, copy pyproject.toml and uv.lock b
 - https://docs.astral.sh/uv/concepts/projects/sync/
 - https://docs.astral.sh/uv/guides/integration/github/
 - https://docs.astral.sh/uv/guides/integration/docker/
+
+## Planned journal and dashboard development
+Phase 01.7 uses stdlib SQLite and bounded safe event capture where possible; no new dependency in planning PR. Coordinate separate data/execution.sqlite3 (journal) and data/planforge.sqlite3 (project memory) schemas, migrations and retention. Keep both ignored; no real user logs, DB dumps or exports in fixtures. Use synthetic SDK events/messages, temporary SQLite DBs and deterministic clocks in offline tests. Phase 04 add actual Streamlit dependency via uv only with implemented UI; Phase 05 mount both DBs and exclude logs/credentials from image. See PHASE_01_7.md/PHASE_04.md. Test native middleware/usage capability in locked SDK before claiming support; no unsupported raw transport dumps or hidden reasoning.

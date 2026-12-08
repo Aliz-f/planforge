@@ -39,13 +39,13 @@ Expected controlled incomplete/infeasible, not fabricated successful coverage. A
 If the supervisor needs clarification, answer with synthetic project details, such as a single vendor, catalog/cart/orders, mocked payments only and local development. Do not enter credentials or sensitive data. Blank answer or EOF stops, two answered rounds maximum. Clear requests may proceed without questions. Output reports clarification_rounds and pending questions; the final trace covers only its own run. This is a live scenario to verify in Phase 06, not precomputed evidence.
 
 ## Architecture comparison (default complete plans, Phase 01.6.2)
-Run --sample or any feasible request with explicit capacity. A complete plan shows selected pattern, concrete stack, tradeoffs and two or three alternative patterns with advantages/disadvantages/rejection reasons. The alternatives are considered, not additional development work; do not infer empirical performance or cost from qualitative comparisons. Live verification pending.
+Run --sample or any feasible request with explicit capacity. A complete plan shows selected pattern, concrete stack, tradeoffs and two or three alternative patterns with advantages/disadvantages/rejection reasons. The alternatives are considered, not additional development work; do not infer empirical performance or cost from qualitative comparisons. A functional live demonstration passed; see VERIFICATION.
 
 ## Critical path and capacity-aware scope (Phase 01.6.3)
 Ordinary --sample with explicit/default capacity shows computed critical path, tied-path count, slack and parallel start opportunities if complete. Ideal duration assumes unlimited parallel resources, not a calendar promise. If the proposed tasks already fit, no automatic removal is recorded. If only capacity is exceeded, the existing planner tool may select optional bundles within capacity, preserve protected work, and report actual removal/deferred IDs. Try --sample --capacity-hours 20 as an optional live evaluation; outcome depends on actual proposed estimates and dependencies, not fixed fixture. Incomplete is acceptable when no valid selection is available; never claim infeasibility solely from malformed output.
 
 ## Risk register (Phase 01.6.4)
-Complete plans show Risk register and mitigation with qualitative risk ratings, evidence, assumptions and links to accepted tasks and requirements. Risk screening is rule-based and advisory; not a measured probability or security audit. Deferred-only features and rejected architecture alternatives are excluded from feature-specific checks. No extra work scheduled automatically. No new CLI flag. Live verification pending.
+Complete plans show Risk register and mitigation with qualitative risk ratings, evidence, assumptions and links to accepted tasks and requirements. Risk screening is rule-based and advisory; not a measured probability or security audit. Deferred-only features and rejected architecture alternatives are excluded from feature-specific checks. No extra work scheduled automatically. No new CLI flag. A functional live demonstration passed; see VERIFICATION.
 
 ## Optional independent Critic (Phase 01.6.5)
 
@@ -53,4 +53,7 @@ Complete plans show Risk register and mitigation with qualitative risk ratings, 
 
     uv run --locked python -m planforge.cli --interactive --critic --request 'Plan an online store' --capacity-hours 60
 
-The supervisor delegates actual native review of the latest validated candidate. If material findings require revision, it may delegate corrections within existing budgets, then revalidate and re-review. Complete output requires approving review of the exact selected plan; an incomplete run is not an approved plan. Advisory minor findings are shown in the accepted review. Default --sample retains three-agent behavior. Live opt-in verification pending.
+The supervisor delegates actual native review of the latest validated candidate. If material findings require revision, it may delegate corrections within existing budgets, then revalidate and re-review. Complete output requires approving review of the exact selected plan; an incomplete run is not an approved plan. Advisory minor findings are shown in the accepted review. Default --sample retains three-agent behavior. Third live opt-in demonstration passed; see VERIFICATION. Actual live revise/re-review and semantic quality remain Phase 06 targets.
+
+## Planned observable execution and dashboard examples
+After #51–54, use the same synthetic task-manager input for detailed journal capture; inspect the actual persisted run and replay offline, not a precomputed conversation. Later UI (#11/#55/#56) shows real Activity, Conversations, Feedback, Plan, Metrics and history, with user clarification/cancellation and project save/continue. No new command or screenshot until implemented. See docs/PHASE_01_7.md and docs/PHASE_04.md. Never enter real secrets in example requests.
