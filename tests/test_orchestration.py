@@ -131,7 +131,10 @@ class SyntheticGateway:
                 call = (VALIDATION_TOOL, self.tool_args(bad))
             elif (n == 1 and self.scenario not in ("skip_validation","invalid_mapping","forged_ref")) or (n == 2 and self.scenario in ("budget_limit","repair_mapping")):
                 call = (VALIDATION_TOOL, self.tool_args(c))
-            elif self.scenario in ("reference","repair_mapping","forged_ref","structured","scope_reduce","scope_blocked"):
+            elif self.scenario == "scope_blocked":
+                text = json.dumps({"reason":"Protected work exceeds capacity.",
+                                   "next_action":"Revise scope or increase capacity."})
+            elif self.scenario in ("reference","repair_mapping","forged_ref","structured","scope_reduce"):
                 text = json.dumps({"candidate_ref": self.reference or "CAND-invented"})
             elif self.scenario == "invalid_mapping":
                 text = "Planner could not prepare mapped tasks."
@@ -171,7 +174,10 @@ class SyntheticGateway:
             call = (ARCHITECT_TOOL, {"task":"Design the supplied requirements."})
         elif n == 2:
             call = (PLANNER_TOOL, {"task":"Plan and validate the supplied candidate."})
-        elif self.scenario in ("reference","repair_mapping","forged_ref","unpublished_ref","structured","coverage_optional","scope_reduce","scope_blocked"):
+        elif self.scenario == "scope_blocked":
+            text = json.dumps({"reason":"Protected work exceeds capacity.",
+                               "next_action":"Revise scope or increase capacity."})
+        elif self.scenario in ("reference","repair_mapping","forged_ref","unpublished_ref","structured","coverage_optional","scope_reduce"):
             text = json.dumps({"candidate_ref": self.reference or "CAND-invented"})
         else:
             result = json.loads(json.dumps(c))
@@ -550,6 +556,7 @@ class OrchestrationTests(unittest.TestCase):
         result, gateway = self.run_scenario("scope_blocked")
         self.assertEqual(result["status"],"incomplete",result)
         self.assertIsNone(gateway.reference)
+        self.assertIn("Estimated effort exceeds capacity",result["validation"]["errors"])
         self.assertEqual(result["tasks"],[])
         self.assertIsNone(result["planning_analysis"])
         self.assertIsNone(result["scope_optimization"])
