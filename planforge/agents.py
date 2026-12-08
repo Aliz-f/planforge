@@ -13,6 +13,7 @@ from agent_framework import Agent, tool
 
 from planforge.config import Settings
 from planforge.provider import create_client
+from planforge.planning_analysis import analyze_schedule, fit_scope
 from planforge.schemas import CandidateError, Number, Requirement, Task, decode_candidate, validate_candidate
 from planforge.validation import validate_plan
 
@@ -112,11 +113,14 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
         Every task has nonempty requirement_ids and acceptance_criteria.
         Unscheduled should/could requirements are recorded automatically as deferrals.
         Use only IDs present in the observed selected architecture for scheduled tasks.
+        Capacity-only failures may be repaired by removing optional dependency-safe bundles;
+        use the returned candidate_ref for the checked result, not the original tasks.
         Mandatory requirements cannot be deferred. Do not send architecture, capacity,
         deferred requirements or JSON strings.
         """
         architecture = architecture_provider() if architecture_provider is not None else None
         candidate_json = ""
+        optimization = None
         if architecture is None:
             result = json.dumps({"valid":False,"total_hours":None,"capacity_hours":capacity_hours,
                                  "errors":["No successful architect artifact available; delegate architecture first"]})
@@ -135,15 +139,31 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
                     "architecture":architecture, "tasks":tasks,
                     "deferred_requirements":deferred, "decisions":decisions,
                 }, allow_nan=False, ensure_ascii=True)
+                original = decode_candidate(candidate_json)
             except (ValueError, TypeError, KeyError, RecursionError, OverflowError):
+                candidate_json = ""
                 result = json.dumps({"valid":False,"total_hours":None,"capacity_hours":capacity_hours,
                                      "errors":["Invalid planning fields"]})
             else:
-                result = evaluate_candidate_json(candidate_json, capacity_hours)
-        # The observer retains only safe validation categories. Enrich the
-        # model-facing response afterwards; no extra tool or LLM call.
-        reference = validation_observer(candidate_json, result) if validation_observer is not None else None
+                # Do not let optimization hide an unsafe original payload.
+                if settings.api_key and settings.api_key in json.dumps(original, ensure_ascii=False):
+                    candidate_json = ""
+                    result = json.dumps({"valid":False,"total_hours":None,"capacity_hours":capacity_hours,
+                                         "errors":["Unsafe planning fields"]})
+                else:
+                    fitted, optimization = fit_scope(original, capacity_hours)
+                    candidate_json = json.dumps(fitted, allow_nan=False, ensure_ascii=True)
+                    result = evaluate_candidate_json(candidate_json, capacity_hours)
+        # The observer stores only validated candidate data and trusted scope
+        # metadata; coverage feedback remains model-facing only. No extra call.
         payload = json.loads(result)
+        if optimization is not None:
+            payload["scope_optimization"] = optimization
+        if payload["valid"]:
+            analysis = analyze_schedule(decode_candidate(candidate_json)["tasks"], capacity_hours)
+            payload["planning_analysis"] = {key:analysis[key] for key in
+                ("ideal_parallel_hours","remaining_capacity_hours","critical_path","critical_path_count")}
+        reference = validation_observer(candidate_json, json.dumps(payload, allow_nan=False, ensure_ascii=True)) if validation_observer is not None else None
         if architecture is not None and candidate_json and not payload["valid"] and any(
             error in payload["errors"] for error in (
                 "Scheduled requirement missing from architecture", "Mandatory requirement missing from architecture",

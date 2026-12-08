@@ -40,3 +40,6 @@ If the supervisor needs clarification, answer with synthetic project details, su
 
 ## Architecture comparison (default complete plans, Phase 01.6.2)
 Run --sample or any feasible request with explicit capacity. A complete plan shows selected pattern, concrete stack, tradeoffs and two or three alternative patterns with advantages/disadvantages/rejection reasons. The alternatives are considered, not additional development work; do not infer empirical performance or cost from qualitative comparisons. Live verification pending.
+
+## Critical path and capacity-aware scope (Phase 01.6.3)
+Ordinary --sample with explicit/default capacity shows computed critical path, tied-path count, slack and parallel start opportunities if complete. Ideal duration assumes unlimited parallel resources, not a calendar promise. If the proposed tasks already fit, no automatic removal is recorded. If only capacity is exceeded, the existing planner tool may select optional bundles within capacity, preserve protected work, and report actual removal/deferred IDs. Try --sample --capacity-hours 20 as an optional live evaluation; outcome depends on actual proposed estimates and dependencies, not fixed fixture. Incomplete is acceptable when no valid selection is available; never claim infeasibility solely from malformed output.

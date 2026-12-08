@@ -33,6 +33,17 @@ class SyntheticGateway:
         self.reference = None
         self.supervisor_messages = []
         self.planner_messages = []
+        if scenario in ("scope_reduce","scope_blocked"):
+            self.candidate["architecture"]["components"][0]["requirement_ids"].append("R2")
+            self.candidate["tasks"].append({
+                "id":"T2","title":"Implement reminders","estimated_hours":4,
+                "priority":"should","depends_on":["T1"],"requirement_ids":["R2"],
+                "acceptance_criteria":["Reminder sent"],
+            })
+            self.candidate["deferred_requirements"] = []
+            if scenario == "scope_blocked":
+                self.candidate["tasks"][0]["depends_on"] = ["T2"]
+                self.candidate["tasks"][1]["depends_on"] = []
         if scenario == "coverage_mandatory":
             self.candidate["requirements"][1]["priority"] = "must"
             self.candidate["architecture"]["components"][0]["requirement_ids"].append("R2")
@@ -120,7 +131,10 @@ class SyntheticGateway:
                 call = (VALIDATION_TOOL, self.tool_args(bad))
             elif (n == 1 and self.scenario not in ("skip_validation","invalid_mapping","forged_ref")) or (n == 2 and self.scenario in ("budget_limit","repair_mapping")):
                 call = (VALIDATION_TOOL, self.tool_args(c))
-            elif self.scenario in ("reference","repair_mapping","forged_ref","structured"):
+            elif self.scenario == "scope_blocked":
+                text = json.dumps({"reason":"Protected work exceeds capacity.",
+                                   "next_action":"Revise scope or increase capacity."})
+            elif self.scenario in ("reference","repair_mapping","forged_ref","structured","scope_reduce"):
                 text = json.dumps({"candidate_ref": self.reference or "CAND-invented"})
             elif self.scenario == "invalid_mapping":
                 text = "Planner could not prepare mapped tasks."
@@ -160,7 +174,10 @@ class SyntheticGateway:
             call = (ARCHITECT_TOOL, {"task":"Design the supplied requirements."})
         elif n == 2:
             call = (PLANNER_TOOL, {"task":"Plan and validate the supplied candidate."})
-        elif self.scenario in ("reference","repair_mapping","forged_ref","unpublished_ref","structured","coverage_optional"):
+        elif self.scenario == "scope_blocked":
+            text = json.dumps({"reason":"Protected work exceeds capacity.",
+                               "next_action":"Revise scope or increase capacity."})
+        elif self.scenario in ("reference","repair_mapping","forged_ref","unpublished_ref","structured","coverage_optional","scope_reduce"):
             text = json.dumps({"candidate_ref": self.reference or "CAND-invented"})
         else:
             result = json.loads(json.dumps(c))
@@ -515,3 +532,41 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual([e["status"] for e in result["trace"]
                           if e["tool_name"]==VALIDATION_TOOL and e["event"]=="tool_end"],
                          ["error","ok"])
+
+    def test_native_scope_optimization_and_reference(self):
+        result, gateway = self.run_scenario("scope_reduce")
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(gateway.requests,{"supervisor":3,"architect":1,"planner":2})
+        self.assertEqual(result["validation"]["total_hours"],8)
+        self.assertEqual(result["requirements"],gateway.candidate["requirements"])
+        self.assertEqual([task["id"] for task in result["tasks"]],["T1"])
+        self.assertEqual(result["scope_optimization"]["removed_task_ids"],["T2"])
+        self.assertEqual(result["scope_optimization"]["original_effort_hours"],12)
+        self.assertEqual(result["scope_optimization"]["newly_deferred_requirement_ids"],["R2"])
+        self.assertEqual(result["planning_analysis"]["critical_path"],["T1"])
+        self.assertEqual(result["planning_analysis"]["remaining_capacity_hours"],2)
+        self.assertEqual(result["planning_analysis"]["ideal_parallel_hours"],8)
+        self.assertIn("Deferred by capacity-aware scope selection",result["deferred_requirements"][0]["reason"])
+        self.assertEqual([e["status"] for e in result["trace"] if e["tool_name"]==VALIDATION_TOOL and e["event"]=="tool_end"],["ok"])
+        self.assertIn("## Critical path and dependency analysis",result["markdown"])
+        self.assertIn("## Scope optimization",result["markdown"])
+        self.assertNotIn(gateway.reference,json.dumps(result))
+
+    def test_native_protected_dependency_cannot_be_removed(self):
+        result, gateway = self.run_scenario("scope_blocked")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertIsNone(gateway.reference)
+        self.assertIn("Estimated effort exceeds capacity",result["validation"]["errors"])
+        self.assertEqual(result["tasks"],[])
+        self.assertIsNone(result["planning_analysis"])
+        self.assertIsNone(result["scope_optimization"])
+        self.assertTrue(any('"status": "blocked"' in c and "protected_effort_hours" in c
+                            for c in gateway.tool_results if isinstance(c,str)))
+
+    def test_native_feasible_plan_unchanged_and_analyzed(self):
+        result, gateway = self.run_scenario("reference")
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(result["tasks"],gateway.candidate["tasks"])
+        self.assertEqual(result["planning_analysis"]["total_effort_hours"],8)
+        self.assertIsNone(result["scope_optimization"])
+        self.assertEqual(gateway.requests,{"supervisor":3,"architect":1,"planner":2})

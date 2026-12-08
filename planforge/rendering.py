@@ -89,6 +89,37 @@ def render_markdown(result: PlanResult) -> str:
             ]
             lines += [f"  - {plain(c)}" for c in task["acceptance_criteria"]]
             lines.append("")
+        analysis = result.get("planning_analysis")
+        if analysis is not None:
+            lines += ["## Critical path and dependency analysis", "",
+                      f"- Total estimated effort: {hours(analysis['total_effort_hours'])}",
+                      f"- Remaining effort capacity: {hours(analysis['remaining_capacity_hours'])}",
+                      f"- Ideal parallel duration (unlimited resources): {hours(analysis['ideal_parallel_hours'])}",
+                      f"- One critical path: {' → '.join(plain(t) for t in analysis['critical_path'])}",
+                      f"- Number of tied critical paths: {analysis['critical_path_count']}",
+                      f"- All zero-slack tasks: {', '.join(plain(t) for t in analysis['critical_task_ids'])}",
+                      "", "This is a dependency-only lower bound, not a calendar schedule or solo delivery duration.",
+                      "", "| Task | Earliest start | Earliest finish | Slack | Critical |",
+                      "|---|---:|---:|---:|---|"]
+            for row in analysis["task_schedule"]:
+                lines.append(f"| {plain(row['task_id'])} | {hours(row['earliest_start_hours'])} | "
+                             f"{hours(row['earliest_finish_hours'])} | {hours(row['slack_hours'])} | "
+                             f"{'Yes' if row['critical'] else 'No'} |")
+            lines += ["", "### Parallel start opportunities", ""]
+            lines += [f"- At {hours(group['start_hours'])}: {', '.join(plain(t) for t in group['task_ids'])}"
+                      for group in analysis["parallel_start_groups"]] or ["None in the earliest-start schedule."]
+            lines.append("")
+        scope = result.get("scope_optimization")
+        lines += ["## Scope optimization", ""]
+        if scope is not None:
+            lines += [f"- Original proposed effort: {hours(scope['original_effort_hours'])}",
+                      f"- Protected dependency/feature closure: {hours(scope['protected_effort_hours'])}",
+                      f"- Selected effort: {hours(scope['final_effort_hours'])}",
+                      f"- Removed optional tasks: {', '.join(plain(t) for t in scope['removed_task_ids'])}",
+                      f"- Newly deferred requirements: {', '.join(plain(r) for r in scope['newly_deferred_requirement_ids']) or 'None'}",
+                      "", "Conservative capacity selection retained protected work and its prerequisites; estimates and dependencies were not rewritten. Review the selected scope and architecture before implementation.", ""]
+        else:
+            lines += ["No automatic capacity-driven task removal recorded for this accepted candidate.", ""]
         lines += ["## Deferred requirements", ""]
         lines += [f"- **{plain(d['requirement_id'])}:** {plain(d['reason'])}"
                   for d in result["deferred_requirements"]] or ["None."]

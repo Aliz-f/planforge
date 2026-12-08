@@ -35,4 +35,6 @@ Record actual date, tool/model if known, task, assistance, verification and PR. 
 
 | 2026-12-08 | ChatGPT | Recorded successful corrected architecture comparison and manual DAG example for next subphase | User-reported 28/30h, 8 requirements, 3 architectures, 46.852s; main CI 48123186759 passed; no new code |
 
+| 2026-12-08 | ChatGPT | Integrated prior live evidence, implemented deterministic CPM and conservative capacity-only optional bundle selection, typed result fields, native callback and regressions | 146 offline tests passed (48132340283), 19 new; live 01.6.3 outcome pending |
+
 Each student adds their own factual record. The report requires an accurate AI declaration. The personal reflection must be written without AI, including no AI writing or polishing. Keep student IDs and personal reflections out of public repository.
