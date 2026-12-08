@@ -321,3 +321,22 @@ class OrchestrationTests(unittest.TestCase):
         self.assertIn("tasks[0].requirement_ids: invalid value",result["validation"]["errors"])
         self.assertTrue(any(e["event"]=="limit" for e in result["trace"]))
         self.assertLessEqual(gateway.requests["planner"],4)
+
+    def test_timeout_preserves_actual_validation_errors(self):
+        from types import SimpleNamespace
+        from planforge.agents import evaluate_candidate_json
+        bad = sample()
+        bad["tasks"][0]["requirement_ids"] = []
+        def build(*args, **kwargs):
+            async def slow(_prompt):
+                candidate_json = json.dumps(bad)
+                kwargs["validation_observer"](candidate_json, evaluate_candidate_json(candidate_json,10))
+                await asyncio.sleep(10)
+            return SimpleNamespace(supervisor=SimpleNamespace(run=slow))
+        settings = replace(self.settings,run_timeout_seconds=0.01)
+        with patch("planforge.orchestration.build_agents",side_effect=build):
+            result = asyncio.run(run_plan("task",None,False,settings,capacity_hours=10))
+        self.assertEqual(result["status"],"error")
+        self.assertIn("Execution deadline exceeded.",result["validation"]["errors"])
+        self.assertIn("tasks[0].requirement_ids: invalid value",result["validation"]["errors"])
+        self.assertEqual(result["tasks"],[])

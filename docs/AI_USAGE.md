@@ -19,4 +19,6 @@ Record actual date, tool/model if known, task, assistance, verification and PR. 
 
 | 2026-12-08 | ChatGPT | Analyzed first live sample, refined role prompts, added run-local candidate reference and regression tests | First sample incomplete; new CI and live retry pending |
 
+| 2026-12-08 | ChatGPT | Analyzed second live timeout, implemented compact structured validation with observed architecture, validation admission cap and safe failure diagnostics | Second live attempt failed; offline CI and live retry pending |
+
 Each student adds their own factual record. The report requires an accurate AI declaration. The personal reflection must be written without AI, including no AI writing or polishing. Keep student IDs and personal reflections out of public repository.

@@ -108,3 +108,10 @@ First sample failed closed. Use acceptance branch while PR is open:
     uv run --locked python -m planforge.cli --sample --format json --output "outputs/task-manager-retry-$(date +%Y%m%d-%H%M%S).json"
 
 If branch already exists locally, git switch test/p01-05-acceptance and git pull --ff-only. VPN required for smoke and sample. Report status, validation, trace, reason and next_action only; no secrets. Expected success is complete with validation true and all three agents plus check_candidate success. A failure is useful evidence but not completion; do not overwrite previous export. See ADR-019.
+
+### Retry after second live failure
+If already on test/p01-05-acceptance, run git pull --ff-only. No .env change needed; leave 180-second timeout and default two revisions (three validation attempts). Use the same sample and fresh filename above. For concise output if jq is installed:
+
+    uv run --locked python -m planforge.cli --sample --format json --output "outputs/task-manager-retry-$(date +%Y%m%d-%H%M%S).json" | jq '{status,validation,trace,reason,next_action}'
+
+Do not treat jq's exit code as CLI acceptance (pipeline status can mask CLI exit). Share only status/validation/trace/reason/next_action. If still incomplete or error, the last actual safe validator errors should now be included when a callback rejected input; if argument validation failed before callback, a fixed diagnostic identifies that. The exact upstream cause may still need investigation.
