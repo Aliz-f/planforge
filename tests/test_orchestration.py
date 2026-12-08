@@ -42,12 +42,18 @@ class SyntheticGateway:
         call = None
         text = None
         if role == "architect":
-            text = json.dumps(c["architecture"])
+            architecture = dict(c["architecture"])
+            if self.scenario == "different_architecture":
+                architecture["rationale"] = "Different specialist architecture"
+            text = json.dumps(architecture)
         elif role == "planner":
-            if n == 1 and self.scenario != "skip_validation":
+            if (n == 1 and self.scenario != "skip_validation") or (n == 2 and self.scenario == "budget_limit"):
                 call = (VALIDATION_TOOL, {"candidate_json": json.dumps(c)})
             else:
-                text = json.dumps({k:c[k] for k in ("tasks","deferred_requirements","decisions")})
+                planning = {k:c[k] for k in ("tasks","deferred_requirements","decisions")}
+                if self.scenario == "different_planner":
+                    planning["decisions"] = ["Different specialist decision"]
+                text = json.dumps(planning)
         elif self.scenario == "no_delegation":
             text = json.dumps(c)
         elif self.scenario == "notice":
@@ -173,12 +179,26 @@ class OrchestrationTests(unittest.TestCase):
         self.assertTrue(any(e["event"]=="limit" for e in result["trace"]))
 
     def test_aggregate_tool_budget(self):
-        # Direct Settings override is a deliberate synthetic stress test. The
-        # normal env schema admits at least 3 tools; use two to block nested validation.
-        result, gateway = self.run_scenario(max_tool_calls=2)
+        # Two delegate calls and first validation use the entire minimum budget.
+        # A second nested validation attempt must not reach its callback.
+        result, gateway = self.run_scenario("budget_limit",max_tool_calls=3)
         self.assertNotEqual(result["status"],"complete",result)
-        self.assertEqual(len([e for e in result["trace"] if e["event"]=="tool_start"]),2)
+        self.assertEqual(len([e for e in result["trace"] if e["event"]=="tool_start"]),3)
         self.assertTrue(any(e["event"]=="limit" for e in result["trace"]))
+
+    def test_final_architecture_must_match_native_specialist(self):
+        result, _ = self.run_scenario("different_architecture")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertIn("Final architecture differs from successful architect output",result["validation"]["errors"])
+
+    def test_final_plan_must_match_native_specialist(self):
+        result, _ = self.run_scenario("different_planner")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertIn("Final tasks, deferrals or decisions differ from successful planner output",result["validation"]["errors"])
+
+    def test_minimum_budget_allows_exactly_three_tools(self):
+        result, _ = self.run_scenario(max_tool_calls=3,max_revisions=0)
+        self.assertEqual(result["status"],"complete",result)
 
     def test_notice(self):
         result, _ = self.run_scenario("notice")

@@ -6,7 +6,7 @@ import hashlib
 import json
 from time import monotonic
 
-from agent_framework import AgentMiddleware, FunctionMiddleware, MiddlewareTermination
+from agent_framework import AgentMiddleware, ChatMiddleware, FunctionMiddleware, MiddlewareTermination
 
 from planforge.agents import ARCHITECT, ARCHITECT_TOOL, PLANNER, PLANNER_TOOL, SUPERVISOR, VALIDATION_TOOL
 from planforge.schemas import TraceEvent, decode_candidate, CandidateError
@@ -43,6 +43,8 @@ class RunState:
         self.started_agents = Counter()
         self.finished_delegates = Counter()
         self.validated = set()
+        self.delegate_outputs = {name: set() for name in DELEGATES}
+        self.successful_checks = 0
         self.blocked = None
 
     def event(self, agent, event, tool_name=None, status="started", start=None):
@@ -90,8 +92,13 @@ class RunState:
                 missing.append(f"Missing successful native {name} delegation")
         if not self.started_agents[SUPERVISOR]:
             missing.append("Missing supervisor execution")
-        if fingerprint(candidate) not in self.validated:
+        if not self.successful_checks or fingerprint(candidate) not in self.validated:
             missing.append("Final candidate was not checked successfully by the planner tool")
+        if fingerprint(candidate["architecture"]) not in self.delegate_outputs[ARCHITECT_TOOL]:
+            missing.append("Final architecture differs from successful architect output")
+        planning = {key: candidate[key] for key in ("tasks", "deferred_requirements", "decisions")}
+        if fingerprint(planning) not in self.delegate_outputs[PLANNER_TOOL]:
+            missing.append("Final tasks, deferrals or decisions differ from successful planner output")
         return missing
 
 
@@ -116,6 +123,16 @@ class ObserveAgents(AgentMiddleware):
         # records completion after the SDK consumes the native specialist stream.
         if not context.stream:
             self.state.event(agent, "agent_end", status="ok", start=start)
+
+
+class BoundModelTurns(ChatMiddleware):
+    """Stop a new model turn after the application has denied execution."""
+    def __init__(self, state: RunState):
+        self.state = state
+
+    async def process(self, context, call_next):
+        self.state.check_deadline()
+        await call_next()
 
 
 class BoundTools(FunctionMiddleware):
@@ -147,6 +164,11 @@ class BoundTools(FunctionMiddleware):
                 ok = response.get("valid") is True
         except (CandidateError, ValueError, TypeError):
             pass
+        if ok and name in DELEGATES:
+            try:
+                output_digest = fingerprint(response)
+            except (ValueError, TypeError, RecursionError):
+                ok = False
         if name in DELEGATES:
             agent = DELEGATES[name]
             observed = self.state.started_agents[agent] > prior_starts
@@ -155,4 +177,7 @@ class BoundTools(FunctionMiddleware):
                 self.state.event(agent, "agent_end", status="ok" if ok else "error", start=start)
             if ok:
                 self.state.finished_delegates[name] += 1
+                self.state.delegate_outputs[name].add(output_digest)
+        elif ok:
+            self.state.successful_checks += 1
         self.state.event(owner, "tool_end", name, "ok" if ok else "error", start)
