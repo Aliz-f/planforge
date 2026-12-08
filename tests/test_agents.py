@@ -116,7 +116,7 @@ class AgentTests(unittest.TestCase):
                     yield update
 
             async def get_final_response(self):
-                return SimpleNamespace(text="synthetic specialist output")
+                return SimpleNamespace(text="synthetic specialist output", user_input_requests=[])
 
         for specialist, delegate in ((bundle.architect, bundle.architect_tool),
                                      (bundle.planner, bundle.planner_tool)):
