@@ -12,7 +12,7 @@ Foundation specification, architecture, contracts, configuration, roadmap, issue
 
 ## Blockers / assumptions
 - uv bootstrap resolution and strict committed-lock CI succeeded at commit 425f9383; confirm latest PR checks before merge.
-- User's local 2026-12-08 smoke test: Responses text PASS; native function stage FAIL (ChatClientException); nested delegation not reached. Independent raw text curl returned completed response for GPT OSS 120B. API access and text verified by user, not by CI. Cause of tool failure unknown. Run --diagnose with updated branch; explicit transport selector and provider factory added. No compatible native mode confirmed. Framework pin 1.26.0 remains candidate.
+- User's local 2026-12-08 smoke test: Responses text PASS; native function stage FAIL (ChatClientException); nested delegation not reached. Independent raw text curl returned completed response for GPT OSS 120B. API access and text verified by user, not by CI. Cause of tool failure unknown. Run --diagnose with updated branch; explicit transport selector and provider factory added. Diagnostic CI [48044623042](https://github.com/Aliz-f/planforge/actions/runs/48044623042) passed 23 offline tests, both client imports and unchanged lock check. No compatible native mode confirmed. Framework pin 1.26.0 remains candidate.
 - Actual teammate handles, license agreement, branch protection and official deadline still to confirm.
 - No detailed grading rubric beyond course instructions; full marks cannot be promised.
 - Optional functionality deliberately pending.

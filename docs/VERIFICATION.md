@@ -23,3 +23,5 @@ Consistency audit: corrected capacity comparisons that previously rounded before
 
 ## Local provider evidence (2026-12-08)
 User reported PASS: text generation, then FAIL: ChatClientException. Nested delegation not reached. Independent Responses API text request returned completed response for GPT OSS 120B. No HTTP status or provider error detail available; root cause unresolved. Credentials/raw output omitted. Updated probe compares raw tool selection and round-trip with both native client modes and reports only error class/status/allowlisted hints. No raw or native tool success claimed until actual local evidence. No changes to dependency lock. Offline diagnostic tests use mocked responses, not provider calls.
+
+Diagnostic revision 3bdff72e: [CI run 48044623042](https://github.com/Aliz-f/planforge/actions/runs/48044623042), 23 tests passed, both native client imports succeeded, lock unchanged. Synthetic raw-response tests cover both round trips, missing call/result and safe error summary. CI did not call Lehmus; local --diagnose remains required.
