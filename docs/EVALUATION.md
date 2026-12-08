@@ -35,3 +35,20 @@ Offline tests target distinct selected/rejected options, bounded complete fields
 
 ## Architecture comparison live coverage failure and correction
 First user-run comparison sample: incomplete, three rejected planner validation attempts, final turn 82.902s, architecture delegation OK; missing scheduled architecture coverage. No accepted comparison/plan. ADR-025 improves native handoff and feedback; 127 offline tests pass including actual wire mapping, optional deferral and mandatory architect recovery. Measure real corrected live sample separately. Do not equate scripted synthetic model behavior with LLM reliability. No need to re-run earlier successful interactive demonstration.
+
+## Corrected architecture comparison live evidence (2026-12-08)
+User-reported corrected live --sample run: COMPLETE, structural/execution checks PASS, 28/30h, eight requirements (seven must, one could), five components, seven tasks, no deferrals; selected layered n-tier architecture, two rejected alternatives (microservices and serverless), concrete stack and explicit qualitative rejection reasons. Native consult_architect succeeded twice (7134ms and 10696ms); consult_planner succeeded (16860ms), nested check_candidate succeeded (2ms) on its first attempt; supervisor completed in 46852ms. Four successful native tool calls, no failed or blocked calls. Exact local HEAD/exit code not printed; no raw model logs or credentials retained. Two architect calls do not establish why revision occurred. No retrieval or persistence. One corrected successful run after one failed comparison-era run, not a statistical reliability estimate.
+
+Observed task fixture for the next deterministic planning-analysis phase (derived from the user's report, not a built-in project result):
+
+| Task | Effort (h) | Dependencies | Mapped requirements |
+|---|---:|---|---|
+| T1 Initialization | 3 | none | R1–R7 |
+| T2 Authentication | 5 | T1 | R1 |
+| T3 Validation | 3 | T1 | R6 |
+| T4 CRUD | 7 | T1, T3 | R2–R5 |
+| T5 Tests | 4 | T2, T4 | R7 |
+| T6 Notifications | 4 | T4 | R8 |
+| T7 Documentation | 2 | T5, T6 | R7 |
+
+Manual calculation from the observed DAG: total effort 28h, remaining capacity 2h, two equal longest dependency paths T1→T3→T4→T5→T7 and T1→T3→T4→T6→T7 (19h each assuming unlimited parallel resources). A solo developer still has 28h estimated work; 19h is not a solo delivery promise. T6 optional feature is not trivially removable without revising T7's dependency; preserve mandatory dependency closure. Useful #26 regression case, not evidence that critical-path tooling already exists. Review whether PostgreSQL/Celery/Redis/Flask-Mail are justified for solo 30h; task ownership/authorization, CSRF/session security and dependency on authentication need clearer criteria. No external grounding or empirical estimates. Avoid automatically claiming the selected design optimal.

@@ -5,7 +5,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | Phase | Target | Main deliverable | State |
 |---|---|---|---|
 | 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Integrated; separate smoke tracked for Phase 06 |
-| 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 integrated, live coverage correction under PR #33; 01.6.3 next |
+| 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 integrated/live verified; 01.6.3 next |
 | 02 | Dec 9–11 | RAG knowledge and retrieval | Not started |
 | 03 | Dec 9–12 | MCP + SQLite durable memory | Not started |
 | 04 | Dec 12–13 | Minimal Streamlit UI | Not started |
@@ -34,7 +34,7 @@ See [PHASE_01.md](PHASE_01.md) for precise acceptance.
 User approved all five enhancements on 2026-12-08. Implement sequentially before integrated Phase 02 work; independent knowledge/data components may be coordinated in parallel. See [PHASE_01_6.md](PHASE_01_6.md).
 - [x] 01.6.1 Interactive requirements clarification (#24 / PR #29): integrated, 106 offline tests passed, live two-round scenario complete (60/60h); source retained.
 - [x] 01.6.2 Architecture comparison (#25 / PR #31): integrated, 119 tests passed, final/main CI and ancestry verified.
-- 01.6.2 live coverage follow-up (#32 / PR #33): first live sample incomplete, correction passed 127 offline tests (48122624910); integration/ancestry gate and live retry tracked separately.
+- [x] 01.6.2 live coverage follow-up (#32 / PR #33): integrated at 007c33da; 127 offline tests, final/main CI and ancestry verified. Corrected live sample complete, 28/30h, eight requirements, three considered architectures, 46.852s.
 - [ ] 01.6.3 Critical path and optional scope optimization (#26).
 - [ ] 01.6.4 Risk register and mitigation (#27).
 - [ ] 01.6.5 Native Critic agent, opt-in review (#28).
