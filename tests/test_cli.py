@@ -1,15 +1,17 @@
 """CLI and renderer tests; real native SDK uses synthetic loopback gateway only."""
+import asyncio
 import contextlib
 import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from planforge.cli import main, SAMPLE_REQUEST
 from planforge.config import Settings
-from planforge.orchestration import _result
+from planforge.orchestration import _result, run_plan
 from planforge.rendering import render_markdown
 from test_schemas import sample
 from test_orchestration import local_gateway
@@ -160,3 +162,20 @@ class CliTests(unittest.TestCase):
                          validation={"valid":True,"total_hours":8,"capacity_hours":10,"errors":[]})
         self.assertIn("NOT PASSED",result["markdown"])
         self.assertNotIn("## Development tasks",result["markdown"])
+
+    def test_decoded_credential_is_never_exposed(self):
+        # The raw response contains an escaped character in the configured key.
+        response = SimpleNamespace(text='{"reason":"synthetic\\u002dkey","next_action":"Retry"}')
+        bundle = SimpleNamespace(supervisor=SimpleNamespace(run=AsyncMock(return_value=response)))
+        with patch("planforge.orchestration.build_agents",return_value=bundle):
+            result = asyncio.run(run_plan("Plan app",None,False,self.settings,capacity_hours=10))
+        self.assertEqual(result["status"],"error")
+        self.assertNotIn("synthetic-key",json.dumps(result))
+        self.assertNotIn("synthetic\\-key",result["markdown"])
+
+    def test_hours_display_preserves_precision(self):
+        result = _result("incomplete",1.000001,"No plan","Retry",
+                         validation={"valid":False,"total_hours":1.000002,
+                                     "capacity_hours":1.000001,"errors":["Too much effort"]})
+        self.assertIn("1.000001 h",result["markdown"])
+        self.assertIn("1.000002 h",result["markdown"])

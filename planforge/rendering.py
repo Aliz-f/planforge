@@ -22,7 +22,7 @@ def plain(value: object) -> str:
 
 
 def hours(value) -> str:
-    return "Not available" if value is None else f"{value:g} h"
+    return "Not available" if value is None else f"{str(value).removesuffix(".0")} h"
 
 
 def render_markdown(result: PlanResult) -> str:

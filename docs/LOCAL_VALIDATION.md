@@ -88,7 +88,7 @@ Use main after PR #22 merge; before merge use feat/p01-04-cli. No dependency or 
     uv run --locked python -m planforge.cli --help
     uv run --locked python -m planforge.cli --request "Build a task manager"
 
-Missing-capacity request is incomplete (exit 2, empty trace); it does not call Lehmus. Real sample requires campus/VPN and valid .env:
+Initial implementation CI passed 78 tests; final suite expected 80 (16 CLI/render tests); verify current PR CI. Missing-capacity request is incomplete (exit 2, empty trace); it does not call Lehmus. Real sample requires campus/VPN and valid .env:
 
     uv run --locked python -m planforge.cli --sample
     mkdir -p outputs

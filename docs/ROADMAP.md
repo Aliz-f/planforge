@@ -5,7 +5,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | Phase | Target | Main deliverable | State |
 |---|---|---|---|
 | 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Merged; normal smoke confirmation pending |
-| 01 | Dec 9–10 | Three native agents, tools, CLI | In progress: 01.1–01.3 merged; 01.4 implementation |
+| 01 | Dec 9–10 | Three native agents, tools, CLI | In progress: 01.1–01.3 merged; 01.4 initial CI passed |
 | 02 | Dec 9–11 | RAG knowledge and retrieval | Not started |
 | 03 | Dec 9–12 | MCP + SQLite durable memory | Not started |
 | 04 | Dec 12–13 | Minimal Streamlit UI | Not started |
@@ -26,7 +26,7 @@ See [PHASE_01.md](PHASE_01.md) for precise acceptance.
 - [x] 01.1 Shared schemas and deterministic validation (#16): PR #19 merged, source ancestry/retention verified, CI passed.
 - [x] 01.2 Three native agents and prompts (#4 / PR #20): merged with retained source, CI passed.
 - [x] 01.3 Bounded supervisor orchestration and trace (#17 / PR #21): merged with retained source; CI passed.
-- [ ] 01.4 CLI and deterministic rendering (#5 / PR #22; CI pending).
+- 01.4 CLI and deterministic rendering (#5 / PR #22): initial CI passed 78 tests; final revision and integration gate pending.
 - [ ] 01.5 Live integration and acceptance (#18).
 ## Phase 02
 - [ ] Attributed knowledge docs, TF-IDF, retrieval tests.
