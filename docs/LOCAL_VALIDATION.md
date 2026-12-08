@@ -166,3 +166,6 @@ Offline implementation CI 48132340283 verified 14 planning-analysis tests and 14
 
 ## Corrected architect prerequisite (ADR-027 / PR #37)
 After integration, git switch main; git pull --ff-only origin main. Run uv run --locked python -m planforge.cli --sample with unchanged settings. Expect complete plan with critical-path analysis if model provides valid architecture and tasks. A premature planner invocation cannot reach the native planner; rejected architect feedback is returned for bounded correction. Live retry remains unverified. Offline suite: 150 tests passed in CI 48138650867. Do not increase limits merely to bypass invalid mappings.
+
+## Transactional architecture correction (ADR-028 / PR #39)
+After merge, git switch main; git pull --ff-only origin main. Same command uv run --locked python -m planforge.cli --sample. No configuration changes. Offline suite 153 tests passed (48143712690). If native architect rejects a revision, retained accepted artifact remains available; actual final candidate still requires all mandatory coverage and matching native evidence. Corrected live sample pending; if incomplete, record actual new diagnostics and trace, not credentials. Do not increase limits merely to bypass invalid architecture.

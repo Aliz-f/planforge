@@ -88,6 +88,11 @@ class RunState:
             self.calls += 1
             return False
         if name in DELEGATES and self.delegations[name] >= self.max_delegations:
+            if name == ARCHITECT_TOOL and self.latest_architecture is not None:
+                # The native architect cap remains strict, but a prior accepted
+                # design makes it possible to continue with the other specialist.
+                self.calls += 1
+                return False
             self.deny("Specialist revision limit exhausted", OWNERS[name], name)
         if name == VALIDATION_TOOL:
             if self.validation_attempts >= self.max_validation_attempts:
@@ -121,16 +126,40 @@ class RunState:
             pass
         return None
 
-    def architecture_notice(self):
+    def architecture_notice(self, *, capped=False):
+        remaining = max(0, self.max_delegations - self.delegations[ARCHITECT_TOOL])
+        if self.latest_architecture is not None:
+            action = (
+                "The last accepted architecture is retained. Use it for consult_planner "
+                "if it covers all original mandatory requirements. Do not retry architecture "
+                "just because a revision was rejected. If required coverage is missing and "
+                "no architect attempts remain, return an incomplete notice; never drop requirements."
+            )
+        else:
+            action = "Call consult_architect with the original requirements to repair the architecture before consult_planner."
         return {
             "valid": False,
-            "errors": self.last_architecture_errors or ["No accepted architect artifact available"],
+            "errors": (["Specialist revision limit exhausted"] if capped else
+                       self.last_architecture_errors or ["No accepted architect artifact available"]),
+            "accepted_architecture": self.latest_architecture,
+            "architect_attempts_remaining": remaining,
+            "next_action": action + (
+                " Each component requirement_ids must be a nonempty array of distinct exact ID "
+                "strings, e.g. [\"R1\", \"R2\"]. Return the entire seven-field architecture object "
+                "including alternatives and source_ids, not a patch, wrapper or success notice."
+                if not capped else ""
+            ),
+        }
+
+    def accepted_architecture_notice(self):
+        return {
+            "valid": True,
+            "architecture": self.latest_architecture,
+            "architect_attempts_remaining": max(0, self.max_delegations - self.delegations[ARCHITECT_TOOL]),
             "next_action": (
-                "Call consult_architect with the original requirements to repair the architecture "
-                "before consult_planner. Each component requirement_ids must be a nonempty "
-                "array of distinct exact requirement ID strings, e.g. [\"R1\", \"R2\"]. "
-                "Use only supplied IDs, not descriptions or ranges; map cross-cutting components "
-                "to the actual requirements they enable. If no useful correction is possible, stop."
+                "Architecture passed structural validation. Proceed to consult_planner with "
+                "the original full requirements if all mandatory IDs are covered. Revise only "
+                "for a concrete missing mandatory mapping or a specific conflicting constraint."
             ),
         }
 
@@ -231,14 +260,13 @@ class BoundTools(FunctionMiddleware):
         start = monotonic()
         self.state.event(owner, "tool_start", name)
         if not admitted:
-            self.state.diagnostic("Planner delegation requires an accepted architecture")
+            capped = name == ARCHITECT_TOOL
+            self.state.diagnostic("Architect revision limit reached; accepted design retained" if capped
+                                  else "Planner delegation requires an accepted architecture")
             context.result = Message(role="user", contents=json.dumps(
-                self.state.architecture_notice(), ensure_ascii=True)).contents
+                self.state.architecture_notice(capped=capped), ensure_ascii=True)).contents
             self.state.event(owner, "tool_end", name, "error", start)
             return
-        if name == ARCHITECT_TOOL:
-            # A revision must produce a new accepted artifact before planning.
-            self.state.latest_architecture = None
         prior_starts = self.state.started_agents[DELEGATES[name]] if name in DELEGATES else 0
         prior_callbacks = self.state.validation_callbacks
         try:
@@ -289,8 +317,11 @@ class BoundTools(FunctionMiddleware):
                 self.state.finished_delegates[name] += 1
                 self.state.delegate_outputs[name].add(output_digest)
                 if name == ARCHITECT_TOOL:
+                    # Commit only a successful revision; preserve the prior artifact on rejection.
                     self.state.latest_architecture = response
                     self.state.last_architecture_errors = []
+                    context.result = Message(role="user", contents=json.dumps(
+                        self.state.accepted_architecture_notice(), ensure_ascii=True)).contents
                 if planner_ref is not None:
                     self.state.planner_refs.add(planner_ref)
             else:

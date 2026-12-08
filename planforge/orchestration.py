@@ -57,6 +57,8 @@ def _limit_action(state):
         "Unknown requirement reference",
     )):
         return "Revise the architecture/requirement handoff; retry without changing scope or execution limits."
+    if state.last_architecture_errors:
+        return "Use the retained accepted architecture if mandatory coverage is sufficient; otherwise revise the design, not execution limits."
     return "Simplify the request or adjust the configured execution limits."
 
 
