@@ -8,14 +8,14 @@ Copy .env.example to .env; OS environment overrides dotenv. Run from the reposit
 | LEHMUS_BASE_URL | URL | https://api.lehmus-ai.oulu.fi/v1 | HTTPS, no credentials/query/fragment, path ends /v1 (not /responses) | provider/smoke |
 | LEHMUS_MODEL | string | azsydsttjnlbfjbgqnwd | 1–128 chars letters/digits/._:-, available tool-compatible model | provider/smoke |
 | LEHMUS_API_MODE | enum | chat_completions | chat_completions (validated default), responses (diagnostic alternative; native tool round-trip fails on tested gateway/model) | provider factory/smoke |
-| PLANFORGE_RUN_TIMEOUT_SECONDS | integer | 180 | 15–600 seconds | smoke; core planned |
-| PLANFORGE_MAX_INPUT_CHARS | integer | 8000 | 256–32000 characters | core planned |
-| PLANFORGE_MAX_TOOL_CALLS | integer | 16 | 3–64 actual native tool invocations/run including nested agent-as-tool calls | core planned |
-| PLANFORGE_MAX_REVISIONS | integer | 2 | 0–5 additional delegations per specialist beyond the first | core planned |
+| PLANFORGE_RUN_TIMEOUT_SECONDS | integer | 180 | 15–600 seconds | smoke; core runtime |
+| PLANFORGE_MAX_INPUT_CHARS | integer | 8000 | 256–32000 characters | core runtime |
+| PLANFORGE_MAX_TOOL_CALLS | integer | 16 | 3–64 actual native tool invocations/run including nested agent-as-tool calls | core runtime |
+| PLANFORGE_MAX_REVISIONS | integer | 2 | 0–5 additional delegations per specialist beyond the first | core runtime |
 | PLANFORGE_RAG_TOP_K | integer | 3 | 1–10 chunks | RAG planned |
 | PLANFORGE_KNOWLEDGE_DIR | path | knowledge_base | resolves inside repo knowledge_base | RAG planned |
 | PLANFORGE_DB_PATH | path | data/planforge.sqlite3 | inside repo data directory; .db or .sqlite3 | MCP planned |
 | PLANFORGE_LOG_LEVEL | enum | INFO | DEBUG, INFO, WARNING, ERROR; redact even DEBUG | planned |
 | PLANFORGE_UI_PORT | integer | 8501 | 1024–65535; local binding | planned |
 
-Schema bounds in CONTRACTS.md are fixed for compatibility and safe parsing; they are not environment settings. Future feature settings are validated now but **not yet operational controls** until their consumer is implemented/tested. Keep pinned framework version in pyproject.toml and uv.lock, outside env. LEHMUS_BASE_URL is a trusted operator-only setting: never let model/user text redirect credentials to a different host. Alternative model or API mode change must pass the complete native smoke test. Existing .env files without LEHMUS_API_MODE now use chat_completions. If the file explicitly contains responses, change it to chat_completions; OS override takes precedence. Never copy course credential to repo or issue; rotate if personal or exposed.
+Schema bounds in CONTRACTS.md are fixed for compatibility and safe parsing; they are not environment settings. Core timeout, input length, aggregate native tool budget and per-specialist revisions are enforced by Phase 01.3 runtime; RAG, storage, log level and UI consumers remain planned. Timeout is cooperative async cancellation; no guarantee upstream stops. Core runtime currently requires chat_completions; Responses is diagnostic only. Keep pinned framework version in pyproject.toml and uv.lock, outside env. LEHMUS_BASE_URL is a trusted operator-only setting: never let model/user text redirect credentials to a different host. Alternative model or API mode change must pass the complete native smoke test. Existing .env files without LEHMUS_API_MODE now use chat_completions. If the file explicitly contains responses, change it to chat_completions; OS override takes precedence. Never copy course credential to repo or issue; rotate if personal or exposed.

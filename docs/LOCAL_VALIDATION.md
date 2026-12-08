@@ -68,3 +68,13 @@ If not checked out before, use git switch --track origin/feat/p01-01-schemas. Th
     uv run --locked --offline python -m unittest discover -s tests -v
 
 If not previously checked out, use git switch --track origin/feat/p01-02-native-agents. After merge use main instead. Expected 11 agent tests, 48 total. CI 48064776845 verified these counts. No live API needed, no new dependencies or configuration. Factory is not a user-facing runner; do not invoke unbounded agents directly as a production CLI. The live core acceptance is P01-05.
+
+## Phase 01.3 (bounded orchestration; offline)
+After merge use main. Before merge use feat/p01-03-orchestration from origin. Keep the completed branch unchanged.
+
+    uv sync --locked
+    uv run --locked --offline python -m unittest discover -s tests -p 'test_orchestration.py' -v
+    uv run --locked --offline python -m unittest discover -s tests -v
+    uv run --locked --offline python -m compileall -q planforge scripts
+
+Expected 16 orchestration tests, 64 total; implementation CI 48069239545 verified these. Real SDK with synthetic loopback HTTP/SSE responses, no Lehmus call or credentials; local sockets must be allowed. Negative boundary tests use mocks. No dependencies or env changes. Shared async run_plan is usable from Python; CLI and Markdown rendering follow 01.4. Real provider run is a separate campus/VPN acceptance in 01.5.

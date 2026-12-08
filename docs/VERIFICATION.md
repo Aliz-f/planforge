@@ -4,13 +4,14 @@
 
 | Check | Evidence/state |
 |---|---|
-| Offline tests | PASS, 37/37, Phase 01.1 implementation run 48061087040 |
+| Offline tests | PASS, 64/64, Phase 01.3 implementation run 48069239545 |
 | Syntax | PASS, compileall under locked environment |
 | CI Python 3.12 | PASS, strict uv CI run 48041825037 (3.12.16) |
 | uv lock and locked sync | PASS, strict committed-lock CI run 48041825037; manifest/lock unchanged |
 | Framework install | PASS, agent framework and dotenv imports in strict locked CI |
 | Real Lehmus text, function, nested delegation | PASS on Chat Completions, user-run diagnostics 2026-12-08; normal selected-mode smoke pending |
-| Core/RAG/MCP/UI/Docker | Not implemented |
+| Core orchestration | PASS offline synthetic gateway; live production acceptance pending |
+| CLI/renderer/RAG/MCP/UI/Docker | Not implemented |
 
 For each PR record date, branch/commit, command, actual exit code/output summary, environment, known limitations and acceptance evidence; peer feedback if provided. Redact credentials and sensitive payload. No invented measurements. Low-level validation checks capacity and DAG; Phase 01.1 adds structural requirement coverage. Neither guarantees semantic extraction quality. Future controls not enforced until integration.
 
@@ -56,3 +57,9 @@ PR #19 merged at 7b044c99ba565e5ad4d5366b4f129e8233636758 with second parent adf
 
 ## Phase 01.2 — native construction
 Added three role prompts, actual native Agent and agent-as-tool construction, planner validation function with trusted capacity, and offline SDK tests. No production LLM calls made by construction tests. CI [48064228735](https://github.com/Aliz-f/planforge/actions/runs/48064228735) passed the initial 46 tests. Additional native dispatch tests exposed test harness mismatches: FunctionTool.invoke returns content lists and agent-as-tool internally consumes a response stream and user_input_requests. Corrected test doubles (failed runs 48064427038 and 48064614350), not production wiring. [CI 48064776845](https://github.com/Aliz-f/planforge/actions/runs/48064776845) at 81941c50cff408f1122f13ab0f5a4ace7f3d242f passed all 48 tests (11 new), 0.316s, compilation, SDK imports, locked sync and unchanged manifest/lock. Actual native validation callback and delegation dispatch tested offline; specialist LLM responses simulated. No live production LLM calls. Middleware injection is an extension point, not yet enforcement. Final documentation revision must pass CI before PR #20 merge.
+
+## Phase 01.2 integration — 2026-12-08
+PR #20 merged at ffe5cb257a5902c3d1bdc3edef42cf0bb7d9dcd1, second parent 6786b3fc8aab42e3a6525983993d7dd485bf99b3; source branch retained. Final PR CI 48064989684 and merged main CI 48065103890 passed (48 tests on PR).
+
+## Phase 01.3 — bounded native orchestration
+PR #21. Initial [CI 48068825591](https://github.com/Aliz-f/planforge/actions/runs/48068825591) passed 61 tests. Hardened implementation at 0384cdb7763d5a5d6408e64eacd73c0b5c9df8dc, [CI 48069239545](https://github.com/Aliz-f/planforge/actions/runs/48069239545): 64 tests, 16 new, 0.969s OK; compilation, SDK imports, locked sync and unchanged manifest/lock passed. Native agent and function middleware execute with actual SDK against local synthetic Chat Completions HTTP/SSE. Observed all three native roles, both delegate tools and nested planner callback; minimum three-tool budget succeeds, fourth attempted tool blocked, repeat specialist blocked at zero revisions, altered/invalid/unvalidated final candidates and mismatching specialist artifacts rejected. Preflight, notice, provider failure redaction and cooperative timeout tests pass. No external API or university credentials in tests. Exact hashes are in-memory only, not trace. Actual LLM behavior, latency and semantic coverage are not measured; live P01-05 required. Markdown intentionally empty until 01.4. Final documentation revision must pass CI before merge.
