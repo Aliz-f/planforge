@@ -113,7 +113,9 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
         Every task has nonempty requirement_ids and acceptance_criteria.
         Unscheduled should/could requirements are recorded automatically as deferrals.
         Use only IDs present in the observed selected architecture for scheduled tasks.
-        Capacity-only failures may be repaired by removing optional dependency-safe bundles;\n        use the returned candidate_ref for the checked result, not the original tasks.\n        Mandatory requirements cannot be deferred. Do not send architecture, capacity,
+        Capacity-only failures may be repaired by removing optional dependency-safe bundles;
+        use the returned candidate_ref for the checked result, not the original tasks.
+        Mandatory requirements cannot be deferred. Do not send architecture, capacity,
         deferred requirements or JSON strings.
         """
         architecture = architecture_provider() if architecture_provider is not None else None
@@ -137,12 +139,13 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
                     "architecture":architecture, "tasks":tasks,
                     "deferred_requirements":deferred, "decisions":decisions,
                 }, allow_nan=False, ensure_ascii=True)
+                original = decode_candidate(candidate_json)
             except (ValueError, TypeError, KeyError, RecursionError, OverflowError):
+                candidate_json = ""
                 result = json.dumps({"valid":False,"total_hours":None,"capacity_hours":capacity_hours,
                                      "errors":["Invalid planning fields"]})
             else:
                 # Do not let optimization hide an unsafe original payload.
-                original = decode_candidate(candidate_json)
                 if settings.api_key and settings.api_key in json.dumps(original, ensure_ascii=False):
                     candidate_json = ""
                     result = json.dumps({"valid":False,"total_hours":None,"capacity_hours":capacity_hours,
@@ -151,8 +154,8 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
                     fitted, optimization = fit_scope(original, capacity_hours)
                     candidate_json = json.dumps(fitted, allow_nan=False, ensure_ascii=True)
                     result = evaluate_candidate_json(candidate_json, capacity_hours)
-        # The observer retains only safe validation categories. Enrich the
-        # model-facing response afterwards; no extra tool or LLM call.
+        # The observer stores only validated candidate data and trusted scope
+        # metadata; coverage feedback remains model-facing only. No extra call.
         payload = json.loads(result)
         if optimization is not None:
             payload["scope_optimization"] = optimization

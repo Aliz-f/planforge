@@ -211,3 +211,29 @@ class AgentTests(unittest.TestCase):
         self.assertFalse(result["valid"])
         self.assertIn("Mandatory requirement missing from architecture",result["errors"])
         self.assertEqual(result["coverage_feedback"]["unmapped_mandatory"],["R2"])
+
+    def test_oversized_candidate_rejected_before_scope_analysis(self):
+        c = sample()
+        c["assumptions"] = ["x"*4000]*30
+        result = json.loads(asyncio.run(self.build().validation_tool.invoke(
+            arguments=self.tool_args(c)
+        ))[0].text)
+        self.assertFalse(result["valid"])
+        self.assertIn("Invalid planning fields",result["errors"])
+        self.assertNotIn("candidate_ref",result)
+
+    def test_scope_selection_cannot_hide_configured_key(self):
+        c = sample()
+        c["architecture"]["components"][0]["requirement_ids"].append("R2")
+        c["tasks"].append({"id":"T2","title":"synthetic-key","estimated_hours":4,
+                          "priority":"should","depends_on":["T1"],"requirement_ids":["R2"],
+                          "acceptance_criteria":["Works"]})
+        settings = Settings.from_env({"LEHMUS_API_KEY":"synthetic-key"})
+        bundle = build_agents(settings,capacity_hours=10,client=self.client,
+                              architecture_provider=lambda:c["architecture"])
+        result = json.loads(asyncio.run(bundle.validation_tool.invoke(
+            arguments=self.tool_args(c)
+        ))[0].text)
+        self.assertFalse(result["valid"])
+        self.assertNotIn("synthetic-key",json.dumps(result))
+        self.assertNotIn("scope_optimization",result)
