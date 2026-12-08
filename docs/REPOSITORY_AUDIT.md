@@ -32,5 +32,5 @@ Audited remote main 208559630555eb0f006719a870394ff4bf32e65c, recursive tree (no
 - ADR-033/034 introduce approved Phase 01.7 and expanded Phase 04; no claims of new working features.
 - Keep four native roles (Critic opt-in), no new LLM role or raw model orchestration. Add three read-only advisory tools; actual usage dynamic and evidence observed.
 - Separate project DB and execution journal; detailed default, safe redaction/omission, no hidden reasoning or raw transport dump; persistent run/session lifecycle.
-- Existing code/test baseline remains 187 passing tests as of prior PR #50 CI 48185448610; this plan PR must pass same CI. No local or campus run in planning session.
+- Existing code/test baseline remains 187 passing tests as of prior PR #50 CI 48185448610; main push CI 48185572625 also succeeded; this plan PR must pass same CI. No local or campus run in planning session.
 - Prior dates were proposed; expanded scope requires team re-estimation and official deadline confirmation. Do not assign B/C without coordination. Work item #51 is next; no new code started.

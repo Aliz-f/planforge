@@ -44,12 +44,12 @@ New planned planforge/run_manager.py; shared managed CLI/Streamlit entrypoint, n
 
 | Control | Current | Planned default / behavior |
 |---|---|---|
-| Global tool budget | 16/run | Retain 16/run including blocked and all new native calls; session max 48 total across clarification turns |
+| Global tool budget | 16/run | Retain 16/run including blocked and all new native calls; session max 48 total across clarification turns at defaults |
 | Specialist and validation attempts | 3 each (1+2) | Retain; counters separate, no reset within run |
 | Run deadline | 180s | Retain absolute wall deadline; provider attempt timeout min(45s, remaining) |
-| Model turns | No explicit count cap | 40 actual logical model turns/run across all agents; session max 120; count via chat middleware before dispatch |
-| Provider attempts | SDK behavior not independently bounded | At most 1 classified retry per logical call, max 2 retries/run; explicit transport attempt cap 42/run, session 126; inspect/disable overlapping SDK retries or fail/report unsupported control before claiming it |
-| Clarification | 2 answered rounds, <=3 runs | Preserve; cumulative active model-run time <=540s/session; human waiting separate |
+| Model turns | No explicit count cap | 40 actual logical model turns/run across all agents; session max 120 at defaults; count via chat middleware before dispatch |
+| Provider attempts | SDK behavior not independently bounded | At most 1 classified retry per logical call, max 2 retries/run; explicit transport attempt cap 42/run, session 126 at defaults; inspect/disable overlapping SDK retries or fail/report unsupported control before claiming it |
+| Clarification | 2 answered rounds, <=3 runs | Preserve; cumulative active model-run time <=540s/session at defaults; human waiting separate |
 | Repeated failure | Existing tool caps | No-progress guard: two consecutive identical rejected actions at same trusted state, deterministic normalized signature; reset only on accepted progress or meaningful changed args; return actionable incomplete, no unbounded retry |
 | Parallel work | No managed queue | One active run default per local workspace; bounded queue (default 3); reject or queue explicitly, no duplicate UI submissions; atomic counter updates, ownership checks |
 | Cancellation/restart | CLI interruption only | UI/CLI shared cancel, mark stale running/cancelling as interrupted after restart, show partial journal, user explicitly starts linked fresh attempt; never pretend to resume in-flight model/tool execution |

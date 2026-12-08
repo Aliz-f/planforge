@@ -14,6 +14,7 @@ Use issue-based feature branches and validated PRs. Merge commits only; preserve
 - [Phase 01.6 advanced planning](docs/PHASE_01_6.md): five additional capabilities.
 - [Phase 01.7 observability and operational controls](docs/PHASE_01_7.md): next implementation, issues #51–54.
 - [Phase 04 interactive workspace](docs/PHASE_04.md): expanded dashboard and run inspector, issues #11/#55/#56.
+- [Repository consistency audit](docs/REPOSITORY_AUDIT.md): current code impact map and plan boundaries.
 - [Roadmap](docs/ROADMAP.md), [backlog](docs/BACKLOG.md), [team workflow](CONTRIBUTING.md).
 - [Configuration](docs/CONFIGURATION.md), [verification](docs/VERIFICATION.md), [evaluation](docs/EVALUATION.md), [AI usage](docs/AI_USAGE.md).
 - [Development environment](docs/DEVELOPMENT.md): uv dependency policy and commands.

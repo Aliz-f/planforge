@@ -171,3 +171,5 @@ Phase 01.6.5 functional live acceptance passed; all five advanced capabilities i
 
 ## Expanded roadmap planning audit (2026-12-09)
 Next implementation is Phase 01.7.1 (#51) execution journal schema, redaction and SQLite storage. Phase 01.7.2–4 (#52–54) implement native capture, operational lifecycle and optional planning tools. Integrated Phase 02 waits for accepted 01.7; coordinate independent knowledge curation and storage design. Phase 04 expands to interactive workspace (#11/#55/#56). See PHASE_01_7.md, PHASE_04.md and ADR-033/034. All new capabilities remain planned. Remote main audited at 208559630555eb0f006719a870394ff4bf32e65c. Historical results above retained; this planning change does not add working runtime features or new live evidence. Issues #51–56 created and downstream issue acceptance updated; see REPOSITORY_AUDIT.md. Existing prior 187-test CI is baseline; validate this docs PR separately.
+
+Main push CI reconciliation in planning audit: 48180046684 (#46), 48183335521 (#49) and 48185572625 (#50) completed successfully. Earlier notes about post-merge CI being unverified are historical.
