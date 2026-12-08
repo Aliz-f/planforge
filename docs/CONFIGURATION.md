@@ -22,3 +22,6 @@ Schema bounds in CONTRACTS.md are fixed for compatibility and safe parsing; they
 
 ## Fixed interactive bounds (Phase 01.6.1)
 No new environment variables. --interactive is an explicit CLI option, not model-controlled config. Up to two answered clarification rounds, 1–3 questions per round; question max 300 and answer max 1000 printable single-line characters. PLANFORGE_MAX_INPUT_CHARS also bounds the original request plus serialized clarification history. At most three fresh provider runs per interactive session; existing timeout/tool/revision settings apply per run. Human answer time is outside the provider deadline. Keep capacity explicit; do not enter credentials.
+
+## Critic mode (Phase 01.6.5)
+No additional environment variables. CLI --critic explicitly requests review; shared run_plan keyword critic_enabled=True. Uses same provider/model and existing per-run timeout, tool budget, specialist revision allowance and planner validation cap. Critic has its own specialist counter (1 + max_revisions), shares aggregate tool budget; premature review calls count toward aggregate but not specialist cap. Default mode unchanged. No model-controlled setting.

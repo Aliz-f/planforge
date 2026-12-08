@@ -46,3 +46,11 @@ Ordinary --sample with explicit/default capacity shows computed critical path, t
 
 ## Risk register (Phase 01.6.4)
 Complete plans show Risk register and mitigation with qualitative risk ratings, evidence, assumptions and links to accepted tasks and requirements. Risk screening is rule-based and advisory; not a measured probability or security audit. Deferred-only features and rejected architecture alternatives are excluded from feature-specific checks. No extra work scheduled automatically. No new CLI flag. Live verification pending.
+
+## Optional independent Critic (Phase 01.6.5)
+
+    uv run --locked python -m planforge.cli --sample --critic
+
+    uv run --locked python -m planforge.cli --interactive --critic --request 'Plan an online store' --capacity-hours 60
+
+The supervisor delegates actual native review of the latest validated candidate. If material findings require revision, it may delegate corrections within existing budgets, then revalidate and re-review. Complete output requires approving review of the exact selected plan; an incomplete run is not an approved plan. Advisory minor findings are shown in the accepted review. Default --sample retains three-agent behavior. Live opt-in verification pending.

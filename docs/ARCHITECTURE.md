@@ -104,3 +104,29 @@ ADR-029: application-owned deterministic advisory risk screening of the independ
 
 ## Observed live risk screening (01.6.4)
 Live sample complete, seven advisory findings in accepted scope, 28/30h; three successful native tools, final turn 21.423s. No new agent/tool invocation. See VERIFICATION and EVALUATION. This is rule-based screening, not an independent LLM review.
+
+## Optional independent native Critic (01.6.5 / ADR-030)
+ADR-030: explicit opt-in --critic / run_plan(critic_enabled=True) constructs a fourth distinct native PlanCritic agent with no tools. The supervisor uses native consult_critic agent-as-tool after a successfully published planner reference. Application middleware injects the exact run-local validated candidate, original request, clarification history, trusted capacity, computed planning analysis and risk register; the specialist reviews these instead of a supervisor paraphrase. Review is strict JSON with verdict approve/revise, summary and at most five findings; findings have major/minor severity, issue, recommendation and actual task/requirement IDs (empty arrays for project-wide findings). Approve cannot contain major findings; revise requires one or more major findings. Reject unknown/duplicate IDs, unexpected keys, nonprintable/oversized text and configured credential. Approval is bound to the exact canonical candidate fingerprint, recorded only after observed native specialist execution; it never replaces structural/native validation. The supervisor decides targeted specialist revision and re-review within existing aggregate tool, validation, deadline and per-specialist caps. Prior review feedback and candidate supplied directly to a subsequent planner invocation. Preserve requirement records from the first accepted review in the final candidate (new requirements may be added, not silently replacing earlier records). A missing or nonapproving review in opt-in mode prevents completion. Premature critic call is intercepted before native dispatch, counts toward aggregate budget but not specialist revision allowance. No new required calls in default mode; no new dependencies, environment variables, provider or planner tool arguments. Critic is independent in role, not an independently trained model; qualitative semantic approval is advisory and does not guarantee correctness/security. No saved review history, raw rejected responses, credentials or opaque candidate references in final result.
+
+```mermaid
+flowchart TD
+ S[Requirements Engineer / Supervisor] <-->|consult_architect| A[SoftwareArchitect]
+ S <-->|consult_planner| P[ProjectPlanner]
+ P --> V[check_candidate / deterministic validation]
+ V --> C[Published validated candidate]
+ S <-->|consult_critic, opt-in| Q[PlanCritic]
+ C --> Q
+ Q --> R[Approve or revise]
+ R --> S
+ S --> O[Final validation and exact review evidence]
+```
+
+### Native agent inventory for final agent-table deliverable (Phase 07)
+| Native role | Responsibility | Tools available in Phase 01.6 | Pattern |
+|---|---|---|---|
+| RequirementsEngineer | Requirements, clarification, dynamic orchestration, final selection | consult_architect, consult_planner; consult_critic only when opted in | Supervisor / hierarchical |
+| SoftwareArchitect | Architecture selection, alternatives, requirement mapping | None (RAG search planned in Phase 02) | Specialist agent-as-tool |
+| ProjectPlanner | Task graph, estimates, acceptance criteria, bounded revision | check_candidate (typed deterministic validation, scope reduction) | Generator specialist |
+| PlanCritic | Independent semantic review, concrete findings and approve/revise feedback | None | Generator–Critic, opt-in native agent-as-tool |
+
+This inventory is the implemented role description, not the final submitted PPTX. All enabled roles use the same configured Lehmus model via native framework; independent role/prompt, not separate trained model. Live Critic evidence pending.
