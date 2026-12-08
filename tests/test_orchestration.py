@@ -31,6 +31,7 @@ class SyntheticGateway:
         self.tool_results = []
         self.failure = None
         self.reference = None
+        self.supervisor_messages = []
 
     @staticmethod
     def tool_args(candidate):
@@ -44,6 +45,10 @@ class SyntheticGateway:
         self.requests[role] += 1
         n = self.requests[role]
         messages = body["messages"]
+        if role == "supervisor":
+            self.supervisor_messages.append(messages)
+            if self.scenario == "clarification" and n > 1:
+                n -= 1  # first supervisor request was a separate clarification turn
         for message in messages:
             if message["role"] == "tool":
                 content = message.get("content")
@@ -85,6 +90,13 @@ class SyntheticGateway:
                 if self.scenario == "different_planner":
                     planning["decisions"] = ["Different specialist decision"]
                 text = json.dumps(planning)
+        elif self.scenario in ("questions_always", "questions_invalid", "questions_sensitive") or (self.scenario == "clarification" and self.requests["supervisor"] == 1) or (self.scenario == "questions_late" and n == 2):
+            notice = {"reason":"The storage choice is unclear.","next_action":"Answer the question to continue.","questions":["Should the app use SQLite or PostgreSQL?"]}
+            if self.scenario == "questions_invalid":
+                notice["questions"] = ["", "invalid"]
+            elif self.scenario == "questions_sensitive":
+                notice["questions"] = ["synthetic-key"]
+            text = json.dumps(notice)
         elif self.scenario == "no_delegation":
             text = json.dumps(c)
         elif self.scenario == "notice":

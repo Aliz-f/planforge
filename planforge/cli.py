@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 
 from planforge.config import load_settings
+from planforge.clarification import MAX_ROUNDS, MAX_ANSWER_CHARS, valid_answer
 from planforge.orchestration import run_plan
 
 SAMPLE_REQUEST = (
@@ -26,6 +27,7 @@ def parser() -> argparse.ArgumentParser:
     source.add_argument("--request", help="Project description (never include credentials).")
     source.add_argument("--sample", action="store_true", help="Run the real planner on a synthetic task-manager request; default capacity 30 hours.")
     p.add_argument("--capacity-hours", type=float, help="Available effort in hours; required for a complete custom request.")
+    p.add_argument("--interactive", action="store_true", help="Let the supervisor ask focused questions before planning (up to two answered rounds).")
     p.add_argument("--format", choices=("markdown", "json"), default="markdown",
                    help="Output format; JSON includes the rendered Markdown and observed trace.")
     p.add_argument("--output", type=Path, help="Explicit new .md or .json file; never overwrite. Parent directory must exist.")
@@ -40,6 +42,28 @@ def _check_destination(path: Path, output_format: str) -> None:
         raise ValueError("Output must be a new file in an existing directory")
 
 
+async def _interactive_plan(request, capacity, settings):
+    history = []
+    while True:
+        result = await run_plan(request, None, False, settings, capacity_hours=capacity,
+                                clarification_history=history)
+        questions = result["clarification_questions"]
+        if result["status"] != "incomplete" or not questions or len(history) >= MAX_ROUNDS:
+            return result
+        print("\nClarification requested by PlanForge. Blank answer or EOF stops without another call.", file=sys.stderr)
+        answers = []
+        for i, question in enumerate(questions, 1):
+            print(f"{i}. {question}\nYour answer: ", end="", file=sys.stderr, flush=True)
+            line = sys.stdin.readline(MAX_ANSWER_CHARS + 2)
+            answer = line.strip()
+            if (len(line.rstrip("\r\n")) > MAX_ANSWER_CHARS or not valid_answer(answer)
+                    or (settings.api_key and settings.api_key in answer)):
+                print("\nClarification stopped (blank, oversized, invalid or sensitive answer).", file=sys.stderr)
+                return result
+            answers.append({"question": question, "answer": answer})
+        history = [*history, answers]
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     if args.output is not None:
@@ -52,7 +76,10 @@ def main(argv: list[str] | None = None) -> int:
     capacity = SAMPLE_CAPACITY if args.sample and args.capacity_hours is None else args.capacity_hours
     try:
         settings = load_settings()
-        result = asyncio.run(run_plan(request, None, False, settings, capacity_hours=capacity))
+        if args.interactive:
+            result = asyncio.run(_interactive_plan(request, capacity, settings))
+        else:
+            result = asyncio.run(run_plan(request, None, False, settings, capacity_hours=capacity))
         output = result["markdown"] if args.format == "markdown" else json.dumps(
             result, ensure_ascii=True, indent=2, allow_nan=False
         ) + "\n"

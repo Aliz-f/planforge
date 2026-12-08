@@ -39,6 +39,13 @@ def render_markdown(result: PlanResult) -> str:
         f"- Available capacity: {hours(validation['capacity_hours'])}",
         f"- Estimated effort: {hours(validation['total_hours'])}",
     ]
+    if result.get("clarification_rounds") or result.get("clarification_questions"):
+        lines += [f"- Answered clarification rounds: {result.get('clarification_rounds', 0)}",
+                  "- Execution trace covers this planning turn only."]
+    if result.get("clarification_questions"):
+        lines += ["", "## Clarification questions", ""]
+        lines += [f"{i}. {plain(q)}" for i, q in enumerate(result["clarification_questions"], 1)]
+        lines += [""]
     if validation["errors"]:
         lines += ["- Findings:"] + [f"  - {plain(e)}" for e in validation["errors"]]
     if status == "complete" and validation["valid"] and result["architecture"] is not None:
