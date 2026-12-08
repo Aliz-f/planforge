@@ -1,0 +1,18 @@
+## Scope and linked issue
+Closes #
+
+## Changes / decisions
+## Acceptance criteria
+- [ ] Scope met
+- [ ] uv lock --check and locked offline tests pass
+- [ ] If dependencies changed, pyproject.toml and uv.lock are both updated
+- [ ] Live checks performed if relevant (or marked pending)
+- [ ] Docs/contracts/config updated
+- [ ] No secrets or personal data
+- [ ] Merge commit method only; automatic branch deletion disabled
+- [ ] After merge, accepted source SHA is ancestor of main and source branch remains (record evidence)
+## Actual commands and results
+## Risks, blockers and next action
+## AI assistance
+## Optional peer feedback
+Peer review and formal approval are not required. Merge after CI and relevant acceptance checks pass. Use a standard merge commit and retain the branch; never squash or rebase.
