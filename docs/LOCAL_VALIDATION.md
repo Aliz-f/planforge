@@ -181,3 +181,6 @@ After PR #41 integration, use main. No dependency or .env changes.
     uv run --locked python -m planforge.cli --sample
 
 Offline implementation CI 48173866347 passed 13 risk unit tests and 169 total. Complete live output should show Risk register and mitigation; JSON risk_register has stable risk IDs, evidence/assumption, qualitative levels, mitigations and scheduled task/requirement references. Failed plans have empty register. No extra model call; do not treat findings as proven vulnerabilities, measured probabilities or new scheduled work. Live result pending. Previous successful critical-path run need not be repeated solely for its own evidence.
+
+### Recorded 01.6.4 live demonstration
+User returned COMPLETE, 28/30h, seven advisory risks, six tasks, five scheduled requirements, all three native tool calls OK, supervisor 21.423s. Main CI 48174342406 passed. No further rerun needed solely for evidence. Actual mitigation implementation and independent semantic review remain separate.
