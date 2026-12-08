@@ -12,7 +12,7 @@ from agent_framework import Agent, tool
 
 from planforge.config import Settings
 from planforge.provider import create_client
-from planforge.schemas import CandidateError, Number, decode_candidate, validate_candidate
+from planforge.schemas import CandidateError, Number, Requirement, Task, decode_candidate, validate_candidate
 from planforge.validation import validate_plan
 
 PROMPT_DIR = Path(__file__).resolve().parents[1] / "prompts"
@@ -57,7 +57,8 @@ class AgentBundle:
 def build_agents(settings: Settings, *, capacity_hours: Number,
                  client: Any = None,
                  middleware: Sequence[Any] = (),
-                 validation_observer: Callable[[str, str], None] | None = None) -> AgentBundle:
+                 validation_observer: Callable[[str, str], str | None] | None = None,
+                 architecture_provider: Callable[[], dict | None] | None = None) -> AgentBundle:
     """Construct exactly three native agents with least-privilege tool wiring.
 
     client injection permits offline tests; middleware is trusted application
@@ -70,11 +71,46 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
         client = create_client(settings)
 
     @tool(name=VALIDATION_TOOL, approval_mode="never_require")
-    def check_candidate(candidate_json: str) -> str:
-        """Validate full candidate JSON using the application's fixed capacity."""
-        result = evaluate_candidate_json(candidate_json, capacity_hours)
+    def check_candidate(requirements: list[Requirement], assumptions: list[str],
+                        tasks: list[Task], decisions: list[str]) -> str:
+        """Check the proposed requirements and tasks against observed architecture and fixed capacity.
+
+        Every task has nonempty requirement_ids and acceptance_criteria.
+        Unscheduled should/could requirements are recorded automatically as deferrals.
+        Mandatory requirements cannot be deferred. Do not send architecture, capacity,
+        deferred requirements or JSON strings.
+        """
+        architecture = architecture_provider() if architecture_provider is not None else None
+        candidate_json = ""
+        if architecture is None:
+            result = json.dumps({"valid":False,"total_hours":None,"capacity_hours":capacity_hours,
+                                 "errors":["No successful architect artifact available; delegate architecture first"]})
+        else:
+            try:
+                # The tool schema supplies the fields; the application constructs
+                # records without guessing why a feature was not scheduled.
+                scheduled = {rid for task in tasks for rid in task["requirement_ids"]}
+                deferred = [
+                    {"requirement_id": req["id"], "reason": "Not scheduled in the proposed tasks; review before implementation."}
+                    for req in requirements
+                    if req["priority"] in ("should", "could") and req["id"] not in scheduled
+                ]
+                candidate_json = json.dumps({
+                    "requirements":requirements, "assumptions":assumptions,
+                    "architecture":architecture, "tasks":tasks,
+                    "deferred_requirements":deferred, "decisions":decisions,
+                }, allow_nan=False, ensure_ascii=True)
+            except (ValueError, TypeError, KeyError, RecursionError, OverflowError):
+                result = json.dumps({"valid":False,"total_hours":None,"capacity_hours":capacity_hours,
+                                     "errors":["Invalid planning fields"]})
+            else:
+                result = evaluate_candidate_json(candidate_json, capacity_hours)
         if validation_observer is not None:
-            validation_observer(candidate_json, result)
+            reference = validation_observer(candidate_json, result)
+            if reference is not None:
+                payload = json.loads(result)
+                payload["candidate_ref"] = reference
+                result = json.dumps(payload, allow_nan=False, ensure_ascii=True)
         return result
 
     shared = {"client": client}
@@ -95,7 +131,7 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
     )
     planner_tool = planner.as_tool(
         name=PLANNER_TOOL,
-        description="Ask the planner to propose tasks and deferrals using requirements, architecture, assumptions and capacity.",
+        description="Delegate requirements, assumptions, architecture summary and capacity. Planner calls check_candidate with typed requirements, assumptions, tasks and decisions; application attaches observed architecture and derives optional deferrals. Return successful candidate_ref or notice.",
     )
     supervisor = Agent(
         **shared, name=SUPERVISOR, description="Requirements engineer and planning supervisor",

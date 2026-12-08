@@ -95,3 +95,29 @@ Initial implementation CI passed 78 tests; final suite expected 80 (16 CLI/rende
     uv run --locked python -m planforge.cli --sample --format json --output outputs/task-manager.json
 
 Each sample command is a separate real run. For acceptance use one JSON run (includes Markdown) and choose a new filename if repeating. Report status, validation, redacted trace and exit code; no keys or confidential project input. Expected complete for feasible sample is a test target, not a measured live result. P01-05 records live acceptance separately. See examples/README.md.
+
+## Phase 01.5 acceptance retry
+First sample failed closed. Use acceptance branch while PR is open:
+
+    git fetch origin
+    git switch --track origin/test/p01-05-acceptance
+    uv sync --locked
+    uv run --locked --offline python -m unittest discover -s tests -v
+    uv run --locked python -m scripts.smoke_test
+    mkdir -p outputs
+    uv run --locked python -m planforge.cli --sample --format json --output "outputs/task-manager-retry-$(date +%Y%m%d-%H%M%S).json"
+
+If branch already exists locally, git switch test/p01-05-acceptance and git pull --ff-only. VPN required for smoke and sample. Report status, validation, trace, reason and next_action only; no secrets. Expected success is complete with validation true and all three agents plus check_candidate success. A failure is useful evidence but not completion; do not overwrite previous export. See ADR-019.
+
+### Retry after second live failure
+If already on test/p01-05-acceptance, run git pull --ff-only. No .env change needed; leave 180-second timeout and default two revisions (three validation attempts). Use the same sample and fresh filename above. For concise output if jq is installed:
+
+    uv run --locked python -m planforge.cli --sample --format json --output "outputs/task-manager-retry-$(date +%Y%m%d-%H%M%S).json" | jq '{status,validation,trace,reason,next_action}'
+
+Do not treat jq's exit code as CLI acceptance (pipeline status can mask CLI exit). Share only status/validation/trace/reason/next_action. If still incomplete or error, the last actual safe validator errors should now be included when a callback rejected input; if argument validation failed before callback, a fixed diagnostic identifies that. The exact upstream cause may still need investigation.
+
+### Retry after third live failure (ADR-021)
+Do not change .env or increase timeout. On test/p01-05-acceptance, git pull --ff-only and run the sample once with a fresh output filename. The tool now has four required typed arguments, no deferral object supplied by the LLM. Expected acceptance is complete plus native evidence and valid=true. 92 offline tests at bef82974 passed; this is not a guarantee of live success. If unsuccessful, retain exact sanitized status/validation/trace. Do not report the project request as infeasible based only on a malformed model response.
+
+### After successful fourth live run
+The feasible sample passed with status complete, 29/30 h, zero errors, all three native tools successful and supervisor duration 28.112s. No need to repeat it solely for evidence. PR #23 is ready for integration after final CI. Once merged use main, keep acceptance branch intact. Remaining separately recorded checks: normal selected-mode smoke (#3), and difficult-scope live case in examples/README.md (#18). Do not label those as passed before actual evidence. Independent RAG work may proceed; no .env/dependency changes.

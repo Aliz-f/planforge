@@ -25,7 +25,8 @@ class AgentTests(unittest.TestCase):
         )
 
     def build(self, capacity=10):
-        return build_agents(self.settings, capacity_hours=capacity, client=self.client)
+        return build_agents(self.settings, capacity_hours=capacity, client=self.client,
+                            architecture_provider=lambda: sample()["architecture"])
 
     def test_three_distinct_native_agents(self):
         bundle = self.build()
@@ -99,7 +100,7 @@ class AgentTests(unittest.TestCase):
     def test_native_validation_tool_invokes_callback(self):
         bundle = self.build(7)
         response = asyncio.run(bundle.validation_tool.invoke(
-            arguments={"candidate_json": json.dumps(sample())}
+            arguments=self.tool_args(sample())
         ))
         result = json.loads(response[0].text)
         self.assertFalse(result["valid"])
@@ -128,3 +129,40 @@ class AgentTests(unittest.TestCase):
                 run.assert_called_once()
                 self.assertEqual(run.call_args.args[0], "synthetic task")
                 self.assertEqual(response[0].text, "synthetic specialist output")
+
+
+    @staticmethod
+    def tool_args(candidate):
+        return {key: candidate[key] for key in ("requirements", "assumptions", "tasks", "decisions")}
+
+    def test_typed_planning_requires_observed_architecture(self):
+        bundle = build_agents(self.settings,capacity_hours=10,client=self.client)
+        result = json.loads(asyncio.run(bundle.validation_tool.invoke(
+            arguments=self.tool_args(sample())
+        ))[0].text)
+        self.assertFalse(result["valid"])
+        self.assertIn("No successful architect artifact available; delegate architecture first",result["errors"])
+
+    def test_uncovered_mandatory_requirement_cannot_be_deferred(self):
+        candidate = sample()
+        candidate["requirements"][1]["priority"] = "must"
+        bundle = self.build()
+        result = json.loads(asyncio.run(bundle.validation_tool.invoke(
+            arguments=self.tool_args(candidate)
+        ))[0].text)
+        self.assertFalse(result["valid"])
+        self.assertIn("Requirement missing from tasks or explicit deferrals",result["errors"])
+
+    def test_derived_deferrals_and_exact_architecture(self):
+        observed = []
+        architecture = sample()["architecture"]
+        bundle = build_agents(self.settings,capacity_hours=10,client=self.client,
+                              architecture_provider=lambda:architecture,
+                              validation_observer=lambda payload, result: observed.append((json.loads(payload),json.loads(result))))
+        result = json.loads(asyncio.run(bundle.validation_tool.invoke(
+            arguments=self.tool_args(sample())
+        ))[0].text)
+        self.assertTrue(result["valid"],result)
+        self.assertEqual(observed[0][0]["architecture"],architecture)
+        self.assertEqual(observed[0][0]["deferred_requirements"],[
+            {"requirement_id":"R2","reason":"Not scheduled in the proposed tasks; review before implementation."}])

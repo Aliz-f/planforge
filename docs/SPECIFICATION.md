@@ -41,3 +41,18 @@ User provides goal and constraints; if necessary asks for clarification or accep
 
 ## Minimal success demonstration
 Input: solo Python task manager with authentication, CRUD and a 30-hour capacity. Supervisor calls architect, planner, validation tool. Later integrated version (Phases 02–03): architect retrieves attributed technical knowledge; supervisor persists approved plan through MCP. Restart and ask to add notifications; retrieve same project, preserve prior decisions, revise plan and show real trace. If impossible within capacity, return infeasible or incomplete and clearly defer requirements. No fake success.
+
+## Initial course-requirement evidence (Phase 01.5, 2026-12-08)
+| ID | Current evidence |
+|---|---|
+| C01 | Live sample trace shows all three distinct native agents starting and completing |
+| C02 | Supervisor invokes native consult_architect and consult_planner; observed nested planner validation |
+| C03 | Supervisor chooses specialist calls; planner invokes actual validation tool; bounded native runtime, not hardcoded LLM sequence |
+| C04 | Three successful native tool calls, including actual check_candidate (2 ms) |
+| C05 | Standalone implementation; authors must confirm no assignment reuse |
+| C06 | Locked CI and user-run CLI complete sample, 28.112 s; broader live cases pending |
+| C07 | Submission artifacts not yet complete |
+| C08 | Evaluation plan and initial core evidence; later integrated tests pending |
+| C09 | AI_USAGE maintained; personal reflection must be written by students without AI |
+
+See VERIFICATION for user-reported live evidence and limitations. No claim of final course grade or full project acceptance.
