@@ -2,7 +2,7 @@
 
 An agentic software project planning system that converts natural-language ideas into grounded requirements, software architectures and feasible development roadmaps.
 
-**Current status:** Phase 00 foundation merged; Phase 01 core implementation underway. Live provider compatibility passed with Chat Completions; production three-agent workflow is not yet implemented. Start with [STATUS](docs/STATUS.md).
+**Current status:** Phase 00 foundation merged; Phase 01 core implementation underway. Live provider compatibility passed with Chat Completions; three native roles and tool wiring are being integrated in Phase 01.2; runnable orchestration and CLI remain pending. Start with [STATUS](docs/STATUS.md).
 
 ## Development policy
 Use issue-based feature branches and validated PRs. Merge commits only; preserve original commit SHAs in main and retain every development branch. No squash, rebase or automatic deletion. Peer approval optional. See [CONTRIBUTING](CONTRIBUTING.md) and ADR-015 for settings and verification.

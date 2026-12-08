@@ -60,6 +60,10 @@ class PlanCandidate(TypedDict):
     deferred_requirements: list[DeferredRequirement]
     decisions: list[str]
 
+class PlanNotice(TypedDict):
+    reason: str
+    next_action: str
+
 class ValidationResult(TypedDict):
     valid: bool
     total_hours: Number | None

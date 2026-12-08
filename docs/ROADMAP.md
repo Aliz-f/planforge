@@ -5,7 +5,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | Phase | Target | Main deliverable | State |
 |---|---|---|---|
 | 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Merged; normal smoke confirmation pending |
-| 01 | Dec 9–10 | Three native agents, tools, CLI | In progress: 01.1 validated; 01.2 next after PR #19 merge |
+| 01 | Dec 9–10 | Three native agents, tools, CLI | In progress: 01.1 merged; 01.2 implementation |
 | 02 | Dec 9–11 | RAG knowledge and retrieval | Not started |
 | 03 | Dec 9–12 | MCP + SQLite durable memory | Not started |
 | 04 | Dec 12–13 | Minimal Streamlit UI | Not started |
@@ -23,8 +23,8 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 - [ ] Verify local .env uses chat_completions with normal smoke; record evidence in #3.
 ## Phase 01
 See [PHASE_01.md](PHASE_01.md) for precise acceptance.
-- 01.1 Shared schemas and deterministic validation (#16): 37 tests passed in CI; complete on integration of PR #19 (confirm GitHub merge and source ancestry).
-- [ ] 01.2 Three native agents and prompts (#4).
+- [x] 01.1 Shared schemas and deterministic validation (#16): PR #19 merged, source ancestry/retention verified, CI passed.
+- [ ] 01.2 Three native agents and prompts (#4; implementation in progress).
 - [ ] 01.3 Bounded supervisor orchestration and trace (#17).
 - [ ] 01.4 CLI and deterministic rendering (#5).
 - [ ] 01.5 Live integration and acceptance (#18).

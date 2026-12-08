@@ -58,3 +58,13 @@ Use uv commands and the committed lockfile for every validation. Every PR lists 
     uv run --locked --offline python -m compileall -q planforge scripts
 
 If not checked out before, use git switch --track origin/feat/p01-01-schemas. The subphase introduces no new dependency or .env variable. Expected schema tests: 14, whole suite: 37. Actual implementation CI passed 37 tests; evidence recorded in PR #19 and VERIFICATION. Once integrated, run the same tests on main. See PHASE_01.md for later gates.
+
+## Phase 01.2 (native agent construction; offline)
+    git fetch origin
+    git switch feat/p01-02-native-agents
+    git pull --ff-only
+    uv sync --locked
+    uv run --locked --offline python -m unittest discover -s tests -p 'test_agents.py' -v
+    uv run --locked --offline python -m unittest discover -s tests -v
+
+If not previously checked out, use git switch --track origin/feat/p01-02-native-agents. After merge use main instead. No live API needed, no new dependencies or configuration. Factory is not a user-facing runner; do not invoke unbounded agents directly as a production CLI. The live core acceptance is P01-05.
