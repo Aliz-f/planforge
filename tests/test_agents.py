@@ -3,7 +3,7 @@ import asyncio
 import json
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import Mock, patch
 
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatCompletionClient
@@ -101,20 +101,30 @@ class AgentTests(unittest.TestCase):
         response = asyncio.run(bundle.validation_tool.invoke(
             arguments={"candidate_json": json.dumps(sample())}
         ))
-        result = json.loads(response)
+        result = json.loads(response[0].text)
         self.assertFalse(result["valid"])
         self.assertEqual(result["capacity_hours"], 7)
         self.assertIn("Estimated effort exceeds capacity", result["errors"])
 
     def test_native_delegate_invokes_corresponding_agent(self):
         bundle = self.build()
-        # SDK dispatch is real; only the specialist's LLM execution is mocked.
+        # Locked SDK uses a response stream for agent-as-tool even when
+        # invoking the tool directly. Model execution alone is simulated.
+        class SyntheticStream:
+            async def __aiter__(self):
+                for update in ():
+                    yield update
+
+            async def get_final_response(self):
+                return SimpleNamespace(text="synthetic specialist output")
+
         for specialist, delegate in ((bundle.architect, bundle.architect_tool),
                                      (bundle.planner, bundle.planner_tool)):
             with self.subTest(agent=specialist.name):
-                with patch.object(specialist, "run", new=AsyncMock(
-                    return_value=SimpleNamespace(text="synthetic specialist output")
+                with patch.object(specialist, "run", new=Mock(
+                    return_value=SyntheticStream()
                 )) as run:
                     response = asyncio.run(delegate.invoke(arguments={"task":"synthetic task"}))
-                run.assert_awaited_once()
-                self.assertEqual(response, "synthetic specialist output")
+                run.assert_called_once()
+                self.assertEqual(run.call_args.args[0], "synthetic task")
+                self.assertEqual(response[0].text, "synthetic specialist output")
