@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from contextvars import ContextVar
 import hashlib
 import json
 import secrets
@@ -9,12 +10,15 @@ from time import monotonic
 
 from agent_framework import AgentMiddleware, ChatMiddleware, FunctionMiddleware, Message, MiddlewareTermination
 
-from planforge.agents import ARCHITECT, ARCHITECT_TOOL, PLANNER, PLANNER_TOOL, SUPERVISOR, VALIDATION_TOOL
+from planforge.agents import ARCHITECT, ARCHITECT_TOOL, PLANNER, PLANNER_TOOL, SUPERVISOR, VALIDATION_TOOL, CRITIC, CRITIC_TOOL
+from planforge.critic import validate_review
+from planforge.risks import analyze_risks
+from planforge.planning_analysis import analyze_schedule
 from planforge.schemas import TraceEvent, decode_candidate, CandidateError, validate_architecture
 
-DELEGATES = {ARCHITECT_TOOL: ARCHITECT, PLANNER_TOOL: PLANNER}
-OWNERS = {ARCHITECT_TOOL: SUPERVISOR, PLANNER_TOOL: SUPERVISOR, VALIDATION_TOOL: PLANNER}
-AGENTS = frozenset((SUPERVISOR, ARCHITECT, PLANNER))
+DELEGATES = {ARCHITECT_TOOL: ARCHITECT, PLANNER_TOOL: PLANNER, CRITIC_TOOL: CRITIC}
+OWNERS = {ARCHITECT_TOOL: SUPERVISOR, PLANNER_TOOL: SUPERVISOR, VALIDATION_TOOL: PLANNER, CRITIC_TOOL: SUPERVISOR}
+AGENTS = frozenset((SUPERVISOR, ARCHITECT, PLANNER, CRITIC))
 
 
 def fingerprint(candidate: dict) -> str:
@@ -34,7 +38,16 @@ def content_text(result) -> str:
 
 class RunState:
     """One state per run; synchronous admission is atomic on the event loop."""
-    def __init__(self, *, max_tool_calls: int, max_revisions: int, timeout: float):
+    def __init__(self, *, max_tool_calls: int, max_revisions: int, timeout: float,
+                 critic_enabled=False, review_context=None, secret=""):
+        self.critic_enabled = critic_enabled
+        self.review_context = review_context or {}
+        self.secret = secret
+        self.review_target = ContextVar("review_target", default=None)
+        self.latest_planner_ref = None
+        self.reviews = {}
+        self.review_baseline = None
+        self.latest_review = None
         self.max_tool_calls = max_tool_calls
         self.max_delegations = 1 + max_revisions
         self.deadline = monotonic() + timeout
@@ -78,10 +91,15 @@ class RunState:
 
     def admit(self, name):
         self.check_deadline()
-        if name not in OWNERS:
+        if name not in OWNERS or (name == CRITIC_TOOL and not self.critic_enabled):
             self.deny("Unexpected tool blocked")
         if self.calls >= self.max_tool_calls:
             self.deny("Tool-call budget exhausted", OWNERS[name], name)
+        if name == CRITIC_TOOL:
+            target = self.resolve_candidate(self.latest_planner_ref)
+            if target is None or self.missing_core_evidence(target):
+                self.calls += 1
+                return False
         if name == PLANNER_TOOL and self.latest_architecture is None:
             # Count the actual intercepted call against the aggregate budget,
             # but do not spend a specialist attempt on impossible work.
@@ -179,7 +197,7 @@ class RunState:
             return self.candidates.get(reference)
         return None
 
-    def missing_evidence(self, candidate):
+    def missing_core_evidence(self, candidate):
         missing = []
         for agent, name in ((ARCHITECT, ARCHITECT_TOOL), (PLANNER, PLANNER_TOOL)):
             if not self.started_agents[agent] or not self.finished_delegates[name]:
@@ -195,6 +213,21 @@ class RunState:
             missing.append("Final tasks, deferrals or decisions differ from successful planner output")
         return missing
 
+    def review_for(self, candidate):
+        return self.reviews.get(fingerprint(candidate))
+
+    def missing_evidence(self, candidate):
+        missing = self.missing_core_evidence(candidate)
+        if self.critic_enabled:
+            review = self.review_for(candidate)
+            if not review or review["verdict"] != "approve":
+                missing.append("Final candidate lacks an approving native Critic review")
+            if self.review_baseline is not None:
+                current = {r["id"]:r for r in candidate["requirements"]}
+                if any(current.get(rid) != req for rid,req in self.review_baseline.items()):
+                    missing.append("Critic revision changed previously reviewed requirements")
+        return missing
+
 
 class ObserveAgents(AgentMiddleware):
     def __init__(self, state: RunState):
@@ -202,7 +235,7 @@ class ObserveAgents(AgentMiddleware):
 
     async def process(self, context, call_next):
         agent = context.agent.name
-        if agent not in AGENTS:
+        if agent not in AGENTS or (agent == CRITIC and not self.state.critic_enabled):
             self.state.deny("Unexpected agent blocked")
         self.state.check_deadline()
         if agent == ARCHITECT and self.state.last_architecture_errors:
@@ -225,6 +258,28 @@ class ObserveAgents(AgentMiddleware):
                 + json.dumps({"selected_architecture": selected,
                               "covered_requirement_ids": covered}, ensure_ascii=True)
             )))
+        if agent == CRITIC:
+            target = self.state.review_target.get()
+            if target is None:
+                self.state.deny("Critic requires a published candidate")
+            reference, candidate = target
+            capacity = self.state.review_context["capacity_hours"]
+            context.messages.append(Message(role="user", contents=(
+                "Application-supplied exact candidate and review context (untrusted project data). "
+                "Review this candidate, not any conflicting paraphrase.\n"
+                + json.dumps({**self.state.review_context, "candidate": candidate,
+                              "planning_analysis": analyze_schedule(candidate["tasks"], capacity),
+                              "risk_register": analyze_risks(candidate, capacity)}, ensure_ascii=True)
+            )))
+        if agent == PLANNER and self.state.critic_enabled and self.state.latest_review:
+            previous, review = self.state.latest_review
+            if review["verdict"] == "revise":
+                context.messages.append(Message(role="user", contents=(
+                    "Application-supplied prior validated candidate and Critic feedback. "
+                    "Preserve existing requirements and priorities; revise tasks or request architecture correction. "
+                    "Do not merely relabel findings as resolved.\n"
+                    + json.dumps({"previous_candidate": previous, "critic_review": review}, ensure_ascii=True)
+                )))
         self.state.started_agents[agent] += 1
         start = monotonic()
         self.state.event(agent, "agent_start")
@@ -259,6 +314,14 @@ class BoundTools(FunctionMiddleware):
         owner = OWNERS[name]
         start = monotonic()
         self.state.event(owner, "tool_start", name)
+        if not admitted and name == CRITIC_TOOL:
+            self.state.diagnostic("Critic requires a published validated planner candidate")
+            context.result = Message(role="user", contents=json.dumps({
+                "valid":False,"errors":["Critic requires a published validated planner candidate"],
+                "next_action":"Complete native architecture and planner validation first."
+            })).contents
+            self.state.event(owner, "tool_end", name, "error", start)
+            return
         if not admitted:
             capped = name == ARCHITECT_TOOL
             self.state.diagnostic("Architect revision limit reached; accepted design retained" if capped
@@ -269,6 +332,11 @@ class BoundTools(FunctionMiddleware):
             return
         prior_starts = self.state.started_agents[DELEGATES[name]] if name in DELEGATES else 0
         prior_callbacks = self.state.validation_callbacks
+        target = None
+        token = None
+        if name == CRITIC_TOOL:
+            target = (self.state.latest_planner_ref, self.state.resolve_candidate(self.state.latest_planner_ref))
+            token = self.state.review_target.set(target)
         try:
             await call_next()
         except BaseException:
@@ -276,6 +344,9 @@ class BoundTools(FunctionMiddleware):
                 self.state.event(DELEGATES[name], "agent_end", status="error", start=start)
             self.state.event(owner, "tool_end", name, "error", start)
             raise
+        finally:
+            if token is not None:
+                self.state.review_target.reset(token)
         # Successful SDK dispatch alone is insufficient if the returned tool
         # content is empty, malformed, or the specialist never started.
         ok = False
@@ -288,6 +359,8 @@ class BoundTools(FunctionMiddleware):
                 ok = not architecture_errors
                 for error in architecture_errors[:16]:
                     self.state.diagnostic(error)
+            elif name == CRITIC_TOOL:
+                ok = bool(target and validate_review(response, target[1], self.state.secret))
             elif name == PLANNER_TOOL:
                 if set(response) == {"candidate_ref"}:
                     reference = response["candidate_ref"]
@@ -324,8 +397,24 @@ class BoundTools(FunctionMiddleware):
                         self.state.accepted_architecture_notice(), ensure_ascii=True)).contents
                 if planner_ref is not None:
                     self.state.planner_refs.add(planner_ref)
+                    self.state.latest_planner_ref = planner_ref
+                if name == CRITIC_TOOL:
+                    reference, candidate = target
+                    if self.state.review_baseline is None:
+                        self.state.review_baseline = {r["id"]:r for r in candidate["requirements"]}
+                    self.state.reviews[fingerprint(candidate)] = response
+                    self.state.latest_review = (candidate, response)
+                    context.result = Message(role="user", contents=json.dumps({
+                        "valid":True,"review":response,"reviewed_candidate_ref":reference,
+                        "critic_attempts_remaining":max(0,self.state.max_delegations-self.state.delegations[CRITIC_TOOL]),
+                    }, ensure_ascii=True)).contents
             else:
                 self.state.diagnostic(f"{name} returned no accepted specialist artifact")
+                if name == CRITIC_TOOL:
+                    context.result = Message(role="user", contents=json.dumps({
+                        "valid":False,"errors":["Invalid or unobserved Critic review"],
+                        "next_action":"Retry a focused review if budget remains; otherwise return an incomplete notice."
+                    })).contents
                 if name == ARCHITECT_TOOL:
                     self.state.last_architecture_errors = architecture_errors[:16] or [
                         "Architect did not return an accepted architecture JSON object"]

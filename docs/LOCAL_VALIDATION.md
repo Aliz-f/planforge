@@ -184,3 +184,12 @@ Offline implementation CI 48173866347 passed 13 risk unit tests and 169 total. C
 
 ### Recorded 01.6.4 live demonstration
 User returned COMPLETE, 28/30h, seven advisory risks, six tasks, five scheduled requirements, all three native tool calls OK, supervisor 21.423s. Main CI 48174342406 passed. No further rerun needed solely for evidence. Actual mitigation implementation and independent semantic review remain separate.
+
+## Phase 01.6.5 optional native Critic
+After PR #43 integration, use main. No dependency or .env changes.
+
+    uv run --locked --offline python -m unittest discover -s tests -p 'test_critic.py' -v
+    uv run --locked --offline python -m unittest discover -s tests -v
+    uv run --locked python -m planforge.cli --sample --critic
+
+Offline implementation CI 48177381054 passed 182 tests (13 new). Complete opt-in output must show Independent Critic review with approve verdict and actual PlanCritic/consult_critic trace. If revise occurred, inspect actual revised plan and fresh approval; otherwise do not claim revision occurred. JSON --format json has critic_requested=true, critic_review object on accepted result. Incomplete results do not carry accepted review; use reason/diagnostics and trace. No need to rerun already successful ordinary sample solely for evidence. Live opt-in pending; existing campus/VPN needed. --interactive --critic combines modes.

@@ -24,6 +24,8 @@ PLANNER = "ProjectPlanner"
 ARCHITECT_TOOL = "consult_architect"
 PLANNER_TOOL = "consult_planner"
 VALIDATION_TOOL = "check_candidate"
+CRITIC = "PlanCritic"
+CRITIC_TOOL = "consult_critic"
 
 
 def _prompt(role: str) -> str:
@@ -86,6 +88,8 @@ class AgentBundle:
     architect_tool: Any
     planner_tool: Any
     validation_tool: Any
+    critic: Agent | None = None
+    critic_tool: Any = None
 
 
 def build_agents(settings: Settings, *, capacity_hours: Number,
@@ -93,11 +97,12 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
                  middleware: Sequence[Any] = (),
                  validation_observer: Callable[[str, str], str | None] | None = None,
                  architecture_provider: Callable[[], dict | None] | None = None,
-                 clarification_enabled: bool = False) -> AgentBundle:
-    """Construct exactly three native agents with least-privilege tool wiring.
+                 clarification_enabled: bool = False,
+                 critic_enabled: bool = False) -> AgentBundle:
+    """Construct three native agents, optionally a fourth critic with least-privilege tool wiring.
 
     client injection permits offline tests; middleware is trusted application
-    infrastructure for Phase 01.3, attached to all three agents. Neither is
+    infrastructure for Phase 01.3, attached to all enabled agents. Neither is
     model-controllable. This is construction only, not a bounded run API.
     """
     if validate_plan([], capacity_hours)["capacity_hours"] is None:
@@ -198,8 +203,18 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
     supervisor_instructions = _prompt("supervisor")
     if clarification_enabled:
         supervisor_instructions += "\n\n" + _prompt("clarification")
+    critic = critic_tool = None
+    supervisor_tools = [architect_tool, planner_tool]
+    if critic_enabled:
+        critic = Agent(**shared, name=CRITIC, description="Independent semantic plan reviewer",
+                       instructions=_prompt("critic"))
+        critic_tool = critic.as_tool(name=CRITIC_TOOL, description=(
+            "Review the latest published, validated planner candidate. The application supplies the exact plan, "
+            "original request, capacity and advisory risk register. Return independent approve/revise feedback."))
+        supervisor_tools.append(critic_tool)
+        supervisor_instructions += "\n\n" + _prompt("critic_supervisor")
     supervisor = Agent(
         **shared, name=SUPERVISOR, description="Requirements engineer and planning supervisor",
-        instructions=supervisor_instructions, tools=[architect_tool, planner_tool],
+        instructions=supervisor_instructions, tools=supervisor_tools,
     )
-    return AgentBundle(supervisor, architect, planner, architect_tool, planner_tool, check_candidate)
+    return AgentBundle(supervisor, architect, planner, architect_tool, planner_tool, check_candidate, critic, critic_tool)

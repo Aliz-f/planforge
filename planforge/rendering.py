@@ -137,6 +137,17 @@ def render_markdown(result: PlanResult) -> str:
         if not result.get("risk_register"):
             lines += ["No risk screening recorded.", ""]
         lines += ["Mitigations are review recommendations, not new scheduled work or proof of security. Revalidate scope and estimates if adopting additional work.", ""]
+        if result.get("critic_requested"):
+            review = result.get("critic_review")
+            if review:
+                lines += ["## Independent Critic review", "", f"- Verdict: {plain(review['verdict'])}",
+                          f"- Summary: {plain(review['summary'])}", ""]
+                for finding in review["findings"]:
+                    lines += [f"- **{plain(finding['severity'])}:** {plain(finding['issue'])}",
+                              f"  - Recommendation: {plain(finding['recommendation'])}",
+                              f"  - Tasks: {', '.join(plain(t) for t in finding['task_ids']) or 'Project-wide'}",
+                              f"  - Requirements: {', '.join(plain(r) for r in finding['requirement_ids']) or 'Project-wide'}"]
+                lines += ["", "Native model review of this exact validated candidate, not proof of correctness or security.", ""]
         lines += ["## Decisions", ""]
         lines += [f"- {plain(d)}" for d in result["decisions"]] or ["None recorded."]
         lines += ["", "Estimates and assumptions are advisory. Review semantic coverage, feasibility and security before implementation."]

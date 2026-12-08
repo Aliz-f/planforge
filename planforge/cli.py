@@ -28,6 +28,7 @@ def parser() -> argparse.ArgumentParser:
     source.add_argument("--sample", action="store_true", help="Run the real planner on a synthetic task-manager request; default capacity 30 hours.")
     p.add_argument("--capacity-hours", type=float, help="Available effort in hours; required for a complete custom request.")
     p.add_argument("--interactive", action="store_true", help="Let the supervisor ask focused questions before planning (up to two answered rounds).")
+    p.add_argument("--critic", action="store_true", help="Require independent native Critic review of the final candidate.")
     p.add_argument("--format", choices=("markdown", "json"), default="markdown",
                    help="Output format; JSON includes the rendered Markdown and observed trace.")
     p.add_argument("--output", type=Path, help="Explicit new .md or .json file; never overwrite. Parent directory must exist.")
@@ -42,11 +43,11 @@ def _check_destination(path: Path, output_format: str) -> None:
         raise ValueError("Output must be a new file in an existing directory")
 
 
-async def _interactive_plan(request, capacity, settings):
+async def _interactive_plan(request, capacity, settings, critic_enabled=False):
     history = []
     while True:
         result = await run_plan(request, None, False, settings, capacity_hours=capacity,
-                                clarification_history=history)
+                                clarification_history=history, **({"critic_enabled":True} if critic_enabled else {}))
         questions = result["clarification_questions"]
         if result["status"] != "incomplete" or not questions or len(history) >= MAX_ROUNDS:
             return result
@@ -77,9 +78,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         settings = load_settings()
         if args.interactive:
-            result = asyncio.run(_interactive_plan(request, capacity, settings))
+            result = asyncio.run(_interactive_plan(request, capacity, settings, args.critic))
         else:
-            result = asyncio.run(run_plan(request, None, False, settings, capacity_hours=capacity))
+            result = asyncio.run(run_plan(request, None, False, settings, capacity_hours=capacity, **({"critic_enabled":True} if args.critic else {})))
         output = result["markdown"] if args.format == "markdown" else json.dumps(
             result, ensure_ascii=True, indent=2, allow_nan=False
         ) + "\n"

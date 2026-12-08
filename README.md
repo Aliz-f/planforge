@@ -2,7 +2,7 @@
 
 An agentic software project planning system that converts natural-language ideas into grounded requirements, software architectures and feasible development roadmaps.
 
-**Current status:** Phase 00 and original Phase 01 core integrated (PR #23, 92 offline tests, live sample 29/30 h in 28.112 s). Phase 01.6.1 interactive clarification integrated and live verified (two rounds, six answers, 60/60 h); 01.6.2 adds architecture comparison and concrete selection; coverage handoff correction PR #33 passed 127 offline tests and one corrected live sample (28/30h, eight mapped requirements, three considered architectures, 46.852s); 01.6.3 adds deterministic critical-path analysis and conservative capacity optimization (153 offline tests and one corrected live critical-path demonstration (29h effort, 24h ideal parallel duration, 28.796s); live automatic scope reduction not triggered); 01.6.4 adds deterministic advisory risk screening (169 offline tests and one live demonstration passed: seven advisory risks, 28/30h, 21.423s); independent Critic follows before RAG integration. Separate smoke and difficult-scope checks remain for Phase 06. Start with [STATUS](docs/STATUS.md).
+**Current status:** Phase 00 and original Phase 01 core integrated (PR #23, 92 offline tests, live sample 29/30 h in 28.112 s). Phase 01.6.1 interactive clarification integrated and live verified (two rounds, six answers, 60/60 h); 01.6.2 adds architecture comparison and concrete selection; coverage handoff correction PR #33 passed 127 offline tests and one corrected live sample (28/30h, eight mapped requirements, three considered architectures, 46.852s); 01.6.3 adds deterministic critical-path analysis and conservative capacity optimization (153 offline tests and one corrected live critical-path demonstration (29h effort, 24h ideal parallel duration, 28.796s); live automatic scope reduction not triggered); 01.6.4 adds deterministic advisory risk screening (169 offline tests and one live demonstration passed: seven advisory risks, 28/30h, 21.423s); 01.6.5 adds an opt-in independent native Critic (182 offline tests; live verification pending), completing the planned implementation of advanced planning before RAG integration. Separate smoke and difficult-scope checks remain for Phase 06. Start with [STATUS](docs/STATUS.md).
 
 ## Development policy
 Use issue-based feature branches and validated PRs. Merge commits only; preserve original commit SHAs in main and retain every development branch. No squash, rebase or automatic deletion. Peer approval optional. See [CONTRIBUTING](CONTRIBUTING.md) and ADR-015 for settings and verification.
@@ -60,3 +60,9 @@ Every new complete plan includes computed total effort, remaining capacity, depe
 
 ### Risk register
 Every accepted complete plan includes rule-based risk screening with qualitative likelihood, impact, evidence, assumptions, concrete mitigation and accepted task/requirement references. No new required model calls. Screening is advisory, not a vulnerability assessment or exhaustive review. Mitigations do not silently add work; review capacity if adopting them. See ADR-029.
+
+### Optional independent Critic
+
+    uv run --locked python -m planforge.cli --sample --critic
+
+Use --critic to require an approving native semantic review of the exact accepted candidate. The supervisor can revise and revalidate within existing bounds; without approval, the run is incomplete. Default --sample still uses three agents. --interactive and --critic can be combined. No new .env variables or dependencies. Approval is advisory, not proof of correctness. See ADR-030.
