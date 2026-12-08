@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 from agent_framework.openai import OpenAIChatCompletionClient
 
-from planforge.agents import ARCHITECT_TOOL, PLANNER_TOOL, VALIDATION_TOOL
+from planforge.agents import ARCHITECT_TOOL, PLANNER_TOOL, VALIDATION_TOOL, CRITIC_TOOL
 from planforge.config import Settings
 from planforge.orchestration import run_plan
 from test_schemas import sample
@@ -34,7 +34,9 @@ class SyntheticGateway:
         self.supervisor_messages = []
         self.planner_messages = []
         self.architect_messages = []
-        if scenario in ("scope_reduce","scope_blocked"):
+        self.critic_messages = []
+        self.critic_tool_names = []
+        if scenario in ("scope_reduce","scope_blocked","critic_scope"):
             self.candidate["requirements"][1]["description"] = "Send email reminders"
             self.candidate["architecture"]["components"][0]["requirement_ids"].append("R2")
             self.candidate["tasks"].append({
@@ -62,12 +64,15 @@ class SyntheticGateway:
 
     def reply(self, body):
         names = {t["function"]["name"] for t in body.get("tools", [])}
-        role = "supervisor" if ARCHITECT_TOOL in names else "planner" if VALIDATION_TOOL in names else "architect"
+        role = "supervisor" if ARCHITECT_TOOL in names else "planner" if VALIDATION_TOOL in names else "critic" if any("Independent PlanCritic" in str(m.get("content")) for m in body["messages"] if m["role"]=="system") else "architect"
         if role == "planner":
             self.validation_schema = next(t["function"]["parameters"] for t in body["tools"] if t["function"]["name"] == VALIDATION_TOOL)
         self.requests[role] += 1
         n = self.requests[role]
         messages = body["messages"]
+        if role == "critic":
+            self.critic_messages.append(messages)
+            self.critic_tool_names.append(names)
         if role == "architect":
             self.architect_messages.append(messages)
         if role == "planner":
@@ -119,8 +124,31 @@ class SyntheticGateway:
                 architecture["alternatives"] = [dict(option) for option in architecture["alternatives"]]
                 architecture["alternatives"][0]["pattern"] = architecture["pattern"]
             text = json.dumps(architecture)
+        elif role == "critic":
+            review = {"verdict":"approve","summary":"The proposed scope is suitable for human review.","findings":[]}
+            if self.scenario in ("critic_revise","critic_changed","critic_downgrade","critic_major") and n == 1:
+                review = {"verdict":"revise","summary":"One material acceptance gap.","findings":[{
+                    "severity":"major","issue":"Access checks not explicit",
+                    "recommendation":"Add unauthorized access tests within existing task",
+                    "task_ids":["T1"],"requirement_ids":["R1"],
+                }]}
+            if self.scenario == "critic_bad":
+                review["findings"] = [{"severity":"minor","issue":"Gap","recommendation":"Fix",
+                                       "task_ids":["T99"],"requirement_ids":["R1"]}]
+            if self.scenario == "critic_secret":
+                review["summary"] = "synthetic-key"
+            text = json.dumps(review)
         elif role == "planner":
-            if self.scenario == "coverage_optional":
+            if self.scenario.startswith("critic_"):
+                if n % 2:
+                    if n > 1:
+                        c["tasks"][0]["acceptance_criteria"].append("Unauthorized access rejected")
+                        if self.scenario == "critic_downgrade":
+                            c["requirements"][0]["priority"] = "should"
+                    call = (VALIDATION_TOOL,self.tool_args(c))
+                else:
+                    text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
+            elif self.scenario == "coverage_optional":
                 if n == 1:
                     bad = json.loads(json.dumps(c))
                     bad["tasks"].append({"id":"T2","title":"Reminders","estimated_hours":2,
@@ -182,6 +210,25 @@ class SyntheticGateway:
             text = json.dumps({"reason":"Clarification needed.","next_action":"Specify database constraints."})
         elif self.scenario == "malformed":
             text = "not valid JSON"
+        elif self.scenario.startswith("critic_"):
+            orders = {
+                "critic_approve":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
+                "critic_revise":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,PLANNER_TOOL,CRITIC_TOOL],
+                "critic_changed":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,PLANNER_TOOL],
+                "critic_downgrade":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,PLANNER_TOOL,CRITIC_TOOL],
+                "critic_major":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
+                "critic_skip":[ARCHITECT_TOOL,PLANNER_TOOL],
+                "critic_bad":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
+                "critic_secret":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
+                "critic_first":[CRITIC_TOOL,ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
+                "critic_cap":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,CRITIC_TOOL],
+                "critic_scope":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
+            }
+            order = orders[self.scenario]
+            if n <= len(order):
+                call = (order[n-1],{"task":"Review or prepare the actual project candidate."})
+            else:
+                text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
         elif self.scenario == "coverage_mandatory":
             if n in (1,3):
                 call = (ARCHITECT_TOOL,{"task":"Design the supplied requirements."})

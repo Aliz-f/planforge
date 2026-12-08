@@ -136,6 +136,18 @@ class RiskEntry(TypedDict):
     task_ids: list[str]
     requirement_ids: list[str]
 
+class CriticFinding(TypedDict):
+    severity: Literal["major", "minor"]
+    issue: str
+    recommendation: str
+    task_ids: list[str]
+    requirement_ids: list[str]
+
+class CriticReview(TypedDict):
+    verdict: Literal["approve", "revise"]
+    summary: str
+    findings: list[CriticFinding]
+
 class PlanResult(TypedDict):
     status: Status
     project_id: str | None
@@ -155,6 +167,8 @@ class PlanResult(TypedDict):
     planning_analysis: PlanningAnalysis | None
     scope_optimization: ScopeOptimization | None
     risk_register: list[RiskEntry]
+    critic_requested: bool
+    critic_review: CriticReview | None
 
 class CandidateError(ValueError):
     """Fixed, safe diagnostic text; never contains raw model output."""

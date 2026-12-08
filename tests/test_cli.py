@@ -181,3 +181,19 @@ class CliTests(unittest.TestCase):
                                      "capacity_hours":1.000001,"errors":["Too much effort"]})
         self.assertIn("1.000001 h",result["markdown"])
         self.assertIn("1.000002 h",result["markdown"])
+
+    def test_critic_option_invokes_shared_run(self):
+        _,_,_,run = self.call(["--sample","--critic"])
+        run.assert_awaited_once_with(SAMPLE_REQUEST,None,False,self.settings,capacity_hours=30,critic_enabled=True)
+
+    def test_critic_native_cli(self):
+        output = io.StringIO()
+        with local_gateway("critic_approve") as (gateway,client), \
+             patch("planforge.cli.load_settings",return_value=self.settings), \
+             patch("planforge.agents.create_client",return_value=client), \
+             contextlib.redirect_stdout(output):
+            code = main(["--sample","--critic","--format","json","--capacity-hours","10"])
+        result = json.loads(output.getvalue())
+        self.assertEqual(code,0,result)
+        self.assertEqual(result["critic_review"]["verdict"],"approve")
+        self.assertEqual(gateway.requests["critic"],1)
