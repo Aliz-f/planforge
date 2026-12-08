@@ -57,4 +57,4 @@ Use uv commands and the committed lockfile for every validation. Every PR lists 
     uv run --locked --offline python -m unittest discover -s tests -v
     uv run --locked --offline python -m compileall -q planforge scripts
 
-If not checked out before, use git switch --track origin/feat/p01-01-schemas. The subphase introduces no new dependency or .env variable. Expected schema tests: 14, whole suite: 37. Actual CI evidence is recorded separately in the PR and VERIFICATION. Once integrated, run the same tests on main. See PHASE_01.md for later gates.
+If not checked out before, use git switch --track origin/feat/p01-01-schemas. The subphase introduces no new dependency or .env variable. Expected schema tests: 14, whole suite: 37. Actual implementation CI passed 37 tests; evidence recorded in PR #19 and VERIFICATION. Once integrated, run the same tests on main. See PHASE_01.md for later gates.

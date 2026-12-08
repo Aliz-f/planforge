@@ -4,7 +4,7 @@
 
 | Check | Evidence/state |
 |---|---|
-| Offline tests | PASS, 23/23, diagnostic revision run 48044623042 |
+| Offline tests | PASS, 37/37, Phase 01.1 implementation run 48061087040 |
 | Syntax | PASS, compileall under locked environment |
 | CI Python 3.12 | PASS, strict uv CI run 48041825037 (3.12.16) |
 | uv lock and locked sync | PASS, strict committed-lock CI run 48041825037; manifest/lock unchanged |
@@ -49,4 +49,4 @@ Owner requested all branches retained and original commits preserved in main (AD
 PR #2 merged into main at 7d92514b5e6c8a948479215b82d2b11c60d11dea. Its second parent is the exact retained source tip 612ea3c04303b7fce368ae51ec147f84c22e3c5a, verifying original source ancestry. Repository settings now allow_merge_commit=true, allow_squash_merge=false, allow_rebase_merge=false, delete_branch_on_merge=false. Merged main CI run [48059031663](https://github.com/Aliz-f/planforge/actions/runs/48059031663) succeeded. Issue #1 closed, #3 remains open for separately reported normal selected-mode smoke. No new local result inferred.
 
 ## Phase 01.1 audit and validation
-Reconciled actual merged foundation state, clarified staged architecture, canonical candidate/result fields, capacity trust boundary, source provenance and explicit deferrals. Implemented framework-independent schemas with strict offline tests; CI evidence will be recorded on PR. No production native agents or runtime enforcement yet. No dependency changes.
+Reconciled actual merged foundation state, clarified staged architecture, canonical candidate/result fields, capacity trust boundary, source provenance and explicit deferrals. Implemented framework-independent schemas with strict offline tests. [CI run 48061087040](https://github.com/Aliz-f/planforge/actions/runs/48061087040) at implementation commit 9cd38fd1bea8e5a3f826b551f36eb66582a2d672 succeeded: 37 tests (14 new schema tests, 0.009s, OK), syntax, both SDK imports, locked sync and unchanged manifest/lock. Actual job logs checked; no Lehmus call in CI. Documentation follow-up will rerun the same checks; confirm latest PR head before merge. No production native agents or runtime enforcement yet. No dependency changes.
