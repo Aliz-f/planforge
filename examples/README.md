@@ -31,3 +31,9 @@ Expect incomplete, exit 2, no trace. This is a safe preflight check, not a live 
     uv run --locked python -m planforge.cli --request "Build a production-grade multi-tenant payment system with mandatory compliance, complete automated testing and high availability in one hour. All features mandatory." --capacity-hours 1
 
 Expected controlled incomplete/infeasible, not fabricated successful coverage. Actual result must be inspected; this is a target, not verified evidence.
+
+## Interactive clarification (opt-in)
+
+    uv run --locked python -m planforge.cli --interactive --request "Plan an online store" --capacity-hours 60 --format json
+
+If the supervisor needs clarification, answer with synthetic project details, such as a single vendor, catalog/cart/orders, mocked payments only and local development. Do not enter credentials or sensitive data. Blank answer or EOF stops, two answered rounds maximum. Clear requests may proceed without questions. Output reports clarification_rounds and pending questions; the final trace covers only its own run. This is a live scenario to verify in Phase 06, not precomputed evidence.

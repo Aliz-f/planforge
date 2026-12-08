@@ -58,7 +58,8 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
                  client: Any = None,
                  middleware: Sequence[Any] = (),
                  validation_observer: Callable[[str, str], str | None] | None = None,
-                 architecture_provider: Callable[[], dict | None] | None = None) -> AgentBundle:
+                 architecture_provider: Callable[[], dict | None] | None = None,
+                 clarification_enabled: bool = False) -> AgentBundle:
     """Construct exactly three native agents with least-privilege tool wiring.
 
     client injection permits offline tests; middleware is trusted application
@@ -133,8 +134,11 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
         name=PLANNER_TOOL,
         description="Delegate requirements, assumptions, architecture summary and capacity. Planner calls check_candidate with typed requirements, assumptions, tasks and decisions; application attaches observed architecture and derives optional deferrals. Return successful candidate_ref or notice.",
     )
+    supervisor_instructions = _prompt("supervisor")
+    if clarification_enabled:
+        supervisor_instructions += "\n\n" + _prompt("clarification")
     supervisor = Agent(
         **shared, name=SUPERVISOR, description="Requirements engineer and planning supervisor",
-        instructions=_prompt("supervisor"), tools=[architect_tool, planner_tool],
+        instructions=supervisor_instructions, tools=[architect_tool, planner_tool],
     )
     return AgentBundle(supervisor, architect, planner, architect_tool, planner_tool, check_candidate)

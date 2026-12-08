@@ -11,12 +11,17 @@ GitHub Issues are live ownership and discussion records; IDs below are stable de
 | [P01-03](https://github.com/Aliz-f/planforge/issues/17) | Supervisor orchestration and runtime | A | P01-02 | bounded dynamic delegation and real trace |
 | [P01-04](https://github.com/Aliz-f/planforge/issues/5) | CLI and deterministic output | A | P01-03 | user-facing runnable CLI and tests |
 | [P01-05](https://github.com/Aliz-f/planforge/issues/18) | Live core acceptance | A | P01-04 | campus live evidence and course requirement matrix |
+| [P01-06-01](https://github.com/Aliz-f/planforge/issues/24) | Interactive clarification | A | P01-05 | bounded questions/answers, no change to default workflow |
+| [P01-06-02](https://github.com/Aliz-f/planforge/issues/25) | Architecture comparison | A | P01-06-01 | viable alternatives and reasoned selection |
+| [P01-06-03](https://github.com/Aliz-f/planforge/issues/26) | Critical path and scope optimization | A | P01-06-02 | deterministic DAG analysis, mandatory coverage |
+| [P01-06-04](https://github.com/Aliz-f/planforge/issues/27) | Risk register | A | P01-06-03 | structured risks/mitigations |
+| [P01-06-05](https://github.com/Aliz-f/planforge/issues/28) | Optional native Critic | A | P01-06-04 | actual review trace and bounded revisions |
 | [P02-01](https://github.com/Aliz-f/planforge/issues/6) | Knowledge base + retriever | B | foundation contracts available and coordinated | offline retrieval tests, source IDs |
-| [P02-02](https://github.com/Aliz-f/planforge/issues/7) | RAG integration | B/A | P01-03,P02-01 | real retrieval trace and grounded answer |
+| [P02-02](https://github.com/Aliz-f/planforge/issues/7) | RAG integration | B/A | P01-06-05,P02-01 | real retrieval trace and grounded answer |
 | [P03-01](https://github.com/Aliz-f/planforge/issues/8) | SQLite repository | C | foundation contracts available and coordinated | CRUD, restart and revision conflict tests |
 | [P03-02](https://github.com/Aliz-f/planforge/issues/9) | MCP server | C | P03-01 | actual stdio discovery and invocation |
-| [P03-03](https://github.com/Aliz-f/planforge/issues/10) | Memory integration | C/A | P01-03,P03-02 | authorized save/load and continuation |
-| [P04-01](https://github.com/Aliz-f/planforge/issues/11) | Streamlit + export | B | P01-04 core contract | minimal UI and redacted real trace |
+| [P03-03](https://github.com/Aliz-f/planforge/issues/10) | Memory integration | C/A | P01-06-05,P03-02 | authorized save/load and continuation |
+| [P04-01](https://github.com/Aliz-f/planforge/issues/11) | Streamlit + export | B | P01-06-05 core contract | minimal UI and redacted real trace |
 | [P05-01](https://github.com/Aliz-f/planforge/issues/12) | Docker + volume | C | P04-01 | clean uv-locked build and persisted data |
 | [P06-01](https://github.com/Aliz-f/planforge/issues/13) | Integration, security, evaluation | all | P01–05 | real evidence and acceptance matrix |
 | [P07-01](https://github.com/Aliz-f/planforge/issues/14) | Report and agent table | all | P06-01 | templates, declaration, own reflection |

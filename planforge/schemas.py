@@ -64,6 +64,13 @@ class PlanNotice(TypedDict):
     reason: str
     next_action: str
 
+class ClarificationAnswer(TypedDict):
+    question: str
+    answer: str
+
+class ClarificationNotice(PlanNotice):
+    questions: list[str]
+
 class ValidationResult(TypedDict):
     valid: bool
     total_hours: Number | None
@@ -91,6 +98,8 @@ class PlanResult(TypedDict):
     trace: list[TraceEvent]
     reason: str
     next_action: str
+    clarification_questions: list[str]
+    clarification_rounds: int
 
 class CandidateError(ValueError):
     """Fixed, safe diagnostic text; never contains raw model output."""
