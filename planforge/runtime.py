@@ -53,6 +53,7 @@ class RunState:
         self.max_validation_attempts = 1 + max_revisions
         self.validation_callbacks = 0
         self.latest_architecture = None
+        self.last_architecture_errors = []
         self.delegate_outputs = {name: set() for name in DELEGATES}
         self.successful_checks = 0
         self.blocked = None
@@ -81,6 +82,11 @@ class RunState:
             self.deny("Unexpected tool blocked")
         if self.calls >= self.max_tool_calls:
             self.deny("Tool-call budget exhausted", OWNERS[name], name)
+        if name == PLANNER_TOOL and self.latest_architecture is None:
+            # Count the actual intercepted call against the aggregate budget,
+            # but do not spend a specialist attempt on impossible work.
+            self.calls += 1
+            return False
         if name in DELEGATES and self.delegations[name] >= self.max_delegations:
             self.deny("Specialist revision limit exhausted", OWNERS[name], name)
         if name == VALIDATION_TOOL:
@@ -90,6 +96,7 @@ class RunState:
         self.calls += 1
         if name in DELEGATES:
             self.delegations[name] += 1
+        return True
 
     def record_validation(self, candidate_json, result_json):
         """Keep valid candidates only in this run; issue an opaque selection reference."""
@@ -113,6 +120,19 @@ class RunState:
         except (ValueError, TypeError, RecursionError):
             pass
         return None
+
+    def architecture_notice(self):
+        return {
+            "valid": False,
+            "errors": self.last_architecture_errors or ["No accepted architect artifact available"],
+            "next_action": (
+                "Call consult_architect with the original requirements to repair the architecture "
+                "before consult_planner. Each component requirement_ids must be a nonempty "
+                "array of distinct exact requirement ID strings, e.g. [\"R1\", \"R2\"]. "
+                "Use only supplied IDs, not descriptions or ranges; map cross-cutting components "
+                "to the actual requirements they enable. If no useful correction is possible, stop."
+            ),
+        }
 
     def scope_for(self, candidate):
         return self.scope_by_digest.get(fingerprint(candidate))
@@ -156,6 +176,12 @@ class ObserveAgents(AgentMiddleware):
         if agent not in AGENTS:
             self.state.deny("Unexpected agent blocked")
         self.state.check_deadline()
+        if agent == ARCHITECT and self.state.last_architecture_errors:
+            context.messages.append(Message(role="user", contents=(
+                "Application validation feedback from the previous rejected architecture. "
+                "Correct these fields while preserving the original requirements.\n"
+                + json.dumps(self.state.architecture_notice(), ensure_ascii=True)
+            )))
         if agent == PLANNER and self.state.latest_architecture is not None:
             # Deliver the exact run-local mapping, not a second model's paraphrase.
             architecture = self.state.latest_architecture
@@ -200,10 +226,19 @@ class BoundTools(FunctionMiddleware):
 
     async def process(self, context, call_next):
         name = context.function.name
-        self.state.admit(name)
+        admitted = self.state.admit(name)
         owner = OWNERS[name]
         start = monotonic()
         self.state.event(owner, "tool_start", name)
+        if not admitted:
+            self.state.diagnostic("Planner delegation requires an accepted architecture")
+            context.result = Message(role="user", contents=json.dumps(
+                self.state.architecture_notice(), ensure_ascii=True)).contents
+            self.state.event(owner, "tool_end", name, "error", start)
+            return
+        if name == ARCHITECT_TOOL:
+            # A revision must produce a new accepted artifact before planning.
+            self.state.latest_architecture = None
         prior_starts = self.state.started_agents[DELEGATES[name]] if name in DELEGATES else 0
         prior_callbacks = self.state.validation_callbacks
         try:
@@ -217,6 +252,7 @@ class BoundTools(FunctionMiddleware):
         # content is empty, malformed, or the specialist never started.
         ok = False
         planner_ref = None
+        architecture_errors = []
         try:
             response = decode_candidate(content_text(context.result))
             if name == ARCHITECT_TOOL:
@@ -254,10 +290,19 @@ class BoundTools(FunctionMiddleware):
                 self.state.delegate_outputs[name].add(output_digest)
                 if name == ARCHITECT_TOOL:
                     self.state.latest_architecture = response
+                    self.state.last_architecture_errors = []
                 if planner_ref is not None:
                     self.state.planner_refs.add(planner_ref)
             else:
                 self.state.diagnostic(f"{name} returned no accepted specialist artifact")
+                if name == ARCHITECT_TOOL:
+                    self.state.last_architecture_errors = architecture_errors[:16] or [
+                        "Architect did not return an accepted architecture JSON object"]
+                    for error in self.state.last_architecture_errors:
+                        self.state.diagnostic(error)
+                    # Replace rejected raw output with safe application-owned feedback.
+                    context.result = Message(role="user", contents=json.dumps(
+                        self.state.architecture_notice(), ensure_ascii=True)).contents
         elif ok:
             self.state.successful_checks += 1
         else:

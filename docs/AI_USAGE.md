@@ -37,4 +37,6 @@ Record actual date, tool/model if known, task, assistance, verification and PR. 
 
 | 2026-12-08 | ChatGPT | Integrated prior live evidence, implemented deterministic CPM and conservative capacity-only optional bundle selection, typed result fields, native callback and regressions | 146 offline tests passed (48132340283), 19 new; live 01.6.3 outcome pending |
 
+| 2026-12-08 | ChatGPT | Analyzed failed live 01.6.3 sample; enforced architect prerequisite, structured rejection feedback and native wire recovery tests | 150 offline tests passed (48138650867); corrected live outcome pending |
+
 Each student adds their own factual record. The report requires an accurate AI declaration. The personal reflection must be written without AI, including no AI writing or polishing. Keep student IDs and personal reflections out of public repository.
