@@ -1,4 +1,4 @@
-# Architecture v0.2
+# Architecture v0.3 — approved target extension; current native core unchanged
 
 ```mermaid
 flowchart TD
@@ -130,3 +130,23 @@ flowchart TD
 | PlanCritic | Independent semantic review, concrete findings and approve/revise feedback | None | Generator–Critic, opt-in native agent-as-tool |
 
 This inventory is the implemented role description, not the final submitted PPTX. All enabled roles use the same configured Lehmus model via native framework; independent role/prompt, not separate trained model. Live Critic evidence pending.
+
+## Target operational architecture (ADR-033/034, planned)
+
+```mermaid
+flowchart TD
+  CLI[CLI] --> RM[Shared run manager]
+  UI[Streamlit workspace] --> RM
+  RM --> CORE[Existing native supervisor and specialists]
+  CORE --> OBS[Native agent/chat/function hooks]
+  CORE --> TOOLS[Typed deterministic tools / later RAG and MCP]
+  TOOLS --> OBS
+  RM --> OBS
+  OBS --> REDACT[Redaction and bounded event sink]
+  REDACT --> J[(Execution journal SQLite)]
+  J --> UI
+  J --> EXP[Redacted replay/export]
+  TOOLS --> PM[(Project SQLite via scoped MCP)]
+```
+
+Phase 01.7 adds separate journal, run lifecycle, cancellation, model/session/retry caps, no-progress guard and advisory native tools. All hooks observe actual messages/tool boundaries; no fabricated timeline or forced specialist sequence. Existing compact trace stays; full observable capture is a separate bounded redacted journal (not hidden reasoning or project memory). Phase 02/03 integrate their tools into the same budgets/event sink; project DB remains distinct. Phase 04 local dashboard reads journal by ordered cursor and uses shared run manager/project service; no independent agent execution. See PHASE_01_7.md and PHASE_04.md for exact planned inventory and controls. Current inventory above remains correct until #54 implementation; target 6 default/7 opt-in tools before RAG. No enterprise SaaS or external telemetry.

@@ -1,4 +1,4 @@
-# Shared module contracts v0.7
+# Shared module contracts v0.8 — planned operational extension; implemented v0.7 remains compatible
 
 Framework-independent JSON-compatible interfaces. Coordinate breaking changes and document ADRs. Only config reads environment. Pure schema/validation utilities independent of framework imports.
 
@@ -17,7 +17,10 @@ Framework-independent JSON-compatible interfaces. Coordinate breaking changes an
 | C | planforge/mcp_server.py (planned) | actual stdio MCP server, only project tools below |
 | A | planforge/rendering.py | render_markdown(result: PlanResult) -> str; pure deterministic, escapes untrusted Markdown text |
 | A | planforge/cli.py | main(argv=None) -> int; shared run_plan, Markdown/JSON, explicit new-file export |
-| B | app.py (planned) | call shared run_plan and display its markdown; no duplicate agent logic |
+| A/C | planforge/journal.py, journal_store.py (planned) | Versioned RunRecord/JournalEvent/Artifact, redacted append/read/replay/export/retention |
+| A | planforge/run_manager.py (planned) | shared start/status/cancel/clarify/retry and terminal finalization; calls run_plan |
+| A | planforge/planning_tools.py (planned) | pure typed advisory status, architecture coverage and draft schedule |
+| B | app.py and optional planforge/ui/ (planned) | shared run manager, journal queries, project operations, no duplicate orchestration |
 
 ## Input and trusted capacity
 Free-text request plus explicit positive finite capacity hours supplied by the user via trusted CLI/UI parameter. If capacity is absent, invalid or contradicts the request, return incomplete/ask clarification rather than silently choose or accept an LLM-generated capacity. Existing positional arguments preserved; capacity is a new optional keyword. Phase 01 only plans new projects; project_id must be None and allow_save false, otherwise return controlled unsupported-feature result; Phase 03 implements scoped persistence.
@@ -99,3 +102,6 @@ ADR-031: Remove contradictory supervisor final-selection wording. In opt-in mode
 ### Critic rejection feedback (ADR-032)
 
 ADR-032 (#48): preserve the strict review schema and exact candidate/native evidence gates. Return bounded fixed field-path diagnostics for malformed JSON, unknown fields, invalid text, IDs, severity, verdict consistency and credentials, never echo rejected raw values or dynamic field names. Every returned Critic rejection envelope includes actual remaining specialist attempts and aggregate tool calls. Supply the previous safe field diagnostics directly to the next native Critic for the same candidate, with explicit allowed IDs and exact review context; do not carry stale format feedback to a different candidate. Supervisor chooses retry or incomplete within the unchanged limits. No automatic approval, schema relaxation, additional required model calls, dependencies or settings. Existing default mode unaffected.
+
+## Approved Phase 01.7/04 target contracts (ADR-033/034)
+See PHASE_01_7.md for canonical planned record fields, IDs, event kinds, storage bounds, settings and lifecycle; PHASE_04.md for consumers. Historical no-logging/no-persistence statements above describe v0.7, not the new approved journal. Keep PlanCandidate and PlanResult shape/trace compatible; add optional trusted run_context only when implemented, no model-controlled metadata. Managed entrypoints pass context and actual event sink; direct legacy run_plan remains compatible. Journal is separate from project memory, stores redacted observable artifacts under aliases, including unaccepted drafts and prior reviews, never hidden reasoning/raw provider headers/secret. Record status and explicit omissions; unavailable token usage null. Replay via ordered cursor. Managed lifecycle separate from PlanResult status, cannot manufacture completion. Proposed interfaces: JournalStore.create_run(record), append_event(event), put_artifact(artifact), list_runs(filters), events(run_id, after_seq, limit), get_artifact(run_id, artifact_id), finalize(run_id, state, outcome, summary), export_run(run_id), purge_terminal(policy); RunManager.start(request, trusted_options, submission_id), status(run_id), cancel(run_id), answer(session_id, answers), retry(run_id) (explicit linked new bounded attempt). All trusted local calls; actual signatures/tests established in #51/#53 before consumers. New native tools get_run_status(), check_architecture_coverage(requirements: list[Requirement], architecture: Architecture), analyze_task_schedule(tasks: list[Task]) are advisory only, no accepted artifact, validation evidence or approval. Register with typed bounds and shared admission. RAG/MCP future events use journal and existing source/permission gates.

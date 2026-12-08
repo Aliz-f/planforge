@@ -1,6 +1,6 @@
 # Team workflow
 
-Three developers: A (Alireza, core/integration), B (proposed RAG/UI), C (proposed memory/MCP/Docker). Confirm B/C handles and roles privately; do not put student IDs in the repo. Coordinate work through issues and shared contracts. Peer review is welcome but entirely optional.
+Three developers: A (Alireza, core/integration/01.7), B (proposed RAG/UI), C (proposed journal storage coordination/memory/MCP/Docker). Confirm B/C handles and roles privately; do not put student IDs in the repo. Coordinate work through issues and shared contracts. Peer review is welcome but entirely optional.
 
 ## GitHub Flow
 Main is the permanent integration branch. Use one scoped branch per work item and retain every completed branch as a historical snapshot, locally and remotely. Do not continue work on a merged branch; create a fresh branch from current main. Branch from up-to-date main, e.g. feat/p01-native-agents, feat/p02-rag, feat/p03-memory-mcp, fix/p01-timeout, docs/p07-report-guide. Add issue numbers when known. Coordinate changes to shared contracts and requirements first.
@@ -61,3 +61,6 @@ Use uv add for new runtime dependencies and uv add --dev for development-only de
 - Document changed contracts, config and decisions; no secrets, unsafe tools or unbounded loops.
 - Trace real observed calls, no fabricated results. Integrated milestone runs from clean checkout.
 - Verify CI and relevant acceptance evidence, merge with a standard merge commit without mandatory peer approval, confirm exact branch ancestry in main and retained branch, then update status. Distinguish proposed evaluation targets from measured results.
+
+## Expanded roadmap coordination
+Phase 01.7 #51–54 precedes integrated RAG. A owns core hooks and controls; coordinate journal schema with C before separate project storage; B can curate sources and design UI independently only with explicit coordination. UI consumes shared run manager and journal, not duplicate agent logic. Plan docs are approved targets, not proof of implementation. Every feature PR verifies redaction, bounds, observable evidence and affected UI/storage contracts; do not copy previous assignment code.

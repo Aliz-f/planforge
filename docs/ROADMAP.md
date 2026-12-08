@@ -6,12 +6,13 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 |---|---|---|---|
 | 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Integrated; separate smoke tracked for Phase 06 |
 | 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 live verified; 01.6.3 live critical path verified; 01.6.4 integrated/live verified; 01.6.5 integrated/live functional demonstration passed |
-| 02 | Dec 9–11 | RAG knowledge and retrieval | Not started |
-| 03 | Dec 9–12 | MCP + SQLite durable memory | Not started |
-| 04 | Dec 12–13 | Minimal Streamlit UI | Not started |
-| 05 | Dec 13–14 | Docker and volume | Not started |
-| 06 | Dec 14–15 | Integration tests, security, evaluation plan | Not started |
-| 07 | Dec 16–17 | Report, agent table, submission | Not started |
+| 01.7 | Next (estimate TBD) | Execution journal, run controls, native tools | Approved; not started |
+| 02 | After 01.7 | RAG knowledge and retrieval | Not started |
+| 03 | Coordinated after journal boundary | MCP + SQLite durable project memory | Not started |
+| 04 | After 01.7/02/03 | Interactive Streamlit workspace and inspector | Not started |
+| 05 | After 04 | Docker and both databases volume | Not started |
+| 06 | After integration | Operational/security/semantic evaluation | Not started |
+| 07 | After 06 | Report, agent table, submission | Not started |
 
 ## Phase 00
 - [x] Create GitHub repo.
@@ -41,19 +42,30 @@ User approved all five enhancements on 2026-12-08. Implement sequentially before
 - [x] 01.6.4 Risk register and mitigation (#27 / PR #41): integrated, 169 tests, final/main CI and ancestry verified; live sample complete with seven risks, 28/30h, 21.423s.
 - [x] 01.6.5 Native Critic agent, opt-in review (#28 / PR #43): integrated at 634aa286, 182 offline tests passed; final CI 48177893076 and main CI 48178039515 passed; source ancestry/retention verified. First live demonstration failed closed (no Critic call); #45 / PR #46 correction merged, CI passed 184 tests, second live test reached all four agents but both Critic reviews rejected; #48 / PR #49 correction merged, 187 tests passed, third live sample COMPLETE with approving native review (28/30h, 38.463s). Live revision and semantic quality evaluation remain Phase 06.
 
+## Phase 01.7 — Observable and reliable operations (approved, not started)
+See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
+- [ ] 01.7.1 #51 journal schema, redaction, durable SQLite storage, retention/export.
+- [ ] 01.7.2 #52 actual native messages, tool I/O, candidate/review history, metrics, ordered live events and replay.
+- [ ] 01.7.3 #53 shared run manager, lifecycle, model/session caps, cancellation, bounded retry and no-progress recovery.
+- [ ] 01.7.4 #54 three optional deterministic native tools; live observable sample and offline replay.
+Integrated RAG waits until 01.7 accepted. Independent work only with owner coordination.
+
 ## Phase 02
 - [ ] Attributed knowledge docs, TF-IDF, retrieval tests.
-- [ ] Architect actually calls retriever; citations traceable to chunks.
+- [ ] Architect actually calls retriever; citations traceable to chunks; query/chunks/scores/error logged using same journal and limits.
 ## Phase 03
 - [ ] SQLite + MCP stdio tools, selected-project authorization.
 - [ ] Save and retrieve plan/decisions after restart.
 ## Phase 04
-- [ ] Streamlit selector, input, output, actual trace and Markdown export.
+See [PHASE_04.md](PHASE_04.md).
+- [ ] 04.1 #11 interactive app shell and shared run controls.
+- [ ] 04.2 #55 real-time agent activity, conversation/tool inspector, feedback/revisions, metrics and replay.
+- [ ] 04.3 #56 project workspace, run history, plan views, comparisons, explicit save/continuation and safe exports.
 ## Phase 05
 - [ ] Dockerfile using uv locked sync, Compose, localhost port, volume.
-- [ ] Fresh build, VPN connectivity, restart/recreate persistence.
+- [ ] Fresh build, VPN connectivity, restart/recreate persistence for both databases, interrupted-run reconciliation.
 ## Phase 06
-- [ ] Offline/live functional and safety tests; record actual results.
+- [ ] Offline/live functional, operational and safety tests; verify actual journal completeness, missing usage, redaction, cancellation, retries, limits, restart, UI and semantic Critic evaluation; record actual results.
 - [ ] Record separate normal provider smoke (#3) and difficult-scope live check; verify advanced planning live scenarios and integrated features. Do not rerun successful core sample solely to record evidence.
 - [ ] Confirm requirements and evaluation plan; freeze features.
 ## Phase 07
@@ -62,3 +74,5 @@ User approved all five enhancements on 2026-12-08. Implement sequentially before
 - [ ] Secret-free ZIP with code or public repo URL, report and agent table.
 
 Parallel A core, B RAG/UI, C MCP/memory/Docker after contracts are available and coordinated. Integrate via validated PRs with merge commits only; retain completed branches and original commit SHAs. Peer feedback optional. Optional features must not block mandatory core. Dates are planning targets, not verified deadlines.
+
+Expanded scope invalidates the previous detailed date targets; re-estimate with team and verify official submission deadline before committing calendar milestones. Prior dates were proposals, not verified deadlines. Prioritize functional course requirements and a working local application over cosmetic extras; do not defer approved capture/safety gates silently.
