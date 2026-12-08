@@ -1,0 +1,33 @@
+# Synthetic example requests
+
+Run from the repo root after uv sync --locked. These are sample INPUTS, not precomputed answers or proof of a successful live run. Full runs require the University of Oulu network/VPN and a locally configured Lehmus key. The sample flag uses the actual native workflow.
+
+## Default sample — solo task manager (30 hours)
+
+    uv run --locked python -m planforge.cli --sample
+
+Must: authentication, task CRUD, input validation, basic tests. Notifications optional. Prefer a simple architecture. Estimates are advisory. A complete result requires actual native specialist and validation evidence.
+
+## Custom request
+
+    uv run --locked python -m planforge.cli --request "Plan a local inventory app with product CRUD and CSV export, basic tests, optional charts." --capacity-hours 20
+
+## Export (explicit new file)
+
+    mkdir -p outputs
+    uv run --locked python -m planforge.cli --sample --output outputs/task-manager.md
+    uv run --locked python -m planforge.cli --sample --format json --output outputs/task-manager.json
+
+Choose a new filename if repeating. These are two separate live runs; use one JSON run if both Markdown and trace are needed. JSON includes markdown. Generated outputs/ is gitignored; do not commit real user data.
+
+## Missing capacity (no provider call)
+
+    uv run --locked python -m planforge.cli --request "Build a task manager"
+
+Expect incomplete, exit 2, no trace. This is a safe preflight check, not a live provider test.
+
+## Difficult scope (live)
+
+    uv run --locked python -m planforge.cli --request "Build a production-grade multi-tenant payment system with mandatory compliance, complete automated testing and high availability in one hour. All features mandatory." --capacity-hours 1
+
+Expected controlled incomplete/infeasible, not fabricated successful coverage. Actual result must be inspected; this is a target, not verified evidence.

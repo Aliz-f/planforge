@@ -7,6 +7,7 @@ from typing import cast
 
 from planforge.agents import build_agents
 from planforge.config import Settings
+from planforge.rendering import render_markdown
 from planforge.runtime import BoundModelTurns, BoundTools, ObserveAgents, RunState
 from planforge.schemas import (
     CandidateError, Number, PlanCandidate, PlanResult, Status, ValidationResult,
@@ -18,7 +19,7 @@ from planforge.validation import validate_plan
 def _result(status: Status, capacity, reason, next_action, *, state=None, validation=None,
             candidate: PlanCandidate | None = None) -> PlanResult:
     # Failed/unverified model payloads are not exposed as accepted artifacts.
-    return {
+    result: PlanResult = {
         "status": status, "project_id": None,
         "requirements": candidate["requirements"] if candidate else [],
         "assumptions": candidate["assumptions"] if candidate else [],
@@ -30,11 +31,12 @@ def _result(status: Status, capacity, reason, next_action, *, state=None, valida
             "valid": False, "total_hours": None, "capacity_hours": capacity,
             "errors": [reason],
         },
-        # Full deterministic Markdown renderer arrives in Phase 01.4.
         "markdown": "",
         "trace": list(state.trace) if state else [],
         "reason": reason, "next_action": next_action,
     }
+    result["markdown"] = render_markdown(result)
+    return result
 
 
 def _contains_key(text: str, settings: Settings) -> bool:
@@ -90,6 +92,11 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
             except CandidateError:
                 return _result("incomplete", capacity, "Model did not return valid candidate JSON.",
                                "Retry or clarify the project request.", state=state)
+            # A credential could be hidden in escaped JSON text; inspect the
+            # decoded representation before exposing it through either format.
+            if _contains_key(json.dumps(draft, ensure_ascii=False), settings):
+                return _result("error", capacity, "Unsafe model response.",
+                               "Retry without sensitive data.", state=state)
             if set(draft) == {"reason", "next_action"}:
                 if all(isinstance(v, str) and 0 < len(v) <= 4000 and v.strip() for v in draft.values()):
                     return _result("incomplete", capacity, draft["reason"], draft["next_action"], state=state)

@@ -1,0 +1,181 @@
+"""CLI and renderer tests; real native SDK uses synthetic loopback gateway only."""
+import asyncio
+import contextlib
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+from planforge.cli import main, SAMPLE_REQUEST
+from planforge.config import Settings
+from planforge.orchestration import _result, run_plan
+from planforge.rendering import render_markdown
+from test_schemas import sample
+from test_orchestration import local_gateway
+
+
+class CliTests(unittest.TestCase):
+    def setUp(self):
+        self.settings = Settings.from_env({"LEHMUS_API_KEY":"synthetic-key"})
+        self.result = _result("complete", 10, "Passed", "Review estimates",
+                              candidate=sample(), validation={
+                                  "valid":True,"total_hours":8,"capacity_hours":10,"errors":[]})
+
+    def call(self, args, result=None):
+        output, error = io.StringIO(), io.StringIO()
+        with patch("planforge.cli.load_settings",return_value=self.settings), \
+             patch("planforge.cli.run_plan",new=AsyncMock(return_value=result or self.result)) as run, \
+             contextlib.redirect_stdout(output), contextlib.redirect_stderr(error):
+            code = main(args)
+        return code, output.getvalue(), error.getvalue(), run
+
+    def test_sample_invokes_shared_run(self):
+        code, output, error, run = self.call(["--sample"])
+        run.assert_awaited_once_with(SAMPLE_REQUEST,None,False,self.settings,capacity_hours=30)
+        self.assertEqual(code,0)
+        self.assertEqual(output,self.result["markdown"])
+        self.assertEqual(error,"")
+
+    def test_custom_capacity_and_json(self):
+        code, output, _, run = self.call(["--request","plan app","--capacity-hours","12.5","--format","json"])
+        run.assert_awaited_once_with("plan app",None,False,self.settings,capacity_hours=12.5)
+        self.assertEqual(code,0)
+        self.assertEqual(json.loads(output),self.result)
+
+    def test_sample_capacity_override(self):
+        _,_,_,run = self.call(["--sample","--capacity-hours","5"])
+        run.assert_awaited_once_with(SAMPLE_REQUEST,None,False,self.settings,capacity_hours=5)
+
+    def test_status_exit_codes(self):
+        for status, expected in (("incomplete",2),("infeasible",2),("error",1)):
+            with self.subTest(status=status):
+                result = _result(status,None,"No plan","Clarify")
+                code,output,_,run = self.call(["--request","plan app"],result)
+                run.assert_awaited_once_with("plan app",None,False,self.settings,capacity_hours=None)
+                self.assertEqual(code,expected)
+                self.assertIn(status.upper(),output)
+                self.assertNotIn("## Development tasks",output)
+
+    def test_exports_exact_stdout_and_never_overwrites(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for fmt,ext in (("markdown","md"),("json","json")):
+                path = Path(folder)/("result."+ext)
+                args = ["--sample","--format",fmt,"--output",str(path)]
+                code,output,_,_ = self.call(args)
+                self.assertEqual(code,0)
+                self.assertEqual(path.read_text(encoding="utf-8"),output)
+                code,_,_,run = self.call(args)
+                self.assertEqual(code,2)
+                run.assert_not_called()
+                self.assertEqual(path.read_text(encoding="utf-8"),output)
+
+    def test_invalid_export_preflight(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            dangling = root/"link.md"
+            dangling.symlink_to(root/"absent.md")
+            for path in (root/".env",root/"missing"/"result.md",dangling):
+                code,_,error,run = self.call(["--sample","--output",str(path)])
+                self.assertEqual(code,2)
+                self.assertIn("new output file",error)
+                run.assert_not_called()
+            self.assertFalse((root/"absent.md").exists())
+
+    def test_configuration_error_sanitized(self):
+        output,error = io.StringIO(),io.StringIO()
+        with patch("planforge.cli.load_settings",side_effect=ValueError("private synthetic-key")), \
+             contextlib.redirect_stdout(output),contextlib.redirect_stderr(error):
+            code = main(["--sample"])
+        self.assertEqual(code,1)
+        self.assertEqual(output.getvalue(),"")
+        self.assertNotIn("synthetic-key",error.getvalue())
+
+    def test_keyboard_interrupt(self):
+        with patch("planforge.cli.load_settings",side_effect=KeyboardInterrupt), \
+             contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(main(["--sample"]),130)
+
+    def test_parser_help_and_invalid_arguments(self):
+        for argv,expected in ((["--help"],0),([],2),(["--sample","--request","x"],2),
+                              (["--sample","--capacity-hours","not-number"],2)):
+            with self.subTest(argv=argv), contextlib.redirect_stdout(io.StringIO()), \
+                 contextlib.redirect_stderr(io.StringIO()), \
+                 patch("planforge.cli.load_settings") as settings:
+                with self.assertRaises(SystemExit) as exc:
+                    main(argv)
+                self.assertEqual(exc.exception.code,expected)
+                settings.assert_not_called()
+
+    def test_real_preflight_no_provider(self):
+        output = io.StringIO()
+        with patch("planforge.cli.load_settings",return_value=self.settings), \
+             patch("planforge.orchestration.build_agents") as build, \
+             contextlib.redirect_stdout(output):
+            code = main(["--request","Build a task manager","--format","json"])
+        build.assert_not_called()
+        result = json.loads(output.getvalue())
+        self.assertEqual(code,2)
+        self.assertEqual(result["status"],"incomplete")
+        self.assertEqual(result["trace"],[])
+
+    def test_cli_native_synthetic_end_to_end(self):
+        output = io.StringIO()
+        with local_gateway("success") as (gateway,client), \
+             patch("planforge.cli.load_settings",return_value=self.settings), \
+             patch("planforge.agents.create_client",return_value=client), \
+             contextlib.redirect_stdout(output):
+            code = main(["--sample","--format","json"])
+        result = json.loads(output.getvalue())
+        self.assertEqual(code,0,result)
+        self.assertEqual(result["status"],"complete")
+        self.assertEqual(gateway.requests,{"supervisor":3,"architect":1,"planner":2})
+        self.assertIn("consult\\_architect",result["markdown"])
+        self.assertIn("check\\_candidate",result["markdown"])
+        self.assertIn("## Development tasks",result["markdown"])
+
+    def test_renderer_deterministic_and_complete(self):
+        self.assertEqual(render_markdown(self.result),self.result["markdown"])
+        for section in ("Requirements","Assumptions","Architecture","Development tasks",
+                        "Deferred requirements","Decisions","Validation","Observed execution trace"):
+            self.assertIn("## "+section,self.result["markdown"])
+        self.assertIn("8 h",self.result["markdown"])
+        self.assertIn("No retrieved knowledge sources",self.result["markdown"])
+        self.assertIn("No agent or tool events observed",self.result["markdown"])
+
+    def test_renderer_treats_model_text_as_plain(self):
+        candidate = sample()
+        candidate["requirements"][0]["description"] = "Unsafe <script> **bold**\n# Heading \x1b[31m | pipe"
+        result = _result("complete",10,"Passed","Review",candidate=candidate,
+                         validation={"valid":True,"total_hours":8,"capacity_hours":10,"errors":[]})
+        text = result["markdown"]
+        self.assertNotIn("<script>",text)
+        self.assertNotIn("**bold**",text)
+        self.assertNotIn("\n# Heading",text)
+        self.assertNotIn("\x1b",text)
+        self.assertIn("\\| pipe",text)
+
+    def test_renderer_never_labels_failure_valid(self):
+        result = _result("incomplete",10,"Missing evidence","Retry",
+                         validation={"valid":True,"total_hours":8,"capacity_hours":10,"errors":[]})
+        self.assertIn("NOT PASSED",result["markdown"])
+        self.assertNotIn("## Development tasks",result["markdown"])
+
+    def test_decoded_credential_is_never_exposed(self):
+        # The raw response contains an escaped character in the configured key.
+        response = SimpleNamespace(text='{"reason":"synthetic\\u002dkey","next_action":"Retry"}')
+        bundle = SimpleNamespace(supervisor=SimpleNamespace(run=AsyncMock(return_value=response)))
+        with patch("planforge.orchestration.build_agents",return_value=bundle):
+            result = asyncio.run(run_plan("Plan app",None,False,self.settings,capacity_hours=10))
+        self.assertEqual(result["status"],"error")
+        self.assertNotIn("synthetic-key",json.dumps(result))
+        self.assertNotIn("synthetic\\-key",result["markdown"])
+
+    def test_hours_display_preserves_precision(self):
+        result = _result("incomplete",1.000001,"No plan","Retry",
+                         validation={"valid":False,"total_hours":1.000002,
+                                     "capacity_hours":1.000001,"errors":["Too much effort"]})
+        self.assertIn("1.000001 h",result["markdown"])
+        self.assertIn("1.000002 h",result["markdown"])

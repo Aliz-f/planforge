@@ -2,7 +2,7 @@
 
 An agentic software project planning system that converts natural-language ideas into grounded requirements, software architectures and feasible development roadmaps.
 
-**Current status:** Phase 00 foundation merged; Phase 01 core implementation underway. Live provider compatibility passed with Chat Completions; Phase 01.3 implements a bounded native run_plan API (PR #21, offline CI validated); CLI/Markdown rendering and live production acceptance remain pending. Start with [STATUS](docs/STATUS.md).
+**Current status:** Phase 00 foundation merged; Phase 01 core implementation underway. Live provider compatibility passed with Chat Completions; Phase 01.4 exposes the bounded native planning workflow through a CLI with deterministic Markdown/JSON output; live production acceptance remains pending. Start with [STATUS](docs/STATUS.md).
 
 ## Development policy
 Use issue-based feature branches and validated PRs. Merge commits only; preserve original commit SHAs in main and retain every development branch. No squash, rebase or automatic deletion. Peer approval optional. See [CONTRIBUTING](CONTRIBUTING.md) and ADR-015 for settings and verification.
@@ -29,5 +29,18 @@ Install uv using https://docs.astral.sh/uv/getting-started/installation/ (Manjar
     uv run --locked python -m scripts.smoke_test
 
 The initial sync needs access to package repositories (or a populated uv cache). After syncing, offline tests need no LLM, VPN or credentials. `uv run --locked --offline python -m unittest discover -s tests -v` checks without external network access; orchestration tests use a synthetic loopback HTTP server. The live smoke test must verify text, an actual function invocation and nested native agent delegation. UI, RAG, MCP, memory and Docker are planned, not yet implemented.
+
+## Run the planner
+Connect to campus/VPN with your local .env configured. The sample flag runs the actual native workflow, not a canned response.
+
+    uv run --locked python -m planforge.cli --sample
+    uv run --locked python -m planforge.cli --request "Plan a Python task manager with login and CRUD" --capacity-hours 30
+
+For an explicit new file export:
+
+    mkdir -p outputs
+    uv run --locked python -m planforge.cli --sample --format json --output outputs/task-manager.json
+
+JSON includes the rendered Markdown and observed trace. Exit codes: 0 complete, 2 incomplete/infeasible or invalid CLI usage, 1 execution/export error, 130 interrupted. Existing files are never overwritten by --output. Choose a new filename per run. See [sample requests](examples/README.md) and [LOCAL_VALIDATION](docs/LOCAL_VALIDATION.md). Full live acceptance is Phase 01.5; no RAG or persistence yet. Do not include secrets in request arguments or commit generated outputs.
 
 Three-person team; no code reused from assignments 2 and 3. Final submission includes code or public repository link, report and agent table. Never commit credentials, student IDs, private course material or reflections. The personal reflection must be written without AI assistance.
