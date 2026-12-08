@@ -1,4 +1,4 @@
-# Specification v0.1 — proposed team baseline
+# Specification v0.1 — integrated baseline; phased implementation
 
 ## Goal
 Transform a natural-language software idea and constraints into a grounded requirements list, architecture, development roadmap and validation report. One local user, multiple named projects. Continue previously saved projects after restart.
@@ -21,11 +21,11 @@ Out of scope: code generation/execution, actual deployment or project execution,
 | C09 | AI usage | Actual usage declaration; no AI in reflection |
 
 ## Functional requirements
-- FR01 accept idea, mandatory features, constraints, capacity and optional project ID.
+- FR01 accept idea, mandatory features and constraints; trusted explicit user capacity hours required for complete plan, optional project ID only once Phase 03 persistence is implemented.
 - FR02 extract requirements, assumptions, scope and clarification needs.
 - FR03 delegate architecture and planning to native specialist agents.
 - FR04 recommend architecture with tradeoffs and requirement mapping.
-- FR05 roadmap with task IDs, dependencies, estimated hours, priorities and acceptance criteria; validate effort and acyclicity.
+- FR05 roadmap with task IDs, dependencies, estimated hours, priorities and acceptance criteria; validate schema, requirement coverage, architecture mapping, explicit deferrals, effort and acyclicity.
 - FR06 retrieve attributed technical chunks using actual RAG tool.
 - FR07 save/retrieve project-specific decisions and plan through real MCP protocol; separate general knowledge and memory.
 - FR08 produce user-readable Markdown with sources, uncertainty, validation and status.
@@ -40,4 +40,4 @@ Python 3.12, uv-managed locked dependencies (pyproject.toml and uv.lock), local 
 User provides goal and constraints; if necessary asks for clarification or accepts explicit assumptions. Trusted app scope decides permission to save selected project. User reviews advisory output and approves overwrites. No human needs to manually orchestrate agents.
 
 ## Minimal success demonstration
-Input: solo Python task manager with authentication, CRUD and a 30-hour capacity. Supervisor calls architect, planner, validation tool. Optional complete version: architect retrieves attributed technical knowledge; supervisor persists approved plan through MCP. Restart and ask to add notifications; retrieve same project, preserve prior decisions, revise plan and show real trace. If impossible within capacity, return infeasible or incomplete and clearly defer requirements. No fake success.
+Input: solo Python task manager with authentication, CRUD and a 30-hour capacity. Supervisor calls architect, planner, validation tool. Later integrated version (Phases 02–03): architect retrieves attributed technical knowledge; supervisor persists approved plan through MCP. Restart and ask to add notifications; retrieve same project, preserve prior decisions, revise plan and show real trace. If impossible within capacity, return infeasible or incomplete and clearly defer requirements. No fake success.

@@ -1,22 +1,20 @@
 # Current project state — 2026-12-08
 
-Phase 00 in progress. Repository Aliz-f/planforge created private, main initially README only. ADR-015 requires merge commits only and preservation of all branches and source commit SHAs. At inspection GitHub still had squash enabled, merge commits disabled, rebase disabled and automatic branch deletion enabled; owner must apply CLI settings in CONTRIBUTING.md before any merge. Foundation branch docs/p00-foundation; integration [PR #2](https://github.com/Aliz-f/planforge/pull/2). Main and foundation branch report protected=false; repository ruleset list is empty. Detailed branch protection read denied by integration. No mandatory teammate review per ADR-014. Team of three; A core/integration, B RAG/UI and C MCP/memory/Docker proposed (teammate handles and assignments not confirmed).
+Phase 00 foundation integrated into main through PR #2. Main at the start of Phase 01: 7d92514b5e6c8a948479215b82d2b11c60d11dea (merge parents original main and 612ea3c04303b7fce368ae51ec147f84c22e3c5a, the retained docs/p00-foundation tip). GitHub metadata verified merge commits enabled, squash/rebase disabled, automatic branch deletion disabled. Main CI run 48059031663 succeeded. No mandatory teammate review. See VERIFICATION for evidence.
 
 ## Current deliverables
-Foundation specification, architecture, contracts, configuration, roadmap, issue/PR conventions, validation tools and smoke-test code proposed on foundation branch. Dependency management migrated to uv per ADR-011: pyproject.toml, .python-version, committed lockfile and uv-only commands. RAG, MCP, memory, UI, Docker and actual production agents not yet implemented. Before the uv migration, GitHub Actions passed all 13 offline tests and syntax checks on Python 3.12 at initial foundation commit. uv bootstrap CI resolved 214 packages, installed 211, passed 17 offline tests, syntax checks and SDK imports. Generated lock committed; strict locked CI [48041825037](https://github.com/Aliz-f/planforge/actions/runs/48041825037) passed on Python 3.12.16 with 17 tests, compilation, SDK imports and unchanged manifest/lock. See VERIFICATION for exact evidence. Do not confuse offline code checks with provider validation.
+Foundation contracts, design, uv lock, typed environment settings, provider factory, deterministic effort and DAG checks, diagnostic scripts and 23 offline tests integrated. User-reported live diagnostics passed text, native function and nested native delegation on Lehmus GPT OSS 120B via Chat Completions, Python 3.12.13, agent-framework 1.26.0. Responses native continuation returned HTTP 501; not selected. Normal selected-mode smoke has not been separately reported (issue #3), but provider feasibility is established.
 
-## Next actions (in order)
-1. Apply and verify GitHub merge settings in CONTRIBUTING.md; confirm latest CI and relevant local acceptance, merge foundation PR using a merge commit, verify source tip ancestry and retained remote branch. No teammate approval required. Coordinate shared contracts, roles and access independently (not a merge gate).
-2. Verify uv lock and locked sync; follow LOCAL_VALIDATION.md to check offline tests and actual campus/VPN provider compatibility ([issue #3](https://github.com/Aliz-f/planforge/issues/3)). User diagnostics confirmed all native checks pass on Chat Completions. Set LEHMUS_API_MODE=chat_completions in existing local .env and run uv run --locked python -m scripts.smoke_test to verify the selected configuration. Record redacted PASS/FAIL lines, model ID and framework version in provider issue. Never post credentials.
-3. After foundation merge, implement P01 core using native agent-as-tool; provider feasibility has passed. B/C can start offline modules once foundation contracts are available and coordinated. Use GitHub issues and one PR per item.
+Phase 01 is split into five subphases in PHASE_01.md. First branch feat/p01-01-schemas (#16) implements candidate schema and deterministic coverage/validation. Integration evidence is the associated PR and GitHub CI; do not infer completion solely from this document. Production agents, orchestration, CLI, RAG, MCP, memory, UI and Docker remain unimplemented until their work items land.
 
-## Blockers / assumptions
-- uv bootstrap resolution and strict committed-lock CI succeeded at commit 425f9383; confirm latest PR checks before merge.
-- Provider compatibility: user-run diagnostics on 2026-12-08, Python 3.12.13, framework 1.26.0, model azsydsttjnlbfjbgqnwd. Chat Completions passed raw tool selection, round-trip, native text/function/delegation. Responses passed raw stages and text but native continuation returned HTTP 501 after one callback. Selected chat_completions by ADR-013; no provider compatibility blocker remains for the tested native features. Normal smoke with local .env still recommended. Full production workflow and MCP remain untested.
-- Repository merge settings still require owner CLI change; connector has no settings mutation. Do not merge with current squash-only/auto-delete configuration.
-- Actual teammate handles, license agreement and official deadline still to confirm. Teammate approval is not a blocker.
-- No detailed grading rubric beyond course instructions; full marks cannot be promised.
-- Optional functionality deliberately pending.
+## Next actions
+1. Validate/integrate P01-01. Run normal smoke with LEHMUS_API_MODE=chat_completions if not already done; record only safe PASS/FAIL lines.
+2. Start P01-02 (#4) from latest main after schemas integrated; use native roles and agent-as-tool.
+3. Proceed through P01-03 (#17), P01-04 (#5), P01-05 (#18). Later RAG and memory integration depends on core orchestration.
+4. Coordinate B/C roles and contracts before parallel implementation; no mandatory peer approval.
+
+## Open considerations
+Team role assignments, license and official submission deadline are not yet confirmed. No full production live run or MCP validation. Optional features must not block a runnable core. No provider/merge-settings blocker for Phase 01.
 
 ## Handover
-Read AGENTS.md, this file, then relevant issues/PRs. Use issue/PR records for branch-specific work; integration owner updates this file after acceptance. Never assume a previous chat is complete.
+Read AGENTS.md, STATUS, PHASE_01, ROADMAP, CONTRACTS, DECISIONS and current issue/PR/CI. GitHub evidence supersedes stale snapshots. Preserve all branches and original commit SHAs, no direct pushes, squash, rebase or deletions.

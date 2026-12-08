@@ -4,8 +4,8 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 
 | Phase | Target | Main deliverable | State |
 |---|---|---|---|
-| 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | In progress |
-| 01 | Dec 9–10 | Three native agents, tools, CLI | Not started |
+| 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Merged; normal smoke confirmation pending |
+| 01 | Dec 9–10 | Three native agents, tools, CLI | In progress (01.1) |
 | 02 | Dec 9–11 | RAG knowledge and retrieval | Not started |
 | 03 | Dec 9–12 | MCP + SQLite durable memory | Not started |
 | 04 | Dec 12–13 | Minimal Streamlit UI | Not started |
@@ -15,14 +15,19 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 
 ## Phase 00
 - [x] Create GitHub repo.
-- [ ] Configure merge commits only and disable automatic branch deletion (ADR-015).
-- [ ] Integrate foundation PR after CI; verify accepted source SHA is ancestor of main and branch remains; invite teammates and coordinate roles/contracts independently.
-- [x] Verify uv lock, locked sync and CI on Python 3.12 (implementation CI passed; latest PR check still required).
+- [x] Configure merge commits only and disable automatic branch deletion (ADR-015).
+- [x] Integrate foundation PR #2 after CI; source SHA is merge parent and branch retained.
+- [ ] Coordinate teammate access and roles independently of merge.
+- [x] Verify uv lock, locked sync and CI on Python 3.12 (implementation and merged main CI passed).
 - [x] Pass text, native function and nested agent delegation diagnostics (Chat Completions, 2026-12-08).
-- [ ] Verify local .env uses chat_completions with normal smoke; merge foundation after CI (no mandatory review).
+- [ ] Verify local .env uses chat_completions with normal smoke; record evidence in #3.
 ## Phase 01
-- [ ] Implement supervisor, architect, planner using native framework.
-- [ ] Integrate validation tools and CLI; demonstrate dynamic delegation and bounded execution.
+See [PHASE_01.md](PHASE_01.md) for precise acceptance.
+- [ ] 01.1 Shared schemas and deterministic validation (#16; implementation in progress).
+- [ ] 01.2 Three native agents and prompts (#4).
+- [ ] 01.3 Bounded supervisor orchestration and trace (#17).
+- [ ] 01.4 CLI and deterministic rendering (#5).
+- [ ] 01.5 Live integration and acceptance (#18).
 ## Phase 02
 - [ ] Attributed knowledge docs, TF-IDF, retrieval tests.
 - [ ] Architect actually calls retriever; citations traceable to chunks.

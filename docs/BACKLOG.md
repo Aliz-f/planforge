@@ -6,14 +6,17 @@ GitHub Issues are live ownership and discussion records; IDs below are stable de
 |---|---|---|---|---|
 | [P00-01](https://github.com/Aliz-f/planforge/issues/1) | Foundation and contract baseline | A/all | none | validated foundation, uv lock/sync/CI, merge settings and ancestry/branch retention checks; coordinate team access separately |
 | [P00-02](https://github.com/Aliz-f/planforge/issues/3) | Provider compatibility | A | foundation | text, function, nested delegation PASS |
-| [P01-01](https://github.com/Aliz-f/planforge/issues/4) | Three native agents + prompts | A | P00-02 | full request calls architect and planner |
-| [P01-02](https://github.com/Aliz-f/planforge/issues/5) | Validator / core CLI | A | P00-02 | actual tool call, errors handled, bounded run |
+| [P01-01](https://github.com/Aliz-f/planforge/issues/16) | Shared schemas and deterministic validation | A | foundation | draft shape, coverage, capacity, DAG, source tests |
+| [P01-02](https://github.com/Aliz-f/planforge/issues/4) | Three native agents and prompts | A | P01-01 | distinct native roles and actual tool wiring |
+| [P01-03](https://github.com/Aliz-f/planforge/issues/17) | Supervisor orchestration and runtime | A | P01-02 | bounded dynamic delegation and real trace |
+| [P01-04](https://github.com/Aliz-f/planforge/issues/5) | CLI and deterministic output | A | P01-03 | user-facing runnable CLI and tests |
+| [P01-05](https://github.com/Aliz-f/planforge/issues/18) | Live core acceptance | A | P01-04 | campus live evidence and course requirement matrix |
 | [P02-01](https://github.com/Aliz-f/planforge/issues/6) | Knowledge base + retriever | B | foundation contracts available and coordinated | offline retrieval tests, source IDs |
-| [P02-02](https://github.com/Aliz-f/planforge/issues/7) | RAG integration | B/A | P01-01,P02-01 | real retrieval trace and grounded answer |
+| [P02-02](https://github.com/Aliz-f/planforge/issues/7) | RAG integration | B/A | P01-03,P02-01 | real retrieval trace and grounded answer |
 | [P03-01](https://github.com/Aliz-f/planforge/issues/8) | SQLite repository | C | foundation contracts available and coordinated | CRUD, restart and revision conflict tests |
 | [P03-02](https://github.com/Aliz-f/planforge/issues/9) | MCP server | C | P03-01 | actual stdio discovery and invocation |
-| [P03-03](https://github.com/Aliz-f/planforge/issues/10) | Memory integration | C/A | P01-01,P03-02 | authorized save/load and continuation |
-| [P04-01](https://github.com/Aliz-f/planforge/issues/11) | Streamlit + export | B | core contract | minimal UI and redacted real trace |
+| [P03-03](https://github.com/Aliz-f/planforge/issues/10) | Memory integration | C/A | P01-03,P03-02 | authorized save/load and continuation |
+| [P04-01](https://github.com/Aliz-f/planforge/issues/11) | Streamlit + export | B | P01-04 core contract | minimal UI and redacted real trace |
 | [P05-01](https://github.com/Aliz-f/planforge/issues/12) | Docker + volume | C | P04-01 | clean uv-locked build and persisted data |
 | [P06-01](https://github.com/Aliz-f/planforge/issues/13) | Integration, security, evaluation | all | P01–05 | real evidence and acceptance matrix |
 | [P07-01](https://github.com/Aliz-f/planforge/issues/14) | Report and agent table | all | P06-01 | templates, declaration, own reflection |
