@@ -3,7 +3,7 @@
 Phase 00 in progress. Repository Aliz-f/planforge created private, main initially README only, squash enabled. Foundation branch docs/p00-foundation; review [PR #2](https://github.com/Aliz-f/planforge/pull/2). No main protection detected at inspection. Team of three; A core/integration, B RAG/UI and C MCP/memory/Docker proposed (teammate handles and assignments not confirmed).
 
 ## Current deliverables
-Foundation specification, architecture, contracts, configuration, roadmap, issue/PR conventions, validation tools and smoke-test code proposed on foundation branch. Dependency management migrated to uv per ADR-011: pyproject.toml, .python-version, committed lockfile and uv-only commands. RAG, MCP, memory, UI, Docker and actual production agents not yet implemented. Before the uv migration, GitHub Actions passed all 13 offline tests and syntax checks on Python 3.12 at initial foundation commit. uv bootstrap CI resolved 214 packages, installed 211, passed 17 offline tests, syntax checks and SDK imports. Generated lock committed; final strict CI must pass. See VERIFICATION for exact evidence. Do not confuse offline code checks with provider validation.
+Foundation specification, architecture, contracts, configuration, roadmap, issue/PR conventions, validation tools and smoke-test code proposed on foundation branch. Dependency management migrated to uv per ADR-011: pyproject.toml, .python-version, committed lockfile and uv-only commands. RAG, MCP, memory, UI, Docker and actual production agents not yet implemented. Before the uv migration, GitHub Actions passed all 13 offline tests and syntax checks on Python 3.12 at initial foundation commit. uv bootstrap CI resolved 214 packages, installed 211, passed 17 offline tests, syntax checks and SDK imports. Generated lock committed; strict locked CI [48041825037](https://github.com/Aliz-f/planforge/actions/runs/48041825037) passed on Python 3.12.16 with 17 tests, compilation, SDK imports and unchanged manifest/lock. See VERIFICATION for exact evidence. Do not confuse offline code checks with provider validation.
 
 ## Next actions (in order)
 1. Review foundation PR and shared module contracts; confirm team roles and GitHub access. Owner enables main protection if supported.
@@ -11,7 +11,7 @@ Foundation specification, architecture, contracts, configuration, roadmap, issue
 3. After successful live compatibility, implement P01 core using native agent-as-tool. B/C can start offline modules once foundation contracts reviewed. Use GitHub issues and one PR per item.
 
 ## Blockers / assumptions
-- uv bootstrap resolution and locked sync succeeded. Final strict CI using the committed lock must pass before merge.
+- uv bootstrap resolution and strict committed-lock CI succeeded at commit 425f9383; confirm latest PR checks before merge.
 - Lehmus API not reachable from this environment; function/tool delegation not verified. Framework pin 1.26.0 is a candidate.
 - Actual teammate handles, license agreement, branch protection and official deadline still to confirm.
 - No detailed grading rubric beyond course instructions; full marks cannot be promised.
