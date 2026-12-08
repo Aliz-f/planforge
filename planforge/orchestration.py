@@ -44,6 +44,16 @@ def _result(status: Status, capacity, reason, next_action, *, state=None, valida
     return result
 
 
+def _limit_action(state):
+    if any(error in state.last_validation_errors for error in (
+        "Mandatory requirement missing from architecture",
+        "Scheduled requirement missing from architecture",
+        "Unknown requirement reference",
+    )):
+        return "Revise the architecture/requirement handoff; retry without changing scope or execution limits."
+    return "Simplify the request or adjust the configured execution limits."
+
+
 def _contains_key(text: str, settings: Settings) -> bool:
     return bool(settings.api_key and settings.api_key in text)
 
@@ -109,7 +119,7 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
             response = await bundle.supervisor.run(prompt)
             if state.blocked:
                 return finish("error" if state.blocked == "Execution deadline exceeded" else "incomplete", capacity, state.blocked,
-                               "Simplify the request or adjust the configured execution limits.", state=state)
+                               _limit_action(state), state=state)
             text = response.text
             if not isinstance(text, str) or _contains_key(text, settings):
                 return finish("error", capacity, "Unsafe or missing model response.",
@@ -179,7 +189,7 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
     except Exception:
         if state.blocked:
             return finish("incomplete", capacity, state.blocked,
-                           "Simplify the request or adjust the configured execution limits.", state=state)
+                           _limit_action(state), state=state)
         # Do not expose provider exceptions, request bodies, headers or keys.
         return finish("error", capacity, "Planning execution failed.",
                        "Check provider access and configuration, then retry.", state=state)

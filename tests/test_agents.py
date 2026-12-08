@@ -201,3 +201,13 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(feedback["unknown_reference_ids"],["nonstandard ID"])
         self.assertNotIn("private",json.dumps(feedback))
         self.assertNotIn("R99",json.dumps(feedback))
+
+    def test_missing_unscheduled_mandatory_still_requests_architect_revision(self):
+        c = sample()
+        c["requirements"][1]["priority"] = "must"
+        result = json.loads(asyncio.run(self.build().validation_tool.invoke(
+            arguments=self.tool_args(c)
+        ))[0].text)
+        self.assertFalse(result["valid"])
+        self.assertIn("Mandatory requirement missing from architecture",result["errors"])
+        self.assertEqual(result["coverage_feedback"]["unmapped_mandatory"],["R2"])

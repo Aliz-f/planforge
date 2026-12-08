@@ -111,7 +111,8 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
 
         Every task has nonempty requirement_ids and acceptance_criteria.
         Unscheduled should/could requirements are recorded automatically as deferrals.
-        Use only IDs present in the observed selected architecture for scheduled tasks.\n        Mandatory requirements cannot be deferred. Do not send architecture, capacity,
+        Use only IDs present in the observed selected architecture for scheduled tasks.
+        Mandatory requirements cannot be deferred. Do not send architecture, capacity,
         deferred requirements or JSON strings.
         """
         architecture = architecture_provider() if architecture_provider is not None else None
@@ -145,7 +146,8 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
         payload = json.loads(result)
         if architecture is not None and candidate_json and not payload["valid"] and any(
             error in payload["errors"] for error in (
-                "Scheduled requirement missing from architecture", "Unknown requirement reference"
+                "Scheduled requirement missing from architecture", "Mandatory requirement missing from architecture",
+                "Unknown requirement reference"
             )
         ):
             payload["coverage_feedback"] = coverage_feedback(requirements, tasks, architecture, settings.api_key)

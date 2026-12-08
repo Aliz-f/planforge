@@ -271,6 +271,8 @@ def validate_candidate(candidate: object, capacity_hours: Number | None,
         errors.append("Requirement is both scheduled and deferred")
     if req_ids - task_ids - deferred_ids:
         errors.append("Requirement missing from tasks or explicit deferrals")
+    if {r["id"] for r in requirements if r["priority"] == "must"} - arch_ids:
+        errors.append("Mandatory requirement missing from architecture")
     if task_ids - arch_ids:
         errors.append("Scheduled requirement missing from architecture")
     if any(source not in known_source_ids for source in draft["architecture"]["source_ids"]):
