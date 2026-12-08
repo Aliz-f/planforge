@@ -215,3 +215,9 @@ Do not change capacity, timeout or revision limits to force success. Verify exit
 First user-run live Critic sample on 634aa2866d83344901c0c55c9833b9406a003e72 returned incomplete (CLI exit 2), 27/30h structurally checked candidate; architect 7784ms OK, initial planner tool error 0ms (cause unknown), subsequent planner 10188ms OK, check_candidate 4ms OK, supervisor 27891ms. No consult_critic invocation or accepted plan/review. The missing-review gate correctly rejected completion. PR #44 integration handover merged at f698b0cb665fbe2531da61bcd32dd375405216b9 after CI 48178484700 passed; source 4f975487cc0f1768c5fc28156d26319e49380ec2 verified second parent and retained.
 
 After validated correction PR integration, update main and rerun the same opt-in JSON sample above with unchanged limits and a fresh output filename. Expect real consult_critic and approval, not just another valid candidate. A bounded supervisor continuation may appear as another supervisor agent_start/agent_end. Share the actual sanitized result and exit code; no credentials.
+
+### Second live Critic failure (#48)
+
+Second user-reported live opt-in run after the handoff correction: incomplete; architect 8670ms OK, planner 13574ms OK, check_candidate 3ms OK, two actual PlanCritic invocations rejected (2323ms and 4835ms), supervisor 43409ms. All four native roles started. No accepted plan or review; exact rejected payload, local SHA and exit code not supplied. Supervisor explicitly reported missing remaining Critic attempts. The original validator returned only a Boolean and the failure envelope omitted the attempt count. Exact rejection cause unknown.
+
+After the correction passes CI and merges, rerun the same --sample --critic command from main with unchanged configuration. If incomplete, report the fixed field-path diagnostics and observed trace; do not share raw model payloads or credentials. Actual semantic review remains unverified.

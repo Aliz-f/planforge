@@ -10,7 +10,7 @@ from agent_framework import Agent
 
 from planforge.agents import ARCHITECT_TOOL, PLANNER_TOOL, VALIDATION_TOOL, CRITIC_TOOL, CRITIC, build_agents
 from planforge.config import Settings
-from planforge.critic import validate_review
+from planforge.critic import validate_review, review_errors
 from planforge.orchestration import run_plan
 from test_orchestration import local_gateway
 from test_schemas import sample
@@ -127,6 +127,45 @@ class CriticTests(unittest.TestCase):
         self.assertEqual(result["status"],"incomplete")
         self.assertEqual(gateway.requests["supervisor"],3)
         self.assertEqual(gateway.requests["critic"],0)
+
+    def test_review_diagnostics_are_specific_and_do_not_echo_values(self):
+        c = sample()
+        bad = {**review(), "findings":[{**finding(),"severity":"minor",
+                                      "task_ids":["private-unknown-marker"]}]}
+        errors = review_errors(bad,c)
+        self.assertIn("critic.findings[0].task_ids", errors[0])
+        self.assertNotIn("private-unknown-marker",json.dumps(errors))
+        self.assertEqual(review_errors({**review(),"private-extra-marker":True},c),
+                         ["critic: expected exactly verdict, summary and findings"])
+        self.assertEqual(review_errors({**review(),"summary":"synthetic-key"},c,"synthetic-key"),
+                         ["critic: unsafe credential content"])
+
+    def test_native_rejected_review_recovers_with_safe_feedback(self):
+        result,gateway = self.run_review("critic_format_repair",max_revisions=2)
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(result["critic_review"]["verdict"],"approve")
+        self.assertEqual(gateway.requests["critic"],3)
+        envelopes = [json.loads(v) for v in gateway.tool_results if isinstance(v,str)
+                     and '"critic_attempts_remaining"' in v]
+        failed = [e for e in envelopes if e.get("valid") is False]
+        self.assertEqual(sorted({e["critic_attempts_remaining"] for e in failed}),[1,2])
+        self.assertTrue(all("tool_calls_remaining" in e for e in failed))
+        self.assertIn("expected one strict JSON object",json.dumps(gateway.critic_messages[1]))
+        self.assertIn("critic.findings[0].task_ids",json.dumps(gateway.critic_messages[2]))
+        self.assertNotIn("private-unknown-marker",json.dumps(gateway.critic_messages[2]))
+        self.assertNotIn("private-format-marker",json.dumps(gateway.supervisor_messages))
+        self.assertEqual([e["status"] for e in result["trace"] if e["tool_name"]==CRITIC_TOOL and e["event"]=="tool_end"],
+                         ["error","error","ok"])
+
+    def test_rejected_review_at_cap_reports_zero_and_stays_incomplete(self):
+        result,gateway = self.run_review("critic_bad",max_revisions=0)
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertIsNone(result["critic_review"])
+        envelopes = [json.loads(v) for v in gateway.tool_results if isinstance(v,str)
+                     and '"critic_attempts_remaining"' in v]
+        self.assertTrue(envelopes)
+        self.assertTrue(all(e["critic_attempts_remaining"] == 0 for e in envelopes))
+        self.assertIn("critic.findings[0].task_ids",json.dumps(result["validation"]["errors"]))
 
     def test_native_revision_revalidates_and_reviews_exact_new_candidate(self):
         result,gateway = self.run_review("critic_revise")
