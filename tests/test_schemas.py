@@ -127,3 +127,11 @@ class SchemaTests(unittest.TestCase):
         candidate = sample()
         candidate["architecture"]["rationale"] = "x"*4001
         self.assertFalse(validate_candidate(candidate,10)["valid"])
+
+    def test_mandatory_architecture_coverage_even_when_not_scheduled(self):
+        candidate = sample()
+        candidate["requirements"][1]["priority"] = "must"
+        candidate["deferred_requirements"] = []
+        errors = validate_candidate(candidate,10)["errors"]
+        self.assertIn("Mandatory requirement missing from architecture",errors)
+        self.assertIn("Requirement missing from tasks or explicit deferrals",errors)

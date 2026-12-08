@@ -148,3 +148,6 @@ Optional live scenario (campus/VPN, existing .env, after integration):
     uv run --locked python -m planforge.cli --sample
 
 Inspect selected pattern, concrete stack, two or three rejected options with advantages/disadvantages/reasons, structural validation and actual trace. No additional CLI flag. A successful old sample is historical; it does not prove new comparison generation. No dependency or .env changes. For JSON use --format json and inspect architecture.alternatives. Keep live quality verification separate from CI.
+
+## Architecture coverage correction (ADR-025 / PR #33)
+After merging, use git switch main and git pull --ff-only origin main. No dependency or .env changes. Optional verification: uv run --locked --offline python -m unittest discover -s tests -v (127 tests on correction). Live retry of the feasible sample is needed to verify real comparison: uv run --locked python -m planforge.cli --sample --format json. Preserve unchanged capacity, timeout and retry settings; no need to change the request. If failure persists, capture status/validation/trace, no credentials. First failed run is recorded in VERIFICATION; no claim that correction has passed Lehmus yet.

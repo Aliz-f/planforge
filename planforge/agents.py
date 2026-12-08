@@ -5,6 +5,7 @@ Runtime budget, tracing and completion enforcement belong to orchestration.
 """
 from dataclasses import dataclass
 import json
+import re
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
@@ -44,6 +45,38 @@ def evaluate_candidate_json(candidate_json: str, capacity_hours: Number) -> str:
     return json.dumps(result, allow_nan=False, ensure_ascii=True)
 
 
+def coverage_feedback(requirements, tasks, architecture, secret=""):
+    """Targeted model-only feedback; never copied to exported validation errors.
+
+    IDs are deliberately restricted to the supervisor's R1-style convention.
+    Other IDs are represented only by list positions. No descriptions or raw
+    rejected task text are included. The configured key is never echoed.
+    """
+    mapped = {rid for component in architecture["components"] for rid in component["requirement_ids"]}
+    scheduled = {rid for task in tasks for rid in task["requirement_ids"]}
+    known = {req["id"] for req in requirements}
+    def label(rid, index=None):
+        if re.fullmatch(r"R[1-9][0-9]{0,3}", rid) and not (secret and secret in rid):
+            return rid
+        return f"requirements[{index}]" if index is not None else "nonstandard ID"
+    missing_must = [label(req["id"], i) for i, req in enumerate(requirements)
+                    if req["priority"] == "must" and req["id"] not in mapped]
+    optional = [label(req["id"], i) for i, req in enumerate(requirements)
+                if req["priority"] in ("should", "could") and req["id"] in scheduled - mapped]
+    unknown = sorted((mapped | scheduled) - known)
+    return {
+        "covered_requirement_ids": [label(rid) for rid in sorted(mapped)],
+        "unmapped_mandatory": missing_must,
+        "unmapped_scheduled_optional": optional,
+        "unknown_reference_ids": [label(rid) for rid in unknown],
+        "action": (
+            "Return a notice requesting architect revision; do not retry an unchanged mapping or drop/downgrade mandatory requirements."
+            if missing_must else
+            "Retain the complete requirement list; do not schedule unmapped optional requirements. They are automatically deferred. Correct unknown references against the original IDs."
+        ),
+    }
+
+
 @dataclass(frozen=True, repr=False)
 class AgentBundle:
     supervisor: Agent
@@ -78,6 +111,7 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
 
         Every task has nonempty requirement_ids and acceptance_criteria.
         Unscheduled should/could requirements are recorded automatically as deferrals.
+        Use only IDs present in the observed selected architecture for scheduled tasks.
         Mandatory requirements cannot be deferred. Do not send architecture, capacity,
         deferred requirements or JSON strings.
         """
@@ -106,13 +140,20 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
                                      "errors":["Invalid planning fields"]})
             else:
                 result = evaluate_candidate_json(candidate_json, capacity_hours)
-        if validation_observer is not None:
-            reference = validation_observer(candidate_json, result)
-            if reference is not None:
-                payload = json.loads(result)
-                payload["candidate_ref"] = reference
-                result = json.dumps(payload, allow_nan=False, ensure_ascii=True)
-        return result
+        # The observer retains only safe validation categories. Enrich the
+        # model-facing response afterwards; no extra tool or LLM call.
+        reference = validation_observer(candidate_json, result) if validation_observer is not None else None
+        payload = json.loads(result)
+        if architecture is not None and candidate_json and not payload["valid"] and any(
+            error in payload["errors"] for error in (
+                "Scheduled requirement missing from architecture", "Mandatory requirement missing from architecture",
+                "Unknown requirement reference"
+            )
+        ):
+            payload["coverage_feedback"] = coverage_feedback(requirements, tasks, architecture, settings.api_key)
+        if reference is not None:
+            payload["candidate_ref"] = reference
+        return json.dumps(payload, allow_nan=False, ensure_ascii=True)
 
     shared = {"client": client}
     if middleware:

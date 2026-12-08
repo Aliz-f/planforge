@@ -32,6 +32,16 @@ class SyntheticGateway:
         self.failure = None
         self.reference = None
         self.supervisor_messages = []
+        self.planner_messages = []
+        if scenario == "coverage_mandatory":
+            self.candidate["requirements"][1]["priority"] = "must"
+            self.candidate["architecture"]["components"][0]["requirement_ids"].append("R2")
+            self.candidate["tasks"].append({
+                "id":"T2","title":"Implement reminders","estimated_hours":2,
+                "priority":"must","depends_on":["T1"],"requirement_ids":["R2"],
+                "acceptance_criteria":["Reminder sent"],
+            })
+            self.candidate["deferred_requirements"] = []
 
     @staticmethod
     def tool_args(candidate):
@@ -45,6 +55,8 @@ class SyntheticGateway:
         self.requests[role] += 1
         n = self.requests[role]
         messages = body["messages"]
+        if role == "planner":
+            self.planner_messages.append(messages)
         if role == "supervisor":
             self.supervisor_messages.append(messages)
             if self.scenario == "clarification" and n > 1:
@@ -65,7 +77,10 @@ class SyntheticGateway:
         text = None
         if role == "architect":
             architecture = dict(c["architecture"])
-            if self.scenario == "different_architecture":
+            if self.scenario == "coverage_mandatory" and n == 1:
+                architecture = json.loads(json.dumps(architecture))
+                architecture["components"][0]["requirement_ids"].remove("R2")
+            elif self.scenario == "different_architecture":
                 architecture["rationale"] = "Different specialist architecture"
             elif self.scenario == "missing_comparison" or (self.scenario == "repair_comparison" and n == 1):
                 architecture.pop("alternatives")
@@ -74,7 +89,26 @@ class SyntheticGateway:
                 architecture["alternatives"][0]["pattern"] = architecture["pattern"]
             text = json.dumps(architecture)
         elif role == "planner":
-            if self.scenario == "persistent_invalid":
+            if self.scenario == "coverage_optional":
+                if n == 1:
+                    bad = json.loads(json.dumps(c))
+                    bad["tasks"].append({"id":"T2","title":"Reminders","estimated_hours":2,
+                        "priority":"should","depends_on":["T1"],"requirement_ids":["R2"],
+                        "acceptance_criteria":["Reminder sent"]})
+                    call = (VALIDATION_TOOL,self.tool_args(bad))
+                elif n == 2:
+                    call = (VALIDATION_TOOL,self.tool_args(c))
+                else:
+                    text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
+            elif self.scenario == "coverage_mandatory":
+                if n in (1,3):
+                    call = (VALIDATION_TOOL,self.tool_args(c))
+                elif n == 2:
+                    text = json.dumps({"reason":"R2 is mandatory but unmapped",
+                                       "next_action":"Revise the architecture to cover R2"})
+                else:
+                    text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
+            elif self.scenario == "persistent_invalid":
                 bad = json.loads(json.dumps(c))
                 bad["tasks"][0]["requirement_ids"] = []
                 call = (VALIDATION_TOOL, self.tool_args(bad))
@@ -108,6 +142,13 @@ class SyntheticGateway:
             text = json.dumps({"reason":"Clarification needed.","next_action":"Specify database constraints."})
         elif self.scenario == "malformed":
             text = "not valid JSON"
+        elif self.scenario == "coverage_mandatory":
+            if n in (1,3):
+                call = (ARCHITECT_TOOL,{"task":"Design the supplied requirements."})
+            elif n in (2,4):
+                call = (PLANNER_TOOL,{"task":"Plan and validate the supplied candidate."})
+            else:
+                text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
         elif self.scenario == "repair_comparison":
             if n <= 2:
                 call = (ARCHITECT_TOOL, {"task":"Design and compare the supplied requirements."})
@@ -119,7 +160,7 @@ class SyntheticGateway:
             call = (ARCHITECT_TOOL, {"task":"Design the supplied requirements."})
         elif n == 2:
             call = (PLANNER_TOOL, {"task":"Plan and validate the supplied candidate."})
-        elif self.scenario in ("reference","repair_mapping","forged_ref","unpublished_ref","structured"):
+        elif self.scenario in ("reference","repair_mapping","forged_ref","unpublished_ref","structured","coverage_optional"):
             text = json.dumps({"candidate_ref": self.reference or "CAND-invented"})
         else:
             result = json.loads(json.dumps(c))
@@ -431,3 +472,46 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(result["status"],"incomplete",result)
         self.assertIn("Final architecture differs from successful architect output",result["validation"]["errors"])
         self.assertIsNone(result["architecture"])
+
+    def test_exact_selected_architecture_reaches_planner_wire_payload(self):
+        result,gateway = self.run_scenario("reference")
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(gateway.requests,{"supervisor":3,"architect":1,"planner":2})
+        # Verify the actual outgoing provider messages, not just Python state.
+        messages = gateway.planner_messages[0]
+        text = "\n".join(m["content"] for m in messages if isinstance(m.get("content"),str))
+        marker = "Application-supplied selected architecture data"
+        self.assertIn(marker,text)
+        injected = next(m["content"] for m in messages
+                        if isinstance(m.get("content"),str) and marker in m["content"])
+        data = json.loads(injected[injected.index('{"selected_architecture"'):])
+        expected = {k:v for k,v in gateway.candidate["architecture"].items() if k != "alternatives"}
+        self.assertEqual(data["selected_architecture"],expected)
+        self.assertEqual(data["covered_requirement_ids"],["R1"])
+        self.assertNotIn("covered_requirement_ids",json.dumps(result["trace"]))
+
+    def test_unmapped_optional_requirement_is_deferred_after_feedback(self):
+        result,gateway = self.run_scenario("coverage_optional")
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(result["requirements"],gateway.candidate["requirements"])
+        self.assertEqual(result["deferred_requirements"][0]["requirement_id"],"R2")
+        self.assertEqual(gateway.requests,{"supervisor":3,"architect":1,"planner":3})
+        self.assertTrue(any("coverage_feedback" in c and "unmapped_scheduled_optional" in c
+                            for c in gateway.tool_results if isinstance(c,str)))
+        self.assertNotIn("coverage_feedback",json.dumps(result))
+        self.assertEqual([e["status"] for e in result["trace"]
+                          if e["tool_name"]==VALIDATION_TOOL and e["event"]=="tool_end"],
+                         ["error","ok"])
+
+    def test_unmapped_mandatory_requirement_returns_to_architect(self):
+        result,gateway = self.run_scenario("coverage_mandatory")
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(gateway.requests["architect"],2)
+        self.assertEqual(result["requirements"][1]["priority"],"must")
+        self.assertEqual(result["deferred_requirements"],[])
+        self.assertEqual(result["validation"]["total_hours"],10)
+        self.assertTrue(any("unmapped_mandatory" in c and 'R2' in c
+                            for c in gateway.tool_results if isinstance(c,str)))
+        self.assertEqual([e["status"] for e in result["trace"]
+                          if e["tool_name"]==VALIDATION_TOOL and e["event"]=="tool_end"],
+                         ["error","ok"])

@@ -32,3 +32,6 @@ User ran --interactive --request "Plan an online store" --capacity-hours 60. Sup
 
 ## Architecture comparison evaluation
 Offline tests target distinct selected/rejected options, bounded complete fields, rejection of malformed and altered artifacts, bounded supervisor repair and no additional required native call. Live scenario: repeat a small feasible project using ordinary CLI; inspect selected concrete stack, two rejected options and actual reasoning relative to constraints, valid plan and observed native calls. Check semantic relevance, lack of unsupported quantitative comparisons and consistency of tasks with chosen design manually. Do not equate schema success with an objectively optimal architecture. Live outcome not yet measured.
+
+## Architecture comparison live coverage failure and correction
+First user-run comparison sample: incomplete, three rejected planner validation attempts, final turn 82.902s, architecture delegation OK; missing scheduled architecture coverage. No accepted comparison/plan. ADR-025 improves native handoff and feedback; 127 offline tests pass including actual wire mapping, optional deferral and mandatory architect recovery. Measure real corrected live sample separately. Do not equate scripted synthetic model behavior with LLM reliability. No need to re-run earlier successful interactive demonstration.
