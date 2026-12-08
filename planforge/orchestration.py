@@ -7,8 +7,7 @@ from functools import partial
 from typing import cast
 
 from planforge.agents import SUPERVISOR, build_agents
-from planforge.clarification import (MAX_ROUNDS, validate_history, valid_notice)
-
+from planforge.clarification import MAX_ROUNDS, validate_history, valid_notice
 from planforge.config import Settings
 from planforge.rendering import render_markdown
 from planforge.runtime import BoundModelTurns, BoundTools, ObserveAgents, RunState
@@ -38,6 +37,8 @@ def _result(status: Status, capacity, reason, next_action, *, state=None, valida
         "markdown": "",
         "trace": list(state.trace) if state else [],
         "reason": reason, "next_action": next_action,
+        "clarification_questions": list(clarification_questions or []),
+        "clarification_rounds": clarification_rounds,
     }
     result["markdown"] = render_markdown(result)
     return result

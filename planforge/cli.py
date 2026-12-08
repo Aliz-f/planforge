@@ -50,7 +50,7 @@ async def _interactive_plan(request, capacity, settings):
         questions = result["clarification_questions"]
         if result["status"] != "incomplete" or not questions or len(history) >= MAX_ROUNDS:
             return result
-        print("\nClarification requested by PlanForge. Blank answer or EOF stops without another call.", file=sys.stderr)
+        print("\nClarification requested by PlanForge. Never enter credentials or sensitive information. Blank answer or EOF stops without another call.", file=sys.stderr)
         answers = []
         for i, question in enumerate(questions, 1):
             print(f"{i}. {question}\nYour answer: ", end="", file=sys.stderr, flush=True)
