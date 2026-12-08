@@ -99,6 +99,35 @@ class CriticTests(unittest.TestCase):
                          [ARCHITECT_TOOL,PLANNER_TOOL,VALIDATION_TOOL,CRITIC_TOOL])
         self.assertNotIn(gateway.reference,json.dumps(result))
 
+    def test_premature_completion_recovers_with_native_review(self):
+        result,gateway = self.run_review("critic_recover",max_tool_calls=4,max_revisions=0)
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(result["critic_review"]["verdict"],"approve")
+        self.assertEqual(gateway.requests,{"supervisor":5,"architect":1,"planner":2,"critic":1})
+        self.assertIn("premature final selection",json.dumps(gateway.supervisor_messages[3]))
+        self.assertIn(gateway.reference,json.dumps(gateway.supervisor_messages[3]))
+        handoffs = [json.loads(v) for v in gateway.tool_results if isinstance(v,str) and '"review_required": true' in v]
+        self.assertTrue(handoffs)
+        self.assertEqual(handoffs[0]["candidate_ref"],gateway.reference)
+        self.assertEqual([e["tool_name"] for e in result["trace"] if e["event"]=="tool_start"],
+                         [ARCHITECT_TOOL,PLANNER_TOOL,VALIDATION_TOOL,CRITIC_TOOL])
+        self.assertNotIn(gateway.reference,json.dumps(result))
+
+    def test_premature_completion_recovery_is_bounded_and_fail_closed(self):
+        result,gateway = self.run_review("critic_skip")
+        self.assertEqual(result["status"],"incomplete")
+        self.assertEqual(gateway.requests["supervisor"],4)
+        self.assertEqual(gateway.requests["critic"],0)
+        self.assertIsNone(result["critic_review"])
+        result,gateway = self.run_review("critic_recover",max_tool_calls=3)
+        self.assertEqual(result["status"],"incomplete")
+        self.assertEqual(gateway.requests["supervisor"],3)
+        self.assertEqual(gateway.requests["critic"],0)
+        result,gateway = self.run_review("critic_recover_forged")
+        self.assertEqual(result["status"],"incomplete")
+        self.assertEqual(gateway.requests["supervisor"],3)
+        self.assertEqual(gateway.requests["critic"],0)
+
     def test_native_revision_revalidates_and_reviews_exact_new_candidate(self):
         result,gateway = self.run_review("critic_revise")
         self.assertEqual(result["status"],"complete",result)

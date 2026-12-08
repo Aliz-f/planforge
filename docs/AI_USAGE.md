@@ -51,4 +51,6 @@ Record actual date, tool/model if known, task, assistance, verification and PR. 
 
 | 2026-12-09 | ChatGPT | Reconciled PR #43 merge ancestry, retained branch, and main CI logs; documented exact remaining live Critic gate | Main CI 48178039515: 182 tests in 3.483s; no runtime changes or live execution in this session |
 
+| 2026-12-09 | ChatGPT | Analyzed first live Critic failure; corrected mode-specific planner handoff and bounded native supervisor continuation; added regression scenarios and ADR-031 | Implementation CI and live retest pending; no claim of successful recovery yet |
+
 Each student adds their own factual record. The report requires an accurate AI declaration. The personal reflection must be written without AI, including no AI writing or polishing. Keep student IDs and personal reflections out of public repository.
