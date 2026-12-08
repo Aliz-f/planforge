@@ -151,3 +151,6 @@ Inspect selected pattern, concrete stack, two or three rejected options with adv
 
 ## Architecture coverage correction (ADR-025 / PR #33)
 After merging, use git switch main and git pull --ff-only origin main. No dependency or .env changes. Optional verification: uv run --locked --offline python -m unittest discover -s tests -v (127 tests on correction). Live retry of the feasible sample is needed to verify real comparison: uv run --locked python -m planforge.cli --sample --format json. Preserve unchanged capacity, timeout and retry settings; no need to change the request. If failure persists, capture status/validation/trace, no credentials. First failed run is recorded in VERIFICATION; no claim that correction has passed Lehmus yet.
+
+### Recorded corrected live comparison
+The user reran --sample after PR #33 and returned complete, 28/30h, eight mapped requirements, seven tasks, two rejected alternatives, four successful native calls and one validation attempt. Final turn 46.852s. PR #33 and main CI 48123186759 passed. No further live rerun needed solely for evidence. Broader reliability and semantic assessment remain Phase 06 work.
