@@ -91,6 +91,37 @@ class TraceEvent(TypedDict):
     status: Literal["started", "ok", "error", "blocked"]
     duration_ms: int
 
+class TaskSchedule(TypedDict):
+    task_id: str
+    earliest_start_hours: float
+    earliest_finish_hours: float
+    latest_start_hours: float
+    latest_finish_hours: float
+    slack_hours: float
+    critical: bool
+
+class ParallelStartGroup(TypedDict):
+    start_hours: float
+    task_ids: list[str]
+
+class PlanningAnalysis(TypedDict):
+    total_effort_hours: float
+    remaining_capacity_hours: float
+    ideal_parallel_hours: float
+    critical_path: list[str]
+    critical_path_count: int
+    critical_task_ids: list[str]
+    task_schedule: list[TaskSchedule]
+    parallel_start_groups: list[ParallelStartGroup]
+
+class ScopeOptimization(TypedDict):
+    status: Literal["reduced", "blocked"]
+    original_effort_hours: float
+    protected_effort_hours: float
+    final_effort_hours: float
+    removed_task_ids: list[str]
+    newly_deferred_requirement_ids: list[str]
+
 class PlanResult(TypedDict):
     status: Status
     project_id: str | None
@@ -107,6 +138,8 @@ class PlanResult(TypedDict):
     next_action: str
     clarification_questions: list[str]
     clarification_rounds: int
+    planning_analysis: PlanningAnalysis | None
+    scope_optimization: ScopeOptimization | None
 
 class CandidateError(ValueError):
     """Fixed, safe diagnostic text; never contains raw model output."""

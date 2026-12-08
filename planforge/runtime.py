@@ -44,6 +44,7 @@ class RunState:
         self.started_agents = Counter()
         self.finished_delegates = Counter()
         self.validated = set()
+        self.scope_by_digest = {}
         self.candidates = {}
         self.planner_refs = set()
         self.diagnostics = []
@@ -103,12 +104,18 @@ class RunState:
                 candidate = decode_candidate(candidate_json)
                 digest = fingerprint(candidate)
                 self.validated.add(digest)
+                scope = result.get("scope_optimization")
+                if isinstance(scope, dict) and scope.get("status") == "reduced":
+                    self.scope_by_digest[digest] = scope
                 reference = "CAND-" + secrets.token_hex(12)
                 self.candidates[reference] = candidate
                 return reference
         except (ValueError, TypeError, RecursionError):
             pass
         return None
+
+    def scope_for(self, candidate):
+        return self.scope_by_digest.get(fingerprint(candidate))
 
     def failure_errors(self, reason):
         return list(dict.fromkeys([reason, *self.last_validation_errors, *self.diagnostics]))
