@@ -172,3 +172,12 @@ After merge, git switch main; git pull --ff-only origin main. Same command uv ru
 
 ### Recorded successful corrected 01.6.3 demonstration
 User returned COMPLETE, 29/30h, 24h ideal parallel duration, one critical path and T4 slack 3h; all three native tool calls OK, supervisor 28.796s. PR #39 merged/main CI passed. No automatic scope reduction occurred; optional R5 was deferred by the model before validation. No need to rerun this successful sample solely for evidence. Evaluate a genuine over-capacity proposal and recovery separately in Phase 06, alongside remaining smoke/difficult scope checks.
+
+## Phase 01.6.4 risk register
+After PR #41 integration, use main. No dependency or .env changes.
+
+    uv run --locked --offline python -m unittest discover -s tests -p 'test_risks.py' -v
+    uv run --locked --offline python -m unittest discover -s tests -v
+    uv run --locked python -m planforge.cli --sample
+
+Offline implementation CI 48173866347 passed 13 risk unit tests and 169 total. Complete live output should show Risk register and mitigation; JSON risk_register has stable risk IDs, evidence/assumption, qualitative levels, mitigations and scheduled task/requirement references. Failed plans have empty register. No extra model call; do not treat findings as proven vulnerabilities, measured probabilities or new scheduled work. Live result pending. Previous successful critical-path run need not be repeated solely for its own evidence.
