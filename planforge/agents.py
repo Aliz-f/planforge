@@ -57,7 +57,7 @@ class AgentBundle:
 def build_agents(settings: Settings, *, capacity_hours: Number,
                  client: Any = None,
                  middleware: Sequence[Any] = (),
-                 validation_observer: Callable[[str, str], None] | None = None) -> AgentBundle:
+                 validation_observer: Callable[[str, str], str | None] | None = None) -> AgentBundle:
     """Construct exactly three native agents with least-privilege tool wiring.
 
     client injection permits offline tests; middleware is trusted application
@@ -74,7 +74,11 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
         """Validate full candidate JSON using the application's fixed capacity."""
         result = evaluate_candidate_json(candidate_json, capacity_hours)
         if validation_observer is not None:
-            validation_observer(candidate_json, result)
+            reference = validation_observer(candidate_json, result)
+            if reference is not None:
+                payload = json.loads(result)
+                payload["candidate_ref"] = reference
+                result = json.dumps(payload, allow_nan=False, ensure_ascii=True)
         return result
 
     shared = {"client": client}
@@ -95,7 +99,7 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
     )
     planner_tool = planner.as_tool(
         name=PLANNER_TOOL,
-        description="Ask the planner to propose tasks and deferrals using requirements, architecture, assumptions and capacity.",
+        description="Delegate the full requirements, assumptions, exact architect JSON and capacity. Planner must call check_candidate and return its successful candidate_ref, or a clarification notice.",
     )
     supervisor = Agent(
         **shared, name=SUPERVISOR, description="Requirements engineer and planning supervisor",

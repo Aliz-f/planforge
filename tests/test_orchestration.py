@@ -28,6 +28,7 @@ class SyntheticGateway:
         self.requests = Counter()
         self.tool_results = []
         self.failure = None
+        self.reference = None
 
     def reply(self, body):
         names = {t["function"]["name"] for t in body.get("tools", [])}
@@ -37,7 +38,15 @@ class SyntheticGateway:
         messages = body["messages"]
         for message in messages:
             if message["role"] == "tool":
-                self.tool_results.append(message.get("content"))
+                content = message.get("content")
+                self.tool_results.append(content)
+                if isinstance(content, str):
+                    try:
+                        parsed = json.loads(content)
+                        if isinstance(parsed, dict) and isinstance(parsed.get("candidate_ref"), str):
+                            self.reference = parsed["candidate_ref"]
+                    except ValueError:
+                        pass
         c = self.candidate
         call = None
         text = None
@@ -47,8 +56,16 @@ class SyntheticGateway:
                 architecture["rationale"] = "Different specialist architecture"
             text = json.dumps(architecture)
         elif role == "planner":
-            if (n == 1 and self.scenario != "skip_validation") or (n == 2 and self.scenario == "budget_limit"):
+            if self.scenario == "repair_mapping" and n == 1:
+                bad = json.loads(json.dumps(c))
+                bad["tasks"][0]["requirement_ids"] = []
+                call = (VALIDATION_TOOL, {"candidate_json": json.dumps(bad)})
+            elif (n == 1 and self.scenario not in ("skip_validation","invalid_mapping","forged_ref")) or (n == 2 and self.scenario in ("budget_limit","repair_mapping")):
                 call = (VALIDATION_TOOL, {"candidate_json": json.dumps(c)})
+            elif self.scenario in ("reference","repair_mapping","forged_ref"):
+                text = json.dumps({"candidate_ref": self.reference or "CAND-invented"})
+            elif self.scenario == "invalid_mapping":
+                text = "Planner could not prepare mapped tasks."
             else:
                 planning = {k:c[k] for k in ("tasks","deferred_requirements","decisions")}
                 if self.scenario == "different_planner":
@@ -64,12 +81,16 @@ class SyntheticGateway:
             call = (ARCHITECT_TOOL, {"task":"Design the supplied requirements."})
         elif n == 2:
             call = (PLANNER_TOOL, {"task":"Plan and validate the supplied candidate."})
+        elif self.scenario in ("reference","repair_mapping","forged_ref","unpublished_ref"):
+            text = json.dumps({"candidate_ref": self.reference or "CAND-invented"})
         else:
             result = json.loads(json.dumps(c))
             if self.scenario == "changed":
                 result["assumptions"] = ["Changed after validation"]
             elif self.scenario == "invalid":
                 result["tasks"][0]["estimated_hours"] = 100
+            elif self.scenario == "invalid_mapping":
+                result["tasks"][0]["requirement_ids"] = []
             text = json.dumps(result)
         if call:
             name, args = call
@@ -246,3 +267,35 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(result["status"],"error")
         self.assertIn("deadline",result["reason"])
         self.assertTrue(any(e["event"]=="limit" for e in result["trace"]))
+
+    def test_reference_handoff_uses_exact_checked_candidate(self):
+        result, gateway = self.run_scenario("reference")
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(result["tasks"],gateway.candidate["tasks"])
+        self.assertIsNotNone(gateway.reference)
+        self.assertNotIn(gateway.reference,json.dumps(result))
+
+    def test_planner_repairs_empty_requirement_mapping(self):
+        result, gateway = self.run_scenario("repair_mapping")
+        self.assertEqual(result["status"],"complete",result)
+        checks = [e["status"] for e in result["trace"] if e["tool_name"]==VALIDATION_TOOL and e["event"]=="tool_end"]
+        self.assertEqual(checks,["error","ok"])
+        self.assertEqual(gateway.requests["planner"],3)
+
+    def test_live_failure_pattern_stays_incomplete(self):
+        result, _ = self.run_scenario("invalid_mapping")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertIn("tasks[0].requirement_ids: invalid value",result["validation"]["errors"])
+        self.assertIn("consult_planner returned no accepted specialist artifact",result["validation"]["errors"])
+        self.assertFalse(any(e["tool_name"]==VALIDATION_TOOL for e in result["trace"]))
+
+    def test_forged_reference_rejected(self):
+        result, _ = self.run_scenario("forged_ref")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertIn("unverified candidate reference",result["reason"])
+
+    def test_unpublished_reference_rejected(self):
+        result, gateway = self.run_scenario("unpublished_ref")
+        self.assertIsNotNone(gateway.reference)
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertIn("unverified candidate reference",result["reason"])

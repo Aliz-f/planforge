@@ -97,13 +97,25 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
             if _contains_key(json.dumps(draft, ensure_ascii=False), settings):
                 return _result("error", capacity, "Unsafe model response.",
                                "Retry without sensitive data.", state=state)
+            if set(draft) == {"candidate_ref"}:
+                resolved = state.resolve_candidate(draft["candidate_ref"])
+                if resolved is None:
+                    return _result("incomplete", capacity, "Supervisor selected an unverified candidate reference.",
+                                   "Retry the planning run.", state=state)
+                draft = resolved
+                if _contains_key(json.dumps(draft, ensure_ascii=False), settings):
+                    return _result("error", capacity, "Unsafe model response.",
+                                   "Retry without sensitive data.", state=state)
             if set(draft) == {"reason", "next_action"}:
                 if all(isinstance(v, str) and 0 < len(v) <= 4000 and v.strip() for v in draft.values()):
-                    return _result("incomplete", capacity, draft["reason"], draft["next_action"], state=state)
+                    return _result("incomplete", capacity, draft["reason"], draft["next_action"], state=state,
+                                   validation={"valid":False,"total_hours":None,"capacity_hours":capacity,
+                                               "errors":state.diagnostics or ["No accepted candidate selected"]})
             checked = validate_candidate(draft, capacity)
             if not checked["valid"]:
+                checked["errors"].extend(e for e in state.diagnostics if e not in checked["errors"])
                 return _result("incomplete", capacity, "Proposed plan failed deterministic validation.",
-                               "Clarify constraints or revise the scope.", state=state, validation=checked)
+                               "Retry planning with the same constraints, or clarify scope if needed.", state=state, validation=checked)
             missing = state.missing_evidence(draft)
             if missing:
                 failed: ValidationResult = {**checked, "valid": False, "errors": missing}

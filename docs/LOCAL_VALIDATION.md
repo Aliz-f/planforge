@@ -95,3 +95,16 @@ Initial implementation CI passed 78 tests; final suite expected 80 (16 CLI/rende
     uv run --locked python -m planforge.cli --sample --format json --output outputs/task-manager.json
 
 Each sample command is a separate real run. For acceptance use one JSON run (includes Markdown) and choose a new filename if repeating. Report status, validation, redacted trace and exit code; no keys or confidential project input. Expected complete for feasible sample is a test target, not a measured live result. P01-05 records live acceptance separately. See examples/README.md.
+
+## Phase 01.5 acceptance retry
+First sample failed closed. Use acceptance branch while PR is open:
+
+    git fetch origin
+    git switch --track origin/test/p01-05-acceptance
+    uv sync --locked
+    uv run --locked --offline python -m unittest discover -s tests -v
+    uv run --locked python -m scripts.smoke_test
+    mkdir -p outputs
+    uv run --locked python -m planforge.cli --sample --format json --output "outputs/task-manager-retry-$(date +%Y%m%d-%H%M%S).json"
+
+If branch already exists locally, git switch test/p01-05-acceptance and git pull --ff-only. VPN required for smoke and sample. Report status, validation, trace, reason and next_action only; no secrets. Expected success is complete with validation true and all three agents plus check_candidate success. A failure is useful evidence but not completion; do not overwrite previous export. See ADR-019.

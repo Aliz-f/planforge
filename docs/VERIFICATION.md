@@ -69,3 +69,9 @@ PR #21 merged at d38fdbceb703f272bb6231d96762a9de270dd56c, second parent 0afa001
 
 ## Phase 01.4 — CLI and rendering
 PR #22 introduces CLI, deterministic report rendering in run_plan, sample input and safe exclusive export. Offline tests include real native SDK against synthetic gateway, not live Lehmus. Decoded response is also checked for configured credential before returning a result. Initial implementation [CI 48075454111](https://github.com/Aliz-f/planforge/actions/runs/48075454111) at 32f9c62f68e13d6e18c1dc13865fcca0b250742b passed 78 tests (14 new, 0.741s OK), compilation, locked sync, SDK imports and unchanged manifest/lock. Final revision adds two regressions (escaped credential and precise hour rendering); verify final CI before merge. No new dependency or configuration. Live sample acceptance remains P01-05.
+
+## Phase 01.4 integration — 2026-12-08
+PR #22 merged at e2f3794f7e574ec19eb08d85cb7e4b2a69f15122, second parent 11867f3d0020edc05a47c49fa35bd39412ba7978; source retained. Final CI 48075884511 passed 80 tests; main CI 48076019692 passed.
+
+## Phase 01.5 first live sample (user-reported, 2026-12-08)
+Command: uv run --locked python -m planforge.cli --sample --format json --output outputs/task-manager.json. Result incomplete, capacity 30.0 h, effort unavailable, validation false, error tasks[0].requirement_ids: invalid value. All three native agent starts observed, consult_architect success (6140 ms), consult_planner error (4272 ms), no check_candidate event; supervisor ended at 48768 ms. No accepted requirements, architecture or tasks. The exact rejected payload and planner failure cause are not known; no raw payload logged. Confirms live native delegation and fail-closed behavior, not full acceptance. ADR-019 introduces opaque reference handoff and mapping prompt refinement; regression tests simulate first failure, correction, reference selection and forged/unpublished refs. Live rerun pending.

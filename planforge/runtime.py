@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import Counter
 import hashlib
 import json
+import secrets
 from time import monotonic
 
 from agent_framework import AgentMiddleware, ChatMiddleware, FunctionMiddleware, MiddlewareTermination
@@ -43,6 +44,9 @@ class RunState:
         self.started_agents = Counter()
         self.finished_delegates = Counter()
         self.validated = set()
+        self.candidates = {}
+        self.planner_refs = set()
+        self.diagnostics = []
         self.delegate_outputs = {name: set() for name in DELEGATES}
         self.successful_checks = 0
         self.blocked = None
@@ -78,12 +82,28 @@ class RunState:
             self.delegations[name] += 1
 
     def record_validation(self, candidate_json, result_json):
-        """Called only by actual planner callback, never by model output."""
+        """Keep valid candidates only in this run; issue an opaque selection reference."""
         try:
             if json.loads(result_json).get("valid") is True:
-                self.validated.add(fingerprint(decode_candidate(candidate_json)))
+                candidate = decode_candidate(candidate_json)
+                digest = fingerprint(candidate)
+                self.validated.add(digest)
+                reference = "CAND-" + secrets.token_hex(12)
+                self.candidates[reference] = candidate
+                return reference
         except (ValueError, TypeError, RecursionError):
-            return
+            pass
+        return None
+
+    def diagnostic(self, message):
+        if message not in self.diagnostics:
+            self.diagnostics.append(message)
+
+    def resolve_candidate(self, reference):
+        """Only a successful native planner return may publish a reference."""
+        if isinstance(reference, str) and reference in self.planner_refs:
+            return self.candidates.get(reference)
+        return None
 
     def missing_evidence(self, candidate):
         missing = []
@@ -154,12 +174,21 @@ class BoundTools(FunctionMiddleware):
         # Successful SDK dispatch alone is insufficient if the returned tool
         # content is empty, malformed, or the specialist never started.
         ok = False
+        planner_ref = None
         try:
             response = decode_candidate(content_text(context.result))
             if name == ARCHITECT_TOOL:
                 ok = set(response) == {"pattern","components","stack","rationale","tradeoffs","source_ids"}
             elif name == PLANNER_TOOL:
-                ok = set(response) == {"tasks","deferred_requirements","decisions"}
+                if set(response) == {"candidate_ref"}:
+                    reference = response["candidate_ref"]
+                    candidate = self.state.candidates.get(reference) if isinstance(reference, str) else None
+                    if candidate is not None:
+                        planner_ref = reference
+                        response = {key: candidate[key] for key in ("tasks", "deferred_requirements", "decisions")}
+                        ok = True
+                else:
+                    ok = set(response) == {"tasks","deferred_requirements","decisions"}
             else:
                 ok = response.get("valid") is True
         except (CandidateError, ValueError, TypeError):
@@ -178,6 +207,12 @@ class BoundTools(FunctionMiddleware):
             if ok:
                 self.state.finished_delegates[name] += 1
                 self.state.delegate_outputs[name].add(output_digest)
+                if planner_ref is not None:
+                    self.state.planner_refs.add(planner_ref)
+            else:
+                self.state.diagnostic(f"{name} returned no accepted specialist artifact")
         elif ok:
             self.state.successful_checks += 1
+        else:
+            self.state.diagnostic("Planner validation tool rejected a candidate")
         self.state.event(owner, "tool_end", name, "ok" if ok else "error", start)
