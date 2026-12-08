@@ -5,7 +5,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | Phase | Target | Main deliverable | State |
 |---|---|---|---|
 | 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Merged; normal smoke confirmation pending |
-| 01 | Dec 9–10 | Three native agents, tools, CLI | In progress: 01.1–01.4 merged; 01.5 live acceptance |
+| 01 | Dec 9–10 | Three native agents, tools, CLI | Core live sample passed; PR #23 integration and remaining acceptance checks |
 | 02 | Dec 9–11 | RAG knowledge and retrieval | Not started |
 | 03 | Dec 9–12 | MCP + SQLite durable memory | Not started |
 | 04 | Dec 12–13 | Minimal Streamlit UI | Not started |
@@ -27,7 +27,8 @@ See [PHASE_01.md](PHASE_01.md) for precise acceptance.
 - [x] 01.2 Three native agents and prompts (#4 / PR #20): merged with retained source, CI passed.
 - [x] 01.3 Bounded supervisor orchestration and trace (#17 / PR #21): merged with retained source; CI passed.
 - [x] 01.4 CLI and deterministic rendering (#5 / PR #22): merged with retained source, 80 tests passed.
-- [ ] 01.5 Live integration and acceptance (#18): first sample incomplete; fix and rerun required.
+- [x] 01.5 feasible live sample: complete, 29/30 h, all three native tools OK, 28.112 s; 92 offline tests passed.
+- [ ] 01.5 remaining acceptance (#18): PR #23 integration/ancestry, normal smoke and difficult-scope live evidence. Independent Phase 02 retrieval work may proceed.
 ## Phase 02
 - [ ] Attributed knowledge docs, TF-IDF, retrieval tests.
 - [ ] Architect actually calls retriever; citations traceable to chunks.

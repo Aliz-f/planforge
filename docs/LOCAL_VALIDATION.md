@@ -118,3 +118,6 @@ Do not treat jq's exit code as CLI acceptance (pipeline status can mask CLI exit
 
 ### Retry after third live failure (ADR-021)
 Do not change .env or increase timeout. On test/p01-05-acceptance, git pull --ff-only and run the sample once with a fresh output filename. The tool now has four required typed arguments, no deferral object supplied by the LLM. Expected acceptance is complete plus native evidence and valid=true. 92 offline tests at bef82974 passed; this is not a guarantee of live success. If unsuccessful, retain exact sanitized status/validation/trace. Do not report the project request as infeasible based only on a malformed model response.
+
+### After successful fourth live run
+The feasible sample passed with status complete, 29/30 h, zero errors, all three native tools successful and supervisor duration 28.112s. No need to repeat it solely for evidence. PR #23 is ready for integration after final CI. Once merged use main, keep acceptance branch intact. Remaining separately recorded checks: normal selected-mode smoke (#3), and difficult-scope live case in examples/README.md (#18). Do not label those as passed before actual evidence. Independent RAG work may proceed; no .env/dependency changes.
