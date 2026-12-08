@@ -5,7 +5,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | Phase | Target | Main deliverable | State |
 |---|---|---|---|
 | 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Integrated; separate smoke tracked for Phase 06 |
-| 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 live verified; 01.6.3 implemented, 01.6.4 next after integration |
+| 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 live verified; 01.6.3 integrated, live prerequisite correction pending verification |
 | 02 | Dec 9–11 | RAG knowledge and retrieval | Not started |
 | 03 | Dec 9–12 | MCP + SQLite durable memory | Not started |
 | 04 | Dec 12–13 | Minimal Streamlit UI | Not started |
@@ -35,7 +35,8 @@ User approved all five enhancements on 2026-12-08. Implement sequentially before
 - [x] 01.6.1 Interactive requirements clarification (#24 / PR #29): integrated, 106 offline tests passed, live two-round scenario complete (60/60h); source retained.
 - [x] 01.6.2 Architecture comparison (#25 / PR #31): integrated, 119 tests passed, final/main CI and ancestry verified.
 - [x] 01.6.2 live coverage follow-up (#32 / PR #33): integrated at 007c33da; 127 offline tests, final/main CI and ancestry verified. Corrected live sample complete, 28/30h, eight requirements, three considered architectures, 46.852s.
-- 01.6.3 Critical path and scope optimization (#26 / PR #35): implemented, 146 offline tests passed (48132340283); final CI/merge and live verification separate.
+- [x] 01.6.3 Critical path and scope optimization (#26 / PR #35): integrated at f94ca2c6, 146 tests, final/main CI and ancestry verified.
+- 01.6.3 live prerequisite follow-up (#36 / PR #37): first live sample incomplete before analysis; correction passed 150 offline tests (48138650867); final CI/merge and corrected live run separate.
 - [ ] 01.6.4 Risk register and mitigation (#27).
 - [ ] 01.6.5 Native Critic agent, opt-in review (#28).
 
