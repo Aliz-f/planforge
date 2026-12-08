@@ -15,4 +15,6 @@ Record actual date, tool/model if known, task, assistance, verification and PR. 
 
 | 2026-12-08 | ChatGPT | Implemented bounded native runtime, shared run_plan, trace and exact artifact/validation checks, synthetic gateway and negative tests | 64 offline tests passed (CI 48069239545); no live production LLM run |
 
+| 2026-12-08 | ChatGPT | Implemented CLI, deterministic Markdown/JSON, sample requests, export and offline tests | CI pending; no live production LLM execution |
+
 Each student adds their own factual record. The report requires an accurate AI declaration. The personal reflection must be written without AI, including no AI writing or polishing. Keep student IDs and personal reflections out of public repository.

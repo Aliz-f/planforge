@@ -78,3 +78,20 @@ After merge use main. Before merge use feat/p01-03-orchestration from origin. Ke
     uv run --locked --offline python -m compileall -q planforge scripts
 
 Expected 16 orchestration tests, 64 total; implementation CI 48069239545 verified these. Real SDK with synthetic loopback HTTP/SSE responses, no Lehmus call or credentials; local sockets must be allowed. Negative boundary tests use mocks. No dependencies or env changes. Shared async run_plan is usable from Python; CLI and Markdown rendering follow 01.4. Real provider run is a separate campus/VPN acceptance in 01.5.
+
+## Phase 01.4 (CLI / deterministic rendering)
+Use main after PR #22 merge; before merge use feat/p01-04-cli. No dependency or .env changes.
+
+    uv sync --locked
+    uv run --locked --offline python -m unittest discover -s tests -p 'test_cli.py' -v
+    uv run --locked --offline python -m unittest discover -s tests -v
+    uv run --locked python -m planforge.cli --help
+    uv run --locked python -m planforge.cli --request "Build a task manager"
+
+Missing-capacity request is incomplete (exit 2, empty trace); it does not call Lehmus. Real sample requires campus/VPN and valid .env:
+
+    uv run --locked python -m planforge.cli --sample
+    mkdir -p outputs
+    uv run --locked python -m planforge.cli --sample --format json --output outputs/task-manager.json
+
+Each sample command is a separate real run. For acceptance use one JSON run (includes Markdown) and choose a new filename if repeating. Report status, validation, redacted trace and exit code; no keys or confidential project input. Expected complete for feasible sample is a test target, not a measured live result. P01-05 records live acceptance separately. See examples/README.md.

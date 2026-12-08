@@ -63,3 +63,9 @@ PR #20 merged at ffe5cb257a5902c3d1bdc3edef42cf0bb7d9dcd1, second parent 6786b3f
 
 ## Phase 01.3 — bounded native orchestration
 PR #21. Initial [CI 48068825591](https://github.com/Aliz-f/planforge/actions/runs/48068825591) passed 61 tests. Hardened implementation at 0384cdb7763d5a5d6408e64eacd73c0b5c9df8dc, [CI 48069239545](https://github.com/Aliz-f/planforge/actions/runs/48069239545): 64 tests, 16 new, 0.969s OK; compilation, SDK imports, locked sync and unchanged manifest/lock passed. Native agent and function middleware execute with actual SDK against local synthetic Chat Completions HTTP/SSE. Observed all three native roles, both delegate tools and nested planner callback; minimum three-tool budget succeeds, fourth attempted tool blocked, repeat specialist blocked at zero revisions, altered/invalid/unvalidated final candidates and mismatching specialist artifacts rejected. Preflight, notice, provider failure redaction and cooperative timeout tests pass. No external API or university credentials in tests. Exact hashes are in-memory only, not trace. Actual LLM behavior, latency and semantic coverage are not measured; live P01-05 required. Markdown intentionally empty until 01.4. Final documentation revision must pass CI before merge.
+
+## Phase 01.3 integration — 2026-12-08
+PR #21 merged at d38fdbceb703f272bb6231d96762a9de270dd56c, second parent 0afa001be3fab6ef3801285a960dfca8ef4e5bf5; source branch retained. Final PR CI 48069624140 and merged main CI 48069786772 passed.
+
+## Phase 01.4 — CLI and rendering
+PR #22 introduces CLI, deterministic report rendering in run_plan, sample input and safe exclusive export. Offline tests include real native SDK against synthetic gateway, not live Lehmus. Decoded response is also checked for configured credential before returning a result. CI evidence pending. No new dependency or configuration. Live sample acceptance remains P01-05.
