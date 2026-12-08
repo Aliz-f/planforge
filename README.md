@@ -11,17 +11,18 @@ An agentic software project planning system that converts natural-language ideas
 - [Configuration](docs/CONFIGURATION.md), [verification](docs/VERIFICATION.md), [evaluation](docs/EVALUATION.md), [AI usage](docs/AI_USAGE.md).
 - [Local validation](docs/LOCAL_VALIDATION.md): copy-paste commands and approval gates.
 
-## Setup
-Python 3.12 recommended. Live tests require University of Oulu campus network or VPN.
+## Setup (uv)
+Install uv using https://docs.astral.sh/uv/getting-started/installation/ (Manjaro: `sudo pacman -S uv`). Python 3.12 is selected by .python-version; pyproject.toml restricts the supported minor version. Live tests require University of Oulu campus network or VPN.
 
-    python -m venv .venv
-    source .venv/bin/activate
-    python -m pip install -r requirements.txt
-    cp .env.example .env
+    uv --version
+    uv python install 3.12
+    uv sync --locked
+    uv run --locked python -m unittest discover -s tests -v
+    uv run --locked python -m compileall -q planforge scripts
+    test -f .env || cp .env.example .env
     # Edit .env locally with the course credential.
-    python -m unittest discover -s tests -v
-    python -m scripts.smoke_test
+    uv run --locked python -m scripts.smoke_test
 
-The offline tests require no network or credentials. The live smoke test must verify text, an actual function invocation and nested native agent delegation. UI, RAG, MCP, memory and Docker are planned, not implemented in Phase 00.
+The initial sync needs access to package repositories (or a populated uv cache). After syncing, offline tests need no LLM, VPN or credentials. `uv run --locked --offline python -m unittest discover -s tests -v` checks without network access. The live smoke test must verify text, an actual function invocation and nested native agent delegation. UI, RAG, MCP, memory and Docker are planned, not implemented in Phase 00.
 
 Three-person team; no code reused from assignments 2 and 3. Final submission includes code or public repository link, report and agent table. Never commit credentials, student IDs, private course material or reflections. The personal reflection must be written without AI assistance.

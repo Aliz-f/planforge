@@ -10,8 +10,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: '3.12'
-      - run: python -m unittest discover -s tests -v
-      - run: python -m compileall -q planforge scripts
+          version: "0.13.9"
+          require-checksums: true
+          enable-cache: false
+      - run: uv python install 3.12
+      # Transitional resolution step; remove once the generated lock is committed.
+      - name: Bootstrap lock if missing
+        run: |
+          if [ ! -f uv.lock ]; then
+            uv lock
+            python - <<'PY'
+          import base64, hashlib, pathlib
+          raw = pathlib.Path("uv.lock").read_bytes()
+          encoded = base64.b64encode(raw).decode("ascii")
+          print("UVLOCK_SHA256:" + hashlib.sha256(raw).hexdigest())
+          print("UVLOCK_LENGTH:" + str(len(raw)))
+          for i in range(0, len(encoded), 2048):
+              print(f"UVLOCK_CHUNK:{i // 2048:06d}:{encoded[i:i+2048]}")
+          PY
+          fi
+      - run: uv lock --check
+      - run: uv sync --locked
+      - run: uv run --locked python --version
+      - run: uv run --locked python -m unittest discover -s tests -v
+      - run: uv run --locked python -m compileall -q planforge scripts
+      - name: Verify installed framework imports
+        run: uv run --locked python -c "from agent_framework import Agent, tool; from agent_framework.openai import OpenAIChatClient; from dotenv import load_dotenv; print('SDK imports OK')"
+      - name: Preserve generated lock for review
+        uses: actions/upload-artifact@v4
+        if: always() && hashFiles('uv.lock') != ''
+        with:
+          name: uv-lock
+          path: uv.lock

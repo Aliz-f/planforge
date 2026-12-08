@@ -16,6 +16,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 ## Phase 00
 - [x] Create GitHub repo.
 - [ ] Review foundation PR, invite teammates, agree roles/contracts.
+- [ ] Verify uv lock, locked sync and CI on Python 3.12.
 - [ ] Pass text, native function and nested agent delegation smoke tests.
 ## Phase 01
 - [ ] Implement supervisor, architect, planner using native framework.
@@ -29,7 +30,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 ## Phase 04
 - [ ] Streamlit selector, input, output, actual trace and Markdown export.
 ## Phase 05
-- [ ] Dockerfile, Compose, localhost port, volume.
+- [ ] Dockerfile using uv locked sync, Compose, localhost port, volume.
 - [ ] Fresh build, VPN connectivity, restart/recreate persistence.
 ## Phase 06
 - [ ] Offline/live functional and safety tests; record actual results.

@@ -1,6 +1,6 @@
 # Shared module contracts v0.1
 
-Proposed interfaces, not claims that modules exist. Change only with reviewed ADR. Python package planforge/; only config reads environment. JSON-compatible data, UTF-8, no credentials. Pure utilities independent of framework imports.
+Proposed interfaces, not claims that modules exist. Change only with reviewed ADR. Python package planforge/; Python 3.12 and uv-managed locked dependencies. Only config reads environment. JSON-compatible data, UTF-8, no credentials. Pure utilities independent of framework imports.
 
 | Stream | Module | Contract |
 |---|---|---|
@@ -14,10 +14,10 @@ Proposed interfaces, not claims that modules exist. Change only with reviewed AD
 
 ## Canonical payloads
 - Requirement: {id, description, priority}; priority must/should/could.
-- Task: {id: str, title: str, estimated_hours: finite number > 0, depends_on: list[str], requirement_ids: list[str], acceptance_criteria: list[str]}. Unique IDs, dependencies exist and acyclic. Deferred requirements explicit.
+- Task: {id: str, title: str, estimated_hours: finite number > 0, priority: must/should/could, depends_on: list[str], requirement_ids: list[str], acceptance_criteria: list[str]}. Unique IDs, dependencies exist and acyclic. Deferred requirements explicit.
 - Architecture: {pattern, components: list, stack: list, rationale, tradeoffs: list, source_ids: list[str]}.
-- Plan result: {status: complete/incomplete/infeasible/error, project_id, requirements, assumptions, architecture, tasks, validation, markdown, trace}. Noncomplete status explains missing coverage, reason and next action.
-- Validation: {valid: bool, total_hours: number/null, capacity_hours: number/null, errors: list[str]}. Valid means structural/capacity checks, not guaranteed estimation accuracy. Requirement coverage is a separate core check.
+- Plan result: {status: complete/incomplete/infeasible/error, project_id, requirements, assumptions, architecture, tasks, deferred_requirements, decisions, validation, markdown, trace}. Noncomplete status explains missing coverage, reason and next action.
+- Validation: {valid: bool, total_hours: number/null, capacity_hours: number/null, errors: list[str]}. The current utility checks effort, task IDs and dependency structure only; core schema/coverage checks belong to P01-02. Valid means structural/capacity checks, not guaranteed estimation accuracy. Requirement coverage is a separate core check.
 - Retrieved chunk: {id, text, source, score}; score 0–1, source attributable document reference; empty for no relevant result, no invented source. Query max 1000 chars, top_k 1–10.
 - Project record: {id, name, revision, requirements, architecture, tasks, decisions, updated_at}; ID ASCII letters/digits/hyphen/underscore 1–64 chars, no paths; revision increments on successful save. No raw secrets or unrelated chat.
 - Trace: {agent, event, tool_name, status, duration_ms}; optional sanitized metadata. No chain-of-thought, secrets or raw sensitive content. Record only observed calls; UI must not fake progress.

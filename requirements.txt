@@ -1,3 +1,0 @@
-# Candidate baseline; verify live provider then record resolved versions.
-agent-framework==1.26.0
-python-dotenv==1.2.1

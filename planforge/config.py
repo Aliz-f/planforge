@@ -50,9 +50,11 @@ class Settings:
         url = e.get("LEHMUS_BASE_URL", "https://api.lehmus-ai.oulu.fi/v1").rstrip("/")
         try:
             parsed = urlsplit(url)
+            port = parsed.port  # validates malformed and out-of-range ports
             valid_url = (parsed.scheme == "https" and parsed.hostname and not parsed.username
                          and not parsed.password and not parsed.query and not parsed.fragment
-                         and parsed.path.endswith("/v1"))
+                         and parsed.path.endswith("/v1") and (port is None or 1 <= port <= 65535)
+                         and not any(c.isspace() for c in url))
         except ValueError:
             valid_url = False
         if not valid_url:

@@ -17,3 +17,13 @@ class ValidationTests(unittest.TestCase):
         for h in [float("nan"),float("inf"),-1,True,"3"]:
             with self.subTest(h=h): self.assertFalse(validate_plan([task("a",h)],10)["valid"])
     def test_empty(self): self.assertFalse(validate_plan([],10)["valid"])
+
+    def test_fractional_over_capacity(self):
+        self.assertFalse(validate_plan([task("a",1.00001)],1)["valid"])
+    def test_decimal_boundary(self):
+        self.assertTrue(validate_plan([task("a",0.1),task("b",0.2)],0.3)["valid"])
+    def test_huge_integer(self):
+        self.assertFalse(validate_plan([task("a",10**1000)],1)["valid"])
+        self.assertFalse(validate_plan([task("a",1)],10**1000)["valid"])
+    def test_total_overflow(self):
+        self.assertFalse(validate_plan([task("a",1e308),task("b",1e308)],1e308)["valid"])

@@ -4,7 +4,8 @@ Closes #
 ## Changes / decisions
 ## Acceptance criteria
 - [ ] Scope met
-- [ ] Offline tests pass
+- [ ] uv lock --check and locked offline tests pass
+- [ ] If dependencies changed, pyproject.toml and uv.lock are both updated
 - [ ] Live checks performed if relevant (or marked pending)
 - [ ] Docs/contracts/config updated
 - [ ] No secrets or personal data

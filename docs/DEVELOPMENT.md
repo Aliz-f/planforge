@@ -1,0 +1,30 @@
+# Development environment — uv
+
+Canonical sources: pyproject.toml (direct dependencies and supported Python), uv.lock (resolved dependencies), .python-version (Python 3.12). uv creates .venv automatically. Do not commit .venv. Use the same lock on all team machines and CI; Python patch updates within 3.12 are permitted.
+
+## Daily workflow
+    uv --version
+    uv python install 3.12
+    uv sync --locked
+    uv run --locked python --version
+    uv run --locked python -m unittest discover -s tests -v
+    uv run --locked python -m compileall -q planforge scripts
+
+Initial sync requires network/package cache; after sync tests can run with uv run --locked --offline. The provider smoke test is separate and requires VPN and .env. Do not activate environments manually or install project dependencies outside the uv project. If an unrelated Conda/venv is active, uv normally uses the project environment, not that environment. Do not use --active.
+
+## Changing dependencies
+    uv add <package>
+    uv add --dev <package>
+    uv remove <package>
+    uv lock --check
+    uv sync --locked
+
+These commands are examples for when a real dependency change is needed. Commit pyproject.toml and uv.lock together. Keep candidate SDK pin until actual provider testing warrants an ADR. Do not pre-add RAG, UI and MCP dependencies before their respective work items; each feature owner declares direct dependencies they actually import. Prefer minimal dependencies. Avoid unrelated upgrades; coordinate lock changes, regenerate from reconciled manifest and re-test if merge conflicts arise. Never hand-edit lock contents. CI must reject a missing/stale lock in steady state.
+
+## Future Docker
+Use a pinned uv image/binary with Python 3.12, copy pyproject.toml and uv.lock before source for layer caching, uv sync --locked --no-dev, run application via uv or the managed interpreter. Keep .env out of images/build context. Mount data volume, do not install dependencies on every startup, and run in the locked environment. No second dependency manifest.
+
+## References
+- https://docs.astral.sh/uv/concepts/projects/sync/
+- https://docs.astral.sh/uv/guides/integration/github/
+- https://docs.astral.sh/uv/guides/integration/docker/

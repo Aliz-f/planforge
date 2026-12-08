@@ -3,14 +3,15 @@
 Phase 00 in progress. Repository Aliz-f/planforge created private, main initially README only, squash enabled. Foundation branch docs/p00-foundation; review [PR #2](https://github.com/Aliz-f/planforge/pull/2). No main protection detected at inspection. Team of three; A core/integration, B RAG/UI and C MCP/memory/Docker proposed (teammate handles and assignments not confirmed).
 
 ## Current deliverables
-Foundation specification, architecture, contracts, configuration, roadmap, issue/PR conventions, validation tools and smoke-test code proposed on foundation branch. RAG, MCP, memory, UI, Docker and actual production agents not yet implemented. GitHub Actions passed all 13 offline tests and syntax checks on Python 3.12 at initial foundation commit. See VERIFICATION for exact evidence. Do not confuse offline code checks with provider validation.
+Foundation specification, architecture, contracts, configuration, roadmap, issue/PR conventions, validation tools and smoke-test code proposed on foundation branch. Migrating dependency management to uv per ADR-011: pyproject.toml, .python-version, committed lockfile and uv-only commands. RAG, MCP, memory, UI, Docker and actual production agents not yet implemented. Before the uv migration, GitHub Actions passed all 13 offline tests and syntax checks on Python 3.12 at initial foundation commit. See VERIFICATION for exact evidence. Do not confuse offline code checks with provider validation.
 
 ## Next actions (in order)
 1. Review foundation PR and shared module contracts; confirm team roles and GitHub access. Owner enables main protection if supported.
-2. Follow LOCAL_VALIDATION.md to check offline tests and actual campus/VPN provider compatibility ([issue #3](https://github.com/Aliz-f/planforge/issues/3)). Record redacted PASS/FAIL lines, model ID and framework version in provider issue. Never post credentials.
+2. Verify uv lock and locked sync; follow LOCAL_VALIDATION.md to check offline tests and actual campus/VPN provider compatibility ([issue #3](https://github.com/Aliz-f/planforge/issues/3)). Record redacted PASS/FAIL lines, model ID and framework version in provider issue. Never post credentials.
 3. After successful live compatibility, implement P01 core using native agent-as-tool. B/C can start offline modules once foundation contracts reviewed. Use GitHub issues and one PR per item.
 
 ## Blockers / assumptions
+- uv resolution/locked CI must pass before merge; no fabricated lockfiles or test evidence.
 - Lehmus API not reachable from this environment; function/tool delegation not verified. Framework pin 1.26.0 is a candidate.
 - Actual teammate handles, license agreement, branch protection and official deadline still to confirm.
 - No detailed grading rubric beyond course instructions; full marks cannot be promised.

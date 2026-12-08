@@ -1,16 +1,25 @@
 """Deterministic plan checks; no LLM or network needed."""
 from math import isfinite
+from decimal import Decimal, localcontext
 
 def _positive(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value) and value > 0
+    try:
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value) and value > 0
+    except OverflowError:
+        return False
 
-def calculate_effort(tasks: list[dict]) -> float:
+def _effort_decimal(tasks: list[dict]) -> Decimal:
     if not isinstance(tasks, list) or not tasks or any(not isinstance(t, dict) or not _positive(t.get("estimated_hours")) for t in tasks):
         raise ValueError("Tasks must contain finite positive estimated_hours")
-    total = sum(t["estimated_hours"] for t in tasks)
-    if not isfinite(total):
+    with localcontext() as ctx:
+        ctx.prec = 700  # enough for ordinary finite Python float magnitudes and subnormals
+        total = sum((Decimal(str(t["estimated_hours"])) for t in tasks), Decimal(0))
+    if not isfinite(float(total)):
         raise ValueError("Total effort is not finite")
-    return round(total, 4)
+    return total
+
+def calculate_effort(tasks: list[dict]) -> float:
+    return float(_effort_decimal(tasks))
 
 def validate_plan(tasks: list[dict], capacity_hours: float) -> dict:
     errors = []
@@ -18,11 +27,12 @@ def validate_plan(tasks: list[dict], capacity_hours: float) -> dict:
     if capacity is None:
         errors.append("Capacity must be finite and positive")
     try:
-        total = calculate_effort(tasks)
+        exact_total = _effort_decimal(tasks)
+        total = float(exact_total)
     except (ValueError, OverflowError):
         total = None
         errors.append("Invalid task effort")
-    if total is not None and capacity is not None and total > capacity:
+    if total is not None and capacity is not None and exact_total > Decimal(str(capacity)):
         errors.append("Estimated effort exceeds capacity")
     graph = {}
     if not isinstance(tasks, list) or not tasks:

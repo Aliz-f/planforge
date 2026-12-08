@@ -18,8 +18,20 @@ Conventional Commit prefixes: feat, fix, docs, test, refactor, chore, ci. PR sta
 
 Owner invites teammates in Settings > Collaborators. Configure main branch protection with PRs, one approval and CI where supported; otherwise enforce the same rule by team agreement. The initial README is the bootstrap exception. No self-approval.
 
+## Dependency and test workflow
+
+Use uv (not manual virtualenv activation or pip). From repo root:
+    
+    uv python install 3.12
+    uv sync --locked
+    uv lock --check
+    uv run --locked python -m unittest discover -s tests -v
+    uv run --locked python -m compileall -q planforge scripts
+
+Use uv add for new runtime dependencies and uv add --dev for development-only dependencies. Commit pyproject.toml and uv.lock together. Coordinate dependency edits to avoid conflicting locks. No broad upgrades without a reviewed decision. See docs/DEVELOPMENT.md.
+
 ## Definition of done
-- Meets issue acceptance criteria, offline tests pass, actual live evidence when relevant.
+- Meets issue acceptance criteria, uv lock check and offline tests pass, actual live evidence when relevant.
 - Document changed contracts, config and decisions; no secrets, unsafe tools or unbounded loops.
 - Trace real observed calls, no fabricated results. Integrated milestone runs from clean checkout.
 - Review by teammate, squash merge, then update status. Distinguish proposed evaluation targets from measured results.

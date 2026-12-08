@@ -29,5 +29,8 @@ External knowledge: architect uses curated Markdown; supervisor uses project-spe
 ## Trust boundaries
 User text, retrieval and MCP results are untrusted data. Fixed knowledge folder, no arbitrary path. Parameterized SQLite; validated IDs; trusted write authorization and optimistic version checks. Never include API key in prompt, logs or child env. Trace event type/tool name/status/time only (no hidden reasoning). Cap execution and no unrestricted shell/code or external actions. Local interface and synthetic samples.
 
+## Dependency and deployment policy
+Python 3.12 with uv project management; pyproject.toml and uv.lock define the reproducible environment. Future Docker builds must use uv sync --locked from the committed manifest/lock (no second dependency list). MCP child process should use the current environment's interpreter (sys.executable), not a globally installed Python; pass only the minimum required configuration without the Lehmus key. See docs/DEVELOPMENT.md.
+
 ## Provider feasibility
 Candidate Microsoft Agent Framework 1.26.0, OpenAIChatClient for Responses API with /v1 base URL. Verify install, text, function call and agent-as-tool before further live integration. MCP SDK compatibility verified separately in P03. References: https://learn.microsoft.com/en-us/agent-framework/hosting/self-hosting/openai-endpoints and https://learn.microsoft.com/en-us/agent-framework/agents/tools/local-mcp-tools and https://pypi.org/project/agent-framework/1.26.0/ . Candidate version not yet live verified.

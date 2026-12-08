@@ -31,7 +31,7 @@ async def main():
     )
     basic = Agent(client=client, name="TextProbe", instructions="Reply briefly.")
     result = await basic.run("Return exactly the word READY.")
-    if "READY" not in str(result).upper():
+    if str(result).strip().upper() != "READY":
         raise RuntimeError("Text probe did not return READY.")
     print("PASS: text generation")
     result = await specialist.run("Retrieve the verification token using your tool.")

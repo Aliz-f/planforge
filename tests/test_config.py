@@ -15,7 +15,7 @@ class ConfigTests(unittest.TestCase):
         with self.assertRaises(ValueError): Settings.from_env({}).require_key()
         self.assertEqual(Settings.from_env({"LEHMUS_API_KEY":"example"}).require_key(),"example")
     def test_invalid_endpoint(self):
-        for url in ["http://example.org/v1","https://example.org/v1/responses","https://u:p@example.org/v1"]:
+        for url in ["http://example.org/v1","https://example.org/v1/responses","https://u:p@example.org/v1","https://example.org:bad/v1","https://example.org:99999/v1","https://exam ple.org/v1"]:
             with self.subTest(url=url), self.assertRaises(ValueError): Settings.from_env({"LEHMUS_BASE_URL":url})
     def test_path_escape(self):
         with self.assertRaises(ValueError): Settings.from_env({"PLANFORGE_DB_PATH":"../outside.db"})

@@ -1,6 +1,6 @@
 # Configuration contract
 
-Copy .env.example to .env; OS environment overrides dotenv. Only planforge/config.py reads app environment. Relative paths resolve to repo root. Unknown settings ignored. New settings need schema, example, docs and tests. Never commit credentials, pass API key to MCP subprocess, or log secrets. Docker maps data dir to volume and binds localhost.
+Copy .env.example to .env; OS environment overrides dotenv. Run from the repository root with uv run --locked; uv manages Python and dependencies, while load_settings() loads application dotenv explicitly. Do not use uv --env-file for unrelated processes or expose credentials to MCP. Only planforge/config.py reads app environment. Relative paths resolve to repo root. Unknown settings ignored. New settings need schema, example, docs and tests. Never commit credentials, pass API key to MCP subprocess, or log secrets. Docker maps data dir to volume and binds localhost.
 
 | Variable | Type | Default / required | Accepted range/format | Consumer |
 |---|---|---|---|---|
@@ -17,4 +17,4 @@ Copy .env.example to .env; OS environment overrides dotenv. Only planforge/confi
 | PLANFORGE_LOG_LEVEL | enum | INFO | DEBUG, INFO, WARNING, ERROR; redact even DEBUG | planned |
 | PLANFORGE_UI_PORT | integer | 8501 | 1024–65535; local binding | planned |
 
-Future feature settings are validated now but **not yet operational controls** until their consumer is implemented/tested. Keep pinned framework version outside env. Alternative model change must pass smoke test. Never copy course credential to repo or issue; rotate if personal or exposed.
+Future feature settings are validated now but **not yet operational controls** until their consumer is implemented/tested. Keep pinned framework version in pyproject.toml and uv.lock, outside env. LEHMUS_BASE_URL is a trusted operator-only setting: never let model/user text redirect credentials to a different host. Alternative model change must pass smoke test. Never copy course credential to repo or issue; rotate if personal or exposed.

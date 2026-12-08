@@ -34,7 +34,7 @@ Out of scope: code generation/execution, actual deployment or project execution,
 - FR12 reject unsafe/out-of-scope requests and handle missing knowledge or provider failure.
 
 ## Non-functional requirements
-Python 3.12, pinned dependencies, local CLI, optional single Streamlit container; project state survives recreation via volume. Read-only knowledge and no unrestricted tools. Validate config and tool arguments, limit retrieval and input size, enforce run duration/tool/revision limits. Do not label incomplete or invalid plan validated. No credentials in docs or logs. Test offline without LLM. Respect constraints and flag unknowns; no invented citations. Single local user; no production authentication claim.
+Python 3.12, uv-managed locked dependencies (pyproject.toml and uv.lock), local CLI, optional single Streamlit container; project state survives recreation via volume. Read-only knowledge and no unrestricted tools. Validate config and tool arguments, limit retrieval and input size, enforce run duration/tool/revision limits. Do not label incomplete or invalid plan validated. No credentials in docs or logs. Test offline without LLM. Respect constraints and flag unknowns; no invented citations. Single local user; no production authentication claim.
 
 ## Human oversight
 User provides goal and constraints; if necessary asks for clarification or accepts explicit assumptions. Trusted app scope decides permission to save selected project. User reviews advisory output and approves overwrites. No human needs to manually orchestrate agents.
