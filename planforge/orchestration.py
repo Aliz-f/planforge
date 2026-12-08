@@ -48,6 +48,9 @@ def _result(status: Status, capacity, reason, next_action, *, state=None, valida
 
 
 def _limit_action(state):
+    if state.latest_architecture is None and (state.last_architecture_errors or
+            "Planner delegation requires an accepted architecture" in state.diagnostics):
+        return "Retry architecture generation with valid component requirement mappings; do not increase execution limits."
     if any(error in state.last_validation_errors for error in (
         "Mandatory requirement missing from architecture",
         "Scheduled requirement missing from architecture",

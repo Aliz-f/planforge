@@ -33,6 +33,7 @@ class SyntheticGateway:
         self.reference = None
         self.supervisor_messages = []
         self.planner_messages = []
+        self.architect_messages = []
         if scenario in ("scope_reduce","scope_blocked"):
             self.candidate["architecture"]["components"][0]["requirement_ids"].append("R2")
             self.candidate["tasks"].append({
@@ -66,6 +67,8 @@ class SyntheticGateway:
         self.requests[role] += 1
         n = self.requests[role]
         messages = body["messages"]
+        if role == "architect":
+            self.architect_messages.append(messages)
         if role == "planner":
             self.planner_messages.append(messages)
         if role == "supervisor":
@@ -88,7 +91,18 @@ class SyntheticGateway:
         text = None
         if role == "architect":
             architecture = dict(c["architecture"])
-            if self.scenario == "coverage_mandatory" and n == 1:
+            if ((self.scenario in ("architect_gate_repair","architect_gate_loop") and n == 1)
+                    or (self.scenario == "failed_arch_revision" and n == 2)):
+                architecture = json.loads(json.dumps(architecture))
+                architecture["components"][0]["requirement_ids"] = []
+                for i in range(1,7):
+                    architecture["components"].append({
+                        "id":f"C{i+1}","name":f"Component {i+1}",
+                        "responsibility":"Enables the task manager",
+                        "requirement_ids":["R1"] if i < 6 else ["R1","R1"],
+                    })
+                architecture["components"][0]["name"] = "rejected-raw-marker"
+            elif self.scenario == "coverage_mandatory" and n == 1:
                 architecture = json.loads(json.dumps(architecture))
                 architecture["components"][0]["requirement_ids"].remove("R2")
             elif self.scenario == "different_architecture":
@@ -134,7 +148,7 @@ class SyntheticGateway:
             elif self.scenario == "scope_blocked":
                 text = json.dumps({"reason":"Protected work exceeds capacity.",
                                    "next_action":"Revise scope or increase capacity."})
-            elif self.scenario in ("reference","repair_mapping","forged_ref","structured","scope_reduce"):
+            elif self.scenario in ("reference","repair_mapping","forged_ref","structured","scope_reduce","architect_gate_repair","planner_first"):
                 text = json.dumps({"candidate_ref": self.reference or "CAND-invented"})
             elif self.scenario == "invalid_mapping":
                 text = "Planner could not prepare mapped tasks."
@@ -161,6 +175,20 @@ class SyntheticGateway:
                 call = (ARCHITECT_TOOL,{"task":"Design the supplied requirements."})
             elif n in (2,4):
                 call = (PLANNER_TOOL,{"task":"Plan and validate the supplied candidate."})
+            else:
+                text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
+        elif self.scenario in ("architect_gate_repair","planner_first","failed_arch_revision","architect_gate_loop"):
+            orders = {
+                "architect_gate_repair": [ARCHITECT_TOOL, PLANNER_TOOL, ARCHITECT_TOOL, PLANNER_TOOL],
+                "planner_first": [PLANNER_TOOL, ARCHITECT_TOOL, PLANNER_TOOL],
+                "failed_arch_revision": [ARCHITECT_TOOL, ARCHITECT_TOOL, PLANNER_TOOL],
+                "architect_gate_loop": [ARCHITECT_TOOL] + [PLANNER_TOOL]*20,
+            }
+            order = orders[self.scenario]
+            if n <= len(order):
+                call = (order[n-1],{"task":"Use the original requirements and repair any invalid fields."})
+            elif self.scenario == "failed_arch_revision":
+                text = json.dumps({"reason":"Architecture rejected.","next_action":"Repair architecture."})
             else:
                 text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
         elif self.scenario == "repair_comparison":
@@ -570,3 +598,57 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(result["planning_analysis"]["total_effort_hours"],8)
         self.assertIsNone(result["scope_optimization"])
         self.assertEqual(gateway.requests,{"supervisor":3,"architect":1,"planner":2})
+
+    def test_invalid_architecture_feedback_and_prerequisite_recovery(self):
+        result,gateway = self.run_scenario("architect_gate_repair",max_revisions=1)
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(gateway.requests,{"supervisor":5,"architect":2,"planner":2})
+        self.assertEqual(result["architecture"],gateway.candidate["architecture"])
+        self.assertIsNotNone(result["planning_analysis"])
+        errors = ["architecture.components[0].requirement_ids: invalid value",
+                  "architecture.components[6].requirement_ids: invalid value"]
+        def failure_notices(messages):
+            return [json.loads(m["content"]) for m in messages if m["role"]=="tool"
+                    and isinstance(m.get("content"),str) and m["content"].startswith('{"valid": false')]
+        notices = failure_notices(gateway.supervisor_messages[2])
+        self.assertEqual(len(notices),2,notices)
+        for notice in notices:
+            self.assertEqual(notice["errors"],errors)
+            self.assertIn("Call consult_architect",notice["next_action"])
+        repair = json.dumps(gateway.architect_messages[1])
+        self.assertIn("Application validation feedback",repair)
+        for error in errors:
+            self.assertIn(error,repair)
+        self.assertNotIn("rejected-raw-marker",json.dumps(gateway.supervisor_messages))
+        self.assertNotIn("rejected-raw-marker",json.dumps(result))
+        self.assertEqual([e["status"] for e in result["trace"] if e["tool_name"]==PLANNER_TOOL
+                          and e["event"]=="tool_end"],["error","ok"])
+        self.assertEqual(len([e for e in result["trace"] if e["agent"]=="ProjectPlanner"
+                              and e["event"]=="agent_start"]),1)
+
+    def test_premature_planner_does_not_consume_specialist_revision(self):
+        result,gateway = self.run_scenario("planner_first",max_revisions=0,max_tool_calls=4)
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(gateway.requests,{"supervisor":4,"architect":1,"planner":2})
+        self.assertEqual([e["status"] for e in result["trace"] if e["tool_name"]==PLANNER_TOOL
+                          and e["event"]=="tool_end"],["error","ok"])
+
+    def test_repeated_premature_calls_are_bounded_by_aggregate_budget(self):
+        result,gateway = self.run_scenario("architect_gate_loop",max_tool_calls=4)
+        self.assertNotEqual(result["status"],"complete",result)
+        self.assertEqual(gateway.requests["planner"],0)
+        self.assertEqual(gateway.requests["architect"],1)
+        self.assertEqual(result["reason"],"Tool-call budget exhausted")
+        self.assertIn("Planner delegation requires an accepted architecture",result["validation"]["errors"])
+        self.assertIn("Retry architecture generation",result["next_action"])
+        self.assertEqual(len([e for e in result["trace"] if e["event"]=="tool_start"]),4)
+        self.assertEqual(len([e for e in result["trace"] if e["event"]=="limit"]),1)
+        self.assertIsNone(result["planning_analysis"])
+
+    def test_rejected_architect_revision_cannot_reuse_stale_latest_artifact(self):
+        result,gateway = self.run_scenario("failed_arch_revision")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertEqual(gateway.requests["architect"],2)
+        self.assertEqual(gateway.requests["planner"],0)
+        self.assertIn("Planner delegation requires an accepted architecture",result["validation"]["errors"])
+        self.assertIsNone(result["architecture"])
