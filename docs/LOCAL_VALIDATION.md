@@ -138,3 +138,13 @@ If the model asks questions, answer with non-sensitive project constraints; e.g.
 
 ### Recorded interactive demonstration
 The user completed the online-store scenario above: two rounds/six answers, six mapped requirements, twelve tasks, 60/60h, complete and valid. First planner attempt failed; supervisor retried successfully; final-turn duration 54.906s. PR #29 merged and main CI 48109711058 passed. No need to rerun this successful demonstration solely for evidence. Broader reliability and clear-control live evaluation remain separate.
+
+## Phase 01.6.2 architecture comparison
+    uv run --locked --offline python -m unittest discover -s tests -p 'test_alternatives.py' -v
+    uv run --locked --offline python -m unittest discover -s tests -v
+
+Optional live scenario (campus/VPN, existing .env, after integration):
+
+    uv run --locked python -m planforge.cli --sample
+
+Inspect selected pattern, concrete stack, two or three rejected options with advantages/disadvantages/reasons, structural validation and actual trace. No additional CLI flag. A successful old sample is historical; it does not prove new comparison generation. No dependency or .env changes. For JSON use --format json and inspect architecture.alternatives. Keep live quality verification separate from CI.

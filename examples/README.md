@@ -37,3 +37,6 @@ Expected controlled incomplete/infeasible, not fabricated successful coverage. A
     uv run --locked python -m planforge.cli --interactive --request "Plan an online store" --capacity-hours 60 --format json
 
 If the supervisor needs clarification, answer with synthetic project details, such as a single vendor, catalog/cart/orders, mocked payments only and local development. Do not enter credentials or sensitive data. Blank answer or EOF stops, two answered rounds maximum. Clear requests may proceed without questions. Output reports clarification_rounds and pending questions; the final trace covers only its own run. This is a live scenario to verify in Phase 06, not precomputed evidence.
+
+## Architecture comparison (default complete plans, Phase 01.6.2)
+Run --sample or any feasible request with explicit capacity. A complete plan shows selected pattern, concrete stack, tradeoffs and two or three alternative patterns with advantages/disadvantages/rejection reasons. The alternatives are considered, not additional development work; do not infer empirical performance or cost from qualitative comparisons. Live verification pending.

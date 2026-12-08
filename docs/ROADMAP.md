@@ -5,7 +5,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | Phase | Target | Main deliverable | State |
 |---|---|---|---|
 | 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Integrated; separate smoke tracked for Phase 06 |
-| 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 next |
+| 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 implemented; 01.6.3 next after integration |
 | 02 | Dec 9–11 | RAG knowledge and retrieval | Not started |
 | 03 | Dec 9–12 | MCP + SQLite durable memory | Not started |
 | 04 | Dec 12–13 | Minimal Streamlit UI | Not started |
@@ -33,7 +33,7 @@ See [PHASE_01.md](PHASE_01.md) for precise acceptance.
 ## Phase 01.6 — Advanced planning capabilities
 User approved all five enhancements on 2026-12-08. Implement sequentially before integrated Phase 02 work; independent knowledge/data components may be coordinated in parallel. See [PHASE_01_6.md](PHASE_01_6.md).
 - [x] 01.6.1 Interactive requirements clarification (#24 / PR #29): integrated, 106 offline tests passed, live two-round scenario complete (60/60h); source retained.
-- [ ] 01.6.2 Alternative architecture comparison (#25).
+- 01.6.2 Architecture comparison (#25 / PR #31): implemented; verify CI and history-preserving integration, live check pending.
 - [ ] 01.6.3 Critical path and optional scope optimization (#26).
 - [ ] 01.6.4 Risk register and mitigation (#27).
 - [ ] 01.6.5 Native Critic agent, opt-in review (#28).
