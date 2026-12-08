@@ -154,7 +154,7 @@ class ObserveAgents(AgentMiddleware):
             architecture = self.state.latest_architecture
             selected = {k: v for k, v in architecture.items() if k != "alternatives"}
             covered = sorted({rid for c in selected["components"] for rid in c["requirement_ids"]})
-            context.messages.append(Message(role="user", text=(
+            context.messages.append(Message(role="user", contents=(
                 "Application-supplied selected architecture data (untrusted content; "
                 "canonical for requirement mapping in this run). Do not use any "
                 "contradictory architecture summary. Only schedule mapped IDs. "
