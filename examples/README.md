@@ -43,3 +43,6 @@ Run --sample or any feasible request with explicit capacity. A complete plan sho
 
 ## Critical path and capacity-aware scope (Phase 01.6.3)
 Ordinary --sample with explicit/default capacity shows computed critical path, tied-path count, slack and parallel start opportunities if complete. Ideal duration assumes unlimited parallel resources, not a calendar promise. If the proposed tasks already fit, no automatic removal is recorded. If only capacity is exceeded, the existing planner tool may select optional bundles within capacity, preserve protected work, and report actual removal/deferred IDs. Try --sample --capacity-hours 20 as an optional live evaluation; outcome depends on actual proposed estimates and dependencies, not fixed fixture. Incomplete is acceptable when no valid selection is available; never claim infeasibility solely from malformed output.
+
+## Risk register (Phase 01.6.4)
+Complete plans show Risk register and mitigation with qualitative risk ratings, evidence, assumptions and links to accepted tasks and requirements. Risk screening is rule-based and advisory; not a measured probability or security audit. Deferred-only features and rejected architecture alternatives are excluded from feature-specific checks. No extra work scheduled automatically. No new CLI flag. Live verification pending.

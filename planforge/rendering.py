@@ -123,7 +123,21 @@ def render_markdown(result: PlanResult) -> str:
         lines += ["## Deferred requirements", ""]
         lines += [f"- **{plain(d['requirement_id'])}:** {plain(d['reason'])}"
                   for d in result["deferred_requirements"]] or ["None."]
-        lines += ["", "## Decisions", ""]
+        lines += ["", "## Risk register and mitigation", "",
+                  "Rule-based screening of the accepted scope. Qualitative likelihood and impact are advisory judgments, not measured probabilities or verified vulnerabilities.", ""]
+        for risk in result.get("risk_register", []):
+            lines += [f"### {plain(risk['id'])} — {plain(risk['category'])}", "",
+                      f"- Risk: {plain(risk['description'])}",
+                      f"- Likelihood: {plain(risk['likelihood'])}; impact: {plain(risk['impact'])}",
+                      f"- Evidence: {plain(risk['evidence'])}",
+                      f"- Assumption: {plain(risk['assumption'])}",
+                      f"- Mitigation: {plain(risk['mitigation'])}",
+                      f"- Related tasks: {', '.join(plain(t) for t in risk['task_ids'])}",
+                      f"- Related scheduled requirements: {', '.join(plain(r) for r in risk['requirement_ids'])}", ""]
+        if not result.get("risk_register"):
+            lines += ["No risk screening recorded.", ""]
+        lines += ["Mitigations are review recommendations, not new scheduled work or proof of security. Revalidate scope and estimates if adopting additional work.", ""]
+        lines += ["## Decisions", ""]
         lines += [f"- {plain(d)}" for d in result["decisions"]] or ["None recorded."]
         lines += ["", "Estimates and assumptions are advisory. Review semantic coverage, feasibility and security before implementation."]
     else:
