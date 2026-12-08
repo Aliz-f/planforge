@@ -1,0 +1,183 @@
+"""Per-run native middleware; no model-provided trace or execution authority."""
+from __future__ import annotations
+
+from collections import Counter
+import hashlib
+import json
+from time import monotonic
+
+from agent_framework import AgentMiddleware, ChatMiddleware, FunctionMiddleware, MiddlewareTermination
+
+from planforge.agents import ARCHITECT, ARCHITECT_TOOL, PLANNER, PLANNER_TOOL, SUPERVISOR, VALIDATION_TOOL
+from planforge.schemas import TraceEvent, decode_candidate, CandidateError
+
+DELEGATES = {ARCHITECT_TOOL: ARCHITECT, PLANNER_TOOL: PLANNER}
+OWNERS = {ARCHITECT_TOOL: SUPERVISOR, PLANNER_TOOL: SUPERVISOR, VALIDATION_TOOL: PLANNER}
+AGENTS = frozenset((SUPERVISOR, ARCHITECT, PLANNER))
+
+
+def fingerprint(candidate: dict) -> str:
+    """Compare exact JSON data independent of key order; never log the digest."""
+    raw = json.dumps(candidate, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def content_text(result) -> str:
+    """Locked SDK returns content lists after native FunctionTool.invoke."""
+    if isinstance(result, str):
+        return result
+    if isinstance(result, list) and all(isinstance(getattr(c, "text", None), str) for c in result):
+        return "".join(c.text for c in result)
+    return ""
+
+
+class RunState:
+    """One state per run; synchronous admission is atomic on the event loop."""
+    def __init__(self, *, max_tool_calls: int, max_revisions: int, timeout: float):
+        self.max_tool_calls = max_tool_calls
+        self.max_delegations = 1 + max_revisions
+        self.deadline = monotonic() + timeout
+        self.trace: list[TraceEvent] = []
+        self.calls = 0
+        self.delegations = Counter()
+        self.started_agents = Counter()
+        self.finished_delegates = Counter()
+        self.validated = set()
+        self.delegate_outputs = {name: set() for name in DELEGATES}
+        self.successful_checks = 0
+        self.blocked = None
+
+    def event(self, agent, event, tool_name=None, status="started", start=None):
+        self.trace.append({
+            "agent": agent, "event": event, "tool_name": tool_name, "status": status,
+            "duration_ms": max(0, int((monotonic() - start) * 1000)) if start is not None else 0,
+        })
+
+    def deny(self, reason, agent=SUPERVISOR, tool_name=None):
+        if self.blocked is None:
+            self.blocked = reason
+            self.event(agent, "limit", tool_name, "blocked")
+        raise MiddlewareTermination("Planning execution limit reached")
+
+    def check_deadline(self):
+        if self.blocked:
+            self.deny(self.blocked)
+        if monotonic() >= self.deadline:
+            self.deny("Execution deadline exceeded")
+
+    def admit(self, name):
+        self.check_deadline()
+        if name not in OWNERS:
+            self.deny("Unexpected tool blocked")
+        if self.calls >= self.max_tool_calls:
+            self.deny("Tool-call budget exhausted", OWNERS[name], name)
+        if name in DELEGATES and self.delegations[name] >= self.max_delegations:
+            self.deny("Specialist revision limit exhausted", OWNERS[name], name)
+        self.calls += 1
+        if name in DELEGATES:
+            self.delegations[name] += 1
+
+    def record_validation(self, candidate_json, result_json):
+        """Called only by actual planner callback, never by model output."""
+        try:
+            if json.loads(result_json).get("valid") is True:
+                self.validated.add(fingerprint(decode_candidate(candidate_json)))
+        except (ValueError, TypeError, RecursionError):
+            return
+
+    def missing_evidence(self, candidate):
+        missing = []
+        for agent, name in ((ARCHITECT, ARCHITECT_TOOL), (PLANNER, PLANNER_TOOL)):
+            if not self.started_agents[agent] or not self.finished_delegates[name]:
+                missing.append(f"Missing successful native {name} delegation")
+        if not self.started_agents[SUPERVISOR]:
+            missing.append("Missing supervisor execution")
+        if not self.successful_checks or fingerprint(candidate) not in self.validated:
+            missing.append("Final candidate was not checked successfully by the planner tool")
+        if fingerprint(candidate["architecture"]) not in self.delegate_outputs[ARCHITECT_TOOL]:
+            missing.append("Final architecture differs from successful architect output")
+        planning = {key: candidate[key] for key in ("tasks", "deferred_requirements", "decisions")}
+        if fingerprint(planning) not in self.delegate_outputs[PLANNER_TOOL]:
+            missing.append("Final tasks, deferrals or decisions differ from successful planner output")
+        return missing
+
+
+class ObserveAgents(AgentMiddleware):
+    def __init__(self, state: RunState):
+        self.state = state
+
+    async def process(self, context, call_next):
+        agent = context.agent.name
+        if agent not in AGENTS:
+            self.state.deny("Unexpected agent blocked")
+        self.state.check_deadline()
+        self.state.started_agents[agent] += 1
+        start = monotonic()
+        self.state.event(agent, "agent_start")
+        try:
+            await call_next()
+        except BaseException:
+            self.state.event(agent, "agent_end", status="error", start=start)
+            raise
+        # A streaming response may not yet be consumed. Its delegate's tool_end
+        # records completion after the SDK consumes the native specialist stream.
+        if not context.stream:
+            self.state.event(agent, "agent_end", status="ok", start=start)
+
+
+class BoundModelTurns(ChatMiddleware):
+    """Stop a new model turn after the application has denied execution."""
+    def __init__(self, state: RunState):
+        self.state = state
+
+    async def process(self, context, call_next):
+        self.state.check_deadline()
+        await call_next()
+
+
+class BoundTools(FunctionMiddleware):
+    def __init__(self, state: RunState):
+        self.state = state
+
+    async def process(self, context, call_next):
+        name = context.function.name
+        self.state.admit(name)
+        owner = OWNERS[name]
+        start = monotonic()
+        self.state.event(owner, "tool_start", name)
+        prior_starts = self.state.started_agents[DELEGATES[name]] if name in DELEGATES else 0
+        try:
+            await call_next()
+        except BaseException:
+            self.state.event(owner, "tool_end", name, "error", start)
+            raise
+        # Successful SDK dispatch alone is insufficient if the returned tool
+        # content is empty, malformed, or the specialist never started.
+        ok = False
+        try:
+            response = decode_candidate(content_text(context.result))
+            if name == ARCHITECT_TOOL:
+                ok = set(response) == {"pattern","components","stack","rationale","tradeoffs","source_ids"}
+            elif name == PLANNER_TOOL:
+                ok = set(response) == {"tasks","deferred_requirements","decisions"}
+            else:
+                ok = response.get("valid") is True
+        except (CandidateError, ValueError, TypeError):
+            pass
+        if ok and name in DELEGATES:
+            try:
+                output_digest = fingerprint(response)
+            except (ValueError, TypeError, RecursionError):
+                ok = False
+        if name in DELEGATES:
+            agent = DELEGATES[name]
+            observed = self.state.started_agents[agent] > prior_starts
+            ok = ok and observed
+            if observed:
+                self.state.event(agent, "agent_end", status="ok" if ok else "error", start=start)
+            if ok:
+                self.state.finished_delegates[name] += 1
+                self.state.delegate_outputs[name].add(output_digest)
+        elif ok:
+            self.state.successful_checks += 1
+        self.state.event(owner, "tool_end", name, "ok" if ok else "error", start)

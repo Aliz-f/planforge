@@ -1,0 +1,248 @@
+"""Offline end-to-end execution through the real native SDK and loopback HTTP.
+
+The local HTTP server simulates Chat Completions, including SSE specialist
+streams. No external API or university credentials are used.
+"""
+import asyncio
+from collections import Counter
+from contextlib import contextmanager
+from dataclasses import replace
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import threading
+import unittest
+from unittest.mock import patch
+
+from agent_framework.openai import OpenAIChatCompletionClient
+
+from planforge.agents import ARCHITECT_TOOL, PLANNER_TOOL, VALIDATION_TOOL
+from planforge.config import Settings
+from planforge.orchestration import run_plan
+from test_schemas import sample
+
+
+class SyntheticGateway:
+    def __init__(self, scenario="success"):
+        self.scenario = scenario
+        self.candidate = sample()
+        self.requests = Counter()
+        self.tool_results = []
+        self.failure = None
+
+    def reply(self, body):
+        names = {t["function"]["name"] for t in body.get("tools", [])}
+        role = "supervisor" if ARCHITECT_TOOL in names else "planner" if VALIDATION_TOOL in names else "architect"
+        self.requests[role] += 1
+        n = self.requests[role]
+        messages = body["messages"]
+        for message in messages:
+            if message["role"] == "tool":
+                self.tool_results.append(message.get("content"))
+        c = self.candidate
+        call = None
+        text = None
+        if role == "architect":
+            architecture = dict(c["architecture"])
+            if self.scenario == "different_architecture":
+                architecture["rationale"] = "Different specialist architecture"
+            text = json.dumps(architecture)
+        elif role == "planner":
+            if (n == 1 and self.scenario != "skip_validation") or (n == 2 and self.scenario == "budget_limit"):
+                call = (VALIDATION_TOOL, {"candidate_json": json.dumps(c)})
+            else:
+                planning = {k:c[k] for k in ("tasks","deferred_requirements","decisions")}
+                if self.scenario == "different_planner":
+                    planning["decisions"] = ["Different specialist decision"]
+                text = json.dumps(planning)
+        elif self.scenario == "no_delegation":
+            text = json.dumps(c)
+        elif self.scenario == "notice":
+            text = json.dumps({"reason":"Clarification needed.","next_action":"Specify database constraints."})
+        elif self.scenario == "malformed":
+            text = "not valid JSON"
+        elif n == 1 or (self.scenario == "revision_limit" and n == 2):
+            call = (ARCHITECT_TOOL, {"task":"Design the supplied requirements."})
+        elif n == 2:
+            call = (PLANNER_TOOL, {"task":"Plan and validate the supplied candidate."})
+        else:
+            result = json.loads(json.dumps(c))
+            if self.scenario == "changed":
+                result["assumptions"] = ["Changed after validation"]
+            elif self.scenario == "invalid":
+                result["tasks"][0]["estimated_hours"] = 100
+            text = json.dumps(result)
+        if call:
+            name, args = call
+            function = {"name": name, "arguments": json.dumps(args)}
+            calls = [{"id":f"{role}-{n}-call","type":"function","function":function}]
+            message = {"role":"assistant","content":None,"tool_calls":calls}
+            delta = {"role":"assistant","tool_calls":[{"index":0, **calls[0]}]}
+            finish = "tool_calls"
+        else:
+            message = {"role":"assistant","content":text}
+            delta = message
+            finish = "stop"
+        common = {"id":f"test-{role}-{n}","created":1,"model":"offline-test"}
+        if body.get("stream"):
+            chunks = [
+                {**common,"object":"chat.completion.chunk","choices":[{"index":0,"delta":delta,"finish_reason":None}]},
+                {**common,"object":"chat.completion.chunk","choices":[{"index":0,"delta":{},"finish_reason":finish}]},
+            ]
+            return "text/event-stream", ("".join("data: "+json.dumps(x)+"\n\n" for x in chunks)+"data: [DONE]\n\n").encode()
+        response = {**common,"object":"chat.completion","choices":[{"index":0,"message":message,"finish_reason":finish}],
+                    "usage":{"prompt_tokens":10,"completion_tokens":10,"total_tokens":20}}
+        return "application/json", json.dumps(response).encode()
+
+
+@contextmanager
+def local_gateway(scenario):
+    gateway = SyntheticGateway(scenario)
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            try:
+                payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                content_type, content = gateway.reply(payload)
+                self.send_response(200)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(content)))
+                self.end_headers()
+                self.wfile.write(content)
+            except Exception as exc:
+                gateway.failure = type(exc).__name__
+                self.send_error(500)
+    server = ThreadingHTTPServer(("127.0.0.1",0), Handler)
+    worker = threading.Thread(target=server.serve_forever, kwargs={"poll_interval":0.01}, daemon=True)
+    worker.start()
+    try:
+        client = OpenAIChatCompletionClient(model="offline-test", api_key="synthetic-key",
+                                          base_url=f"http://127.0.0.1:{server.server_port}/v1")
+        yield gateway, client
+    finally:
+        server.shutdown()
+        server.server_close()
+        worker.join(timeout=2)
+
+
+class OrchestrationTests(unittest.TestCase):
+    def setUp(self):
+        self.settings = Settings.from_env({"LEHMUS_API_KEY":"synthetic-key"})
+
+    def run_scenario(self, scenario="success", **overrides):
+        settings = replace(self.settings, **overrides)
+        with local_gateway(scenario) as (gateway, client):
+            with patch("planforge.agents.create_client",return_value=client):
+                result = asyncio.run(run_plan("Build a task manager",None,False,settings,capacity_hours=10))
+            self.assertIsNone(gateway.failure)
+        return result, gateway
+
+    def test_native_end_to_end(self):
+        result, gateway = self.run_scenario()
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(result["validation"]["total_hours"],8)
+        self.assertEqual(gateway.requests,{"supervisor":3,"architect":1,"planner":2})
+        starts = [e["tool_name"] for e in result["trace"] if e["event"]=="tool_start"]
+        self.assertEqual(starts,[ARCHITECT_TOOL,PLANNER_TOOL,VALIDATION_TOOL])
+        agents = {e["agent"] for e in result["trace"] if e["event"]=="agent_start"}
+        self.assertEqual(agents,{"RequirementsEngineer","SoftwareArchitect","ProjectPlanner"})
+        self.assertNotIn("synthetic-key",json.dumps(result))
+        self.assertNotIn("Build a task manager",json.dumps(result["trace"]))
+
+    def test_rejects_candidate_without_native_calls(self):
+        result, gateway = self.run_scenario("no_delegation")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertFalse(result["validation"]["valid"])
+        self.assertEqual(gateway.requests,{"supervisor":1})
+
+    def test_rejects_missing_validation(self):
+        result, _ = self.run_scenario("skip_validation")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertIn("Final candidate was not checked successfully by the planner tool",result["validation"]["errors"])
+
+    def test_rejects_changed_candidate(self):
+        result, _ = self.run_scenario("changed")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertIn("Final candidate was not checked successfully by the planner tool",result["validation"]["errors"])
+
+    def test_rejects_invalid_candidate(self):
+        result, _ = self.run_scenario("invalid")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertIn("Estimated effort exceeds capacity",result["validation"]["errors"])
+        self.assertEqual(result["tasks"],[])
+
+    def test_revision_limit(self):
+        result, gateway = self.run_scenario("revision_limit",max_revisions=0)
+        self.assertNotEqual(result["status"],"complete",result)
+        self.assertEqual(gateway.requests["architect"],1)
+        self.assertTrue(any(e["event"]=="limit" for e in result["trace"]))
+
+    def test_aggregate_tool_budget(self):
+        # Two delegate calls and first validation use the entire minimum budget.
+        # A second nested validation attempt must not reach its callback.
+        result, gateway = self.run_scenario("budget_limit",max_tool_calls=3)
+        self.assertNotEqual(result["status"],"complete",result)
+        self.assertEqual(len([e for e in result["trace"] if e["event"]=="tool_start"]),3)
+        self.assertTrue(any(e["event"]=="limit" for e in result["trace"]))
+
+    def test_final_architecture_must_match_native_specialist(self):
+        result, _ = self.run_scenario("different_architecture")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertIn("Final architecture differs from successful architect output",result["validation"]["errors"])
+
+    def test_final_plan_must_match_native_specialist(self):
+        result, _ = self.run_scenario("different_planner")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertIn("Final tasks, deferrals or decisions differ from successful planner output",result["validation"]["errors"])
+
+    def test_minimum_budget_allows_exactly_three_tools(self):
+        result, _ = self.run_scenario(max_tool_calls=3,max_revisions=0)
+        self.assertEqual(result["status"],"complete",result)
+
+    def test_notice(self):
+        result, _ = self.run_scenario("notice")
+        self.assertEqual(result["status"],"incomplete")
+        self.assertEqual(result["next_action"],"Specify database constraints.")
+
+    def test_malformed(self):
+        result, _ = self.run_scenario("malformed")
+        self.assertEqual(result["status"],"incomplete")
+        self.assertEqual(result["tasks"],[])
+
+    def test_preflight_never_builds_agents(self):
+        for request,project,save,capacity in (
+            ("",None,False,10),("x"*8001,None,False,10),("ok",None,False,None),
+            ("ok",None,False,True),("ok","project1",False,10),
+            ("ok",None,True,10),("synthetic-key",None,False,10)):
+            with self.subTest(case=(project,save,type(capacity).__name__)):
+                with patch("planforge.orchestration.build_agents") as build:
+                    result = asyncio.run(run_plan(request,project,save,self.settings,capacity_hours=capacity))
+                build.assert_not_called()
+                self.assertEqual(result["status"],"incomplete")
+                self.assertEqual(result["trace"],[])
+
+    def test_unvalidated_mode_rejected(self):
+        settings = replace(self.settings,api_mode="responses")
+        with patch("planforge.orchestration.build_agents") as build:
+            result = asyncio.run(run_plan("task",None,False,settings,capacity_hours=10))
+        build.assert_not_called()
+        self.assertEqual(result["status"],"error")
+
+    def test_provider_error_sanitized(self):
+        with patch("planforge.orchestration.build_agents",side_effect=RuntimeError("secret header synthetic-key")):
+            result = asyncio.run(run_plan("task",None,False,self.settings,capacity_hours=10))
+        self.assertEqual(result["status"],"error")
+        self.assertNotIn("synthetic-key",json.dumps(result))
+        self.assertNotIn("secret header",json.dumps(result))
+
+    def test_wall_timeout(self):
+        from types import SimpleNamespace
+        async def slow(_prompt):
+            await asyncio.sleep(10)
+        settings = replace(self.settings,run_timeout_seconds=0.01)
+        with patch("planforge.orchestration.build_agents",return_value=SimpleNamespace(supervisor=SimpleNamespace(run=slow))):
+            result = asyncio.run(run_plan("task",None,False,settings,capacity_hours=10))
+        self.assertEqual(result["status"],"error")
+        self.assertIn("deadline",result["reason"])
+        self.assertTrue(any(e["event"]=="limit" for e in result["trace"]))

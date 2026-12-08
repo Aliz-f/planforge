@@ -6,7 +6,7 @@ Runtime budget, tracing and completion enforcement belong to orchestration.
 from dataclasses import dataclass
 import json
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 from agent_framework import Agent, tool
 
@@ -56,7 +56,8 @@ class AgentBundle:
 
 def build_agents(settings: Settings, *, capacity_hours: Number,
                  client: Any = None,
-                 middleware: Sequence[Any] = ()) -> AgentBundle:
+                 middleware: Sequence[Any] = (),
+                 validation_observer: Callable[[str, str], None] | None = None) -> AgentBundle:
     """Construct exactly three native agents with least-privilege tool wiring.
 
     client injection permits offline tests; middleware is trusted application
@@ -71,7 +72,10 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
     @tool(name=VALIDATION_TOOL, approval_mode="never_require")
     def check_candidate(candidate_json: str) -> str:
         """Validate full candidate JSON using the application's fixed capacity."""
-        return evaluate_candidate_json(candidate_json, capacity_hours)
+        result = evaluate_candidate_json(candidate_json, capacity_hours)
+        if validation_observer is not None:
+            validation_observer(candidate_json, result)
+        return result
 
     shared = {"client": client}
     if middleware:
