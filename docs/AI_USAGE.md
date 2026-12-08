@@ -45,4 +45,6 @@ Record actual date, tool/model if known, task, assistance, verification and PR. 
 
 | 2026-12-09 | ChatGPT | Integrated prior live evidence; implemented deterministic scoped risk register, typed result, specialist prompt guidance, Markdown/JSON and regression tests | 169 offline tests passed (48173866347), 16 new; live 01.6.4 pending |
 
+| 2026-12-09 | ChatGPT | Recorded user-run live risk register demonstration and checked risk references and dependency arithmetic | Seven advisory findings, 28/30h, 21.423s, three native tools OK; main CI 48174342406 passed |
+
 Each student adds their own factual record. The report requires an accurate AI declaration. The personal reflection must be written without AI, including no AI writing or polishing. Keep student IDs and personal reflections out of public repository.

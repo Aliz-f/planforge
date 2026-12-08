@@ -5,7 +5,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | Phase | Target | Main deliverable | State |
 |---|---|---|---|
 | 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Integrated; separate smoke tracked for Phase 06 |
-| 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 live verified; 01.6.3 live critical path verified; 01.6.4 implemented; 01.6.5 next after integration |
+| 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 live verified; 01.6.3 live critical path verified; 01.6.4 integrated/live verified; 01.6.5 next |
 | 02 | Dec 9–11 | RAG knowledge and retrieval | Not started |
 | 03 | Dec 9–12 | MCP + SQLite durable memory | Not started |
 | 04 | Dec 12–13 | Minimal Streamlit UI | Not started |
@@ -38,7 +38,7 @@ User approved all five enhancements on 2026-12-08. Implement sequentially before
 - [x] 01.6.3 Critical path and scope optimization (#26 / PR #35): integrated at f94ca2c6, 146 tests, final/main CI and ancestry verified.
 - [x] 01.6.3 live prerequisite follow-up (#36 / PR #37): integrated at 2383ec12; 150 tests, final/main CI and ancestry verified. Second live run failed during architecture revisions.
 - [x] 01.6.3 transactional revision follow-up (#38 / PR #39): integrated at 33c4aa83; 153 offline tests, final/main CI and ancestry verified. Corrected live sample complete, 29/30h, 24h ideal duration, 28.796s. Automatic scope removal not triggered; live reduction/recovery evaluation tracked under #13.
-- [ ] 01.6.4 Risk register and mitigation (#27).
+- [x] 01.6.4 Risk register and mitigation (#27 / PR #41): integrated, 169 tests, final/main CI and ancestry verified; live sample complete with seven risks, 28/30h, 21.423s.
 - [ ] 01.6.5 Native Critic agent, opt-in review (#28).
 
 ## Phase 02
