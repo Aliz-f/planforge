@@ -36,3 +36,7 @@ Read AGENTS, STATUS, CONTRACTS, DECISIONS and current issue before each task. Up
 
 ## Phase 01.6 extension
 Original core is integrated and functionally complete. User approved all five advanced capabilities; see [PHASE_01_6.md](PHASE_01_6.md). Preserve previous live evidence and avoid new required model calls on the existing default path.
+
+## Approved Phase 01.7 follow-up
+Next implementation is Phase 01.7.1 (#51) execution journal schema, redaction and SQLite storage. Phase 01.7.2–4 (#52–54) implement native capture, operational lifecycle and optional planning tools. Integrated Phase 02 waits for accepted 01.7; coordinate independent knowledge curation and storage design. Phase 04 expands to interactive workspace (#11/#55/#56). See PHASE_01_7.md, PHASE_04.md and ADR-033/034. All new capabilities remain planned.
+Historical Phase 01 descriptions remain evidence of the original implementation, not a claim that the new journal or runtime controls already exist.
