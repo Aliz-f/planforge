@@ -1,7 +1,9 @@
 """Offline construction against the actual installed framework; no provider calls."""
+import asyncio
 import json
 import unittest
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatCompletionClient
@@ -93,3 +95,26 @@ class AgentTests(unittest.TestCase):
         candidate["architecture"]["source_ids"] = ["invented"]
         result = json.loads(evaluate_candidate_json(json.dumps(candidate),10))
         self.assertIn("Unobserved knowledge source", result["errors"])
+
+    def test_native_validation_tool_invokes_callback(self):
+        bundle = self.build(7)
+        response = asyncio.run(bundle.validation_tool.invoke(
+            arguments={"candidate_json": json.dumps(sample())}
+        ))
+        result = json.loads(response)
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["capacity_hours"], 7)
+        self.assertIn("Estimated effort exceeds capacity", result["errors"])
+
+    def test_native_delegate_invokes_corresponding_agent(self):
+        bundle = self.build()
+        # SDK dispatch is real; only the specialist's LLM execution is mocked.
+        for specialist, delegate in ((bundle.architect, bundle.architect_tool),
+                                     (bundle.planner, bundle.planner_tool)):
+            with self.subTest(agent=specialist.name):
+                with patch.object(specialist, "run", new=AsyncMock(
+                    return_value=SimpleNamespace(text="synthetic specialist output")
+                )) as run:
+                    response = asyncio.run(delegate.invoke(arguments={"task":"synthetic task"}))
+                run.assert_awaited_once()
+                self.assertEqual(response, "synthetic specialist output")
