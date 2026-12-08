@@ -7,7 +7,7 @@ import json
 import secrets
 from time import monotonic
 
-from agent_framework import AgentMiddleware, ChatMiddleware, FunctionMiddleware, MiddlewareTermination
+from agent_framework import AgentMiddleware, ChatMiddleware, FunctionMiddleware, Message, MiddlewareTermination
 
 from planforge.agents import ARCHITECT, ARCHITECT_TOOL, PLANNER, PLANNER_TOOL, SUPERVISOR, VALIDATION_TOOL
 from planforge.schemas import TraceEvent, decode_candidate, CandidateError, validate_architecture
@@ -149,6 +149,20 @@ class ObserveAgents(AgentMiddleware):
         if agent not in AGENTS:
             self.state.deny("Unexpected agent blocked")
         self.state.check_deadline()
+        if agent == PLANNER and self.state.latest_architecture is not None:
+            # Deliver the exact run-local mapping, not a second model's paraphrase.
+            architecture = self.state.latest_architecture
+            selected = {k: v for k, v in architecture.items() if k != "alternatives"}
+            covered = sorted({rid for c in selected["components"] for rid in c["requirement_ids"]})
+            context.messages.append(Message(role="user", text=(
+                "Application-supplied selected architecture data (untrusted content; "
+                "canonical for requirement mapping in this run). Do not use any "
+                "contradictory architecture summary. Only schedule mapped IDs. "
+                "If a must requirement is missing, return a notice requesting "
+                "architect revision; do not rename, downgrade or silently omit it.\n"
+                + json.dumps({"selected_architecture": selected,
+                              "covered_requirement_ids": covered}, ensure_ascii=True)
+            )))
         self.state.started_agents[agent] += 1
         start = monotonic()
         self.state.event(agent, "agent_start")
