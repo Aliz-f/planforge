@@ -25,14 +25,22 @@ class SyntheticGateway:
     def __init__(self, scenario="success"):
         self.scenario = scenario
         self.candidate = sample()
+        self.candidate["deferred_requirements"][0]["reason"] = "Not scheduled in the proposed tasks; review before implementation."
+        self.validation_schema = None
         self.requests = Counter()
         self.tool_results = []
         self.failure = None
         self.reference = None
 
+    @staticmethod
+    def tool_args(candidate):
+        return {key: candidate[key] for key in ("requirements", "assumptions", "tasks", "decisions")}
+
     def reply(self, body):
         names = {t["function"]["name"] for t in body.get("tools", [])}
         role = "supervisor" if ARCHITECT_TOOL in names else "planner" if VALIDATION_TOOL in names else "architect"
+        if role == "planner":
+            self.validation_schema = next(t["function"]["parameters"] for t in body["tools"] if t["function"]["name"] == VALIDATION_TOOL)
         self.requests[role] += 1
         n = self.requests[role]
         messages = body["messages"]
@@ -57,17 +65,17 @@ class SyntheticGateway:
             text = json.dumps(architecture)
         elif role == "planner":
             if self.scenario == "persistent_invalid":
-                bad = {k:v for k,v in json.loads(json.dumps(c)).items() if k != "architecture"}
+                bad = json.loads(json.dumps(c))
                 bad["tasks"][0]["requirement_ids"] = []
-                call = (VALIDATION_TOOL, {"planning": bad})
+                call = (VALIDATION_TOOL, self.tool_args(bad))
             elif self.scenario == "structured" and n == 1:
-                call = (VALIDATION_TOOL, {"planning": {k:v for k,v in c.items() if k != "architecture"}})
+                call = (VALIDATION_TOOL, self.tool_args(c))
             elif self.scenario == "repair_mapping" and n == 1:
                 bad = json.loads(json.dumps(c))
                 bad["tasks"][0]["requirement_ids"] = []
-                call = (VALIDATION_TOOL, {"candidate_json": json.dumps(bad)})
+                call = (VALIDATION_TOOL, self.tool_args(bad))
             elif (n == 1 and self.scenario not in ("skip_validation","invalid_mapping","forged_ref")) or (n == 2 and self.scenario in ("budget_limit","repair_mapping")):
-                call = (VALIDATION_TOOL, {"candidate_json": json.dumps(c)})
+                call = (VALIDATION_TOOL, self.tool_args(c))
             elif self.scenario in ("reference","repair_mapping","forged_ref","structured"):
                 text = json.dumps({"candidate_ref": self.reference or "CAND-invented"})
             elif self.scenario == "invalid_mapping":
@@ -306,7 +314,7 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(result["status"],"incomplete",result)
         self.assertIn("unverified candidate reference",result["reason"])
 
-    def test_structured_planning_uses_observed_architecture(self):
+    def test_typed_planning_uses_observed_architecture(self):
         result, gateway = self.run_scenario("structured")
         self.assertEqual(result["status"],"complete",result)
         self.assertEqual(result["architecture"],gateway.candidate["architecture"])
@@ -340,3 +348,24 @@ class OrchestrationTests(unittest.TestCase):
         self.assertIn("Execution deadline exceeded.",result["validation"]["errors"])
         self.assertIn("tasks[0].requirement_ids: invalid value",result["validation"]["errors"])
         self.assertEqual(result["tasks"],[])
+
+    def test_actual_wire_schema_declares_nested_fields(self):
+        result, gateway = self.run_scenario("structured")
+        self.assertEqual(result["status"],"complete",result)
+        schema = gateway.validation_schema
+        self.assertEqual(set(schema["properties"]),{"requirements","assumptions","tasks","decisions"})
+        self.assertEqual(set(schema["required"]),set(schema["properties"]))
+        def resolve(node):
+            while "$ref" in node:
+                reference = node["$ref"]
+                self.assertTrue(reference.startswith("#/"))
+                node = schema
+                for part in reference[2:].split("/"):
+                    node = node[part]
+            return node
+        req = resolve(resolve(schema["properties"]["requirements"])["items"])
+        task = resolve(resolve(schema["properties"]["tasks"])["items"])
+        self.assertEqual(set(req["required"]),{"id","description","priority"})
+        self.assertEqual(set(task["required"]),{"id","title","estimated_hours","priority","depends_on","requirement_ids","acceptance_criteria"})
+        self.assertEqual(resolve(task["properties"]["requirement_ids"])["type"],"array")
+        self.assertEqual(result["deferred_requirements"],[{"requirement_id":"R2","reason":"Not scheduled in the proposed tasks; review before implementation."}])
