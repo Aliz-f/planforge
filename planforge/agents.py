@@ -57,7 +57,8 @@ class AgentBundle:
 def build_agents(settings: Settings, *, capacity_hours: Number,
                  client: Any = None,
                  middleware: Sequence[Any] = (),
-                 validation_observer: Callable[[str, str], str | None] | None = None) -> AgentBundle:
+                 validation_observer: Callable[[str, str], str | None] | None = None,
+                 architecture_provider: Callable[[], dict | None] | None = None) -> AgentBundle:
     """Construct exactly three native agents with least-privilege tool wiring.
 
     client injection permits offline tests; middleware is trusted application
@@ -70,9 +71,29 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
         client = create_client(settings)
 
     @tool(name=VALIDATION_TOOL, approval_mode="never_require")
-    def check_candidate(candidate_json: str) -> str:
-        """Validate full candidate JSON using the application's fixed capacity."""
-        result = evaluate_candidate_json(candidate_json, capacity_hours)
+    def check_candidate(candidate_json: str = "", planning: dict[str, Any] | None = None) -> str:
+        """Validate planning object (requirements, assumptions, tasks, deferred_requirements, decisions).
+        The application supplies the observed architecture and fixed capacity. Alternatively,
+        candidate_json accepts the legacy full six-key JSON string. Supply exactly one.
+        """
+        problem = None
+        if planning is not None:
+            if candidate_json or set(planning) != {"requirements", "assumptions", "tasks", "deferred_requirements", "decisions"}:
+                problem = "Planning object must contain exactly requirements, assumptions, tasks, deferred_requirements and decisions"
+            else:
+                architecture = architecture_provider() if architecture_provider is not None else None
+                if architecture is None:
+                    problem = "No successful architect artifact available; delegate architecture first"
+                else:
+                    try:
+                        candidate_json = json.dumps({**planning, "architecture": architecture}, allow_nan=False, ensure_ascii=True)
+                    except (ValueError, TypeError, RecursionError, OverflowError):
+                        problem = "Planning object is not valid bounded JSON"
+        if problem:
+            result = json.dumps({"valid":False,"total_hours":None,"capacity_hours":capacity_hours,"errors":[problem]})
+            candidate_json = ""
+        else:
+            result = evaluate_candidate_json(candidate_json, capacity_hours)
         if validation_observer is not None:
             reference = validation_observer(candidate_json, result)
             if reference is not None:
@@ -99,7 +120,7 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
     )
     planner_tool = planner.as_tool(
         name=PLANNER_TOOL,
-        description="Delegate the full requirements, assumptions, exact architect JSON and capacity. Planner must call check_candidate and return its successful candidate_ref, or a clarification notice.",
+        description="Delegate requirements, assumptions, architecture summary and capacity. Planner calls check_candidate with structured planning object; application attaches observed architecture. Return successful candidate_ref or notice.",
     )
     supervisor = Agent(
         **shared, name=SUPERVISOR, description="Requirements engineer and planning supervisor",

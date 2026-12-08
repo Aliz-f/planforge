@@ -128,3 +128,21 @@ class AgentTests(unittest.TestCase):
                 run.assert_called_once()
                 self.assertEqual(run.call_args.args[0], "synthetic task")
                 self.assertEqual(response[0].text, "synthetic specialist output")
+
+    def test_structured_planning_requires_observed_architecture(self):
+        bundle = self.build()
+        planning = {k:v for k,v in sample().items() if k != "architecture"}
+        result = json.loads(asyncio.run(bundle.validation_tool.invoke(
+            arguments={"planning": planning}
+        ))[0].text)
+        self.assertFalse(result["valid"])
+        self.assertIn("No successful architect artifact available; delegate architecture first",result["errors"])
+
+    def test_structured_planning_cannot_override_architecture(self):
+        bundle = build_agents(self.settings,capacity_hours=10,client=self.client,
+                              architecture_provider=lambda:sample()["architecture"])
+        result = json.loads(asyncio.run(bundle.validation_tool.invoke(
+            arguments={"planning": sample()}
+        ))[0].text)
+        self.assertFalse(result["valid"])
+        self.assertIn("Planning object must contain exactly requirements, assumptions, tasks, deferred_requirements and decisions",result["errors"])

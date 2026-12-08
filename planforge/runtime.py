@@ -47,6 +47,11 @@ class RunState:
         self.candidates = {}
         self.planner_refs = set()
         self.diagnostics = []
+        self.last_validation_errors = []
+        self.validation_attempts = 0
+        self.max_validation_attempts = 1 + max_revisions
+        self.validation_callbacks = 0
+        self.latest_architecture = None
         self.delegate_outputs = {name: set() for name in DELEGATES}
         self.successful_checks = 0
         self.blocked = None
@@ -77,14 +82,24 @@ class RunState:
             self.deny("Tool-call budget exhausted", OWNERS[name], name)
         if name in DELEGATES and self.delegations[name] >= self.max_delegations:
             self.deny("Specialist revision limit exhausted", OWNERS[name], name)
+        if name == VALIDATION_TOOL:
+            if self.validation_attempts >= self.max_validation_attempts:
+                self.deny("Planner validation attempt limit exhausted", PLANNER, name)
+            self.validation_attempts += 1
         self.calls += 1
         if name in DELEGATES:
             self.delegations[name] += 1
 
     def record_validation(self, candidate_json, result_json):
         """Keep valid candidates only in this run; issue an opaque selection reference."""
+        self.validation_callbacks += 1
         try:
-            if json.loads(result_json).get("valid") is True:
+            result = json.loads(result_json)
+            if result.get("valid") is not True:
+                # The callback produces fixed validator messages, never raw model values.
+                self.last_validation_errors = result["errors"][:16]
+                return None
+            if result.get("valid") is True:
                 candidate = decode_candidate(candidate_json)
                 digest = fingerprint(candidate)
                 self.validated.add(digest)
@@ -94,6 +109,9 @@ class RunState:
         except (ValueError, TypeError, RecursionError):
             pass
         return None
+
+    def failure_errors(self, reason):
+        return list(dict.fromkeys([reason, *self.last_validation_errors, *self.diagnostics]))
 
     def diagnostic(self, message):
         if message not in self.diagnostics:
@@ -166,9 +184,12 @@ class BoundTools(FunctionMiddleware):
         start = monotonic()
         self.state.event(owner, "tool_start", name)
         prior_starts = self.state.started_agents[DELEGATES[name]] if name in DELEGATES else 0
+        prior_callbacks = self.state.validation_callbacks
         try:
             await call_next()
         except BaseException:
+            if name in DELEGATES and self.state.started_agents[DELEGATES[name]] > prior_starts:
+                self.state.event(DELEGATES[name], "agent_end", status="error", start=start)
             self.state.event(owner, "tool_end", name, "error", start)
             raise
         # Successful SDK dispatch alone is insufficient if the returned tool
@@ -207,6 +228,8 @@ class BoundTools(FunctionMiddleware):
             if ok:
                 self.state.finished_delegates[name] += 1
                 self.state.delegate_outputs[name].add(output_digest)
+                if name == ARCHITECT_TOOL:
+                    self.state.latest_architecture = response
                 if planner_ref is not None:
                     self.state.planner_refs.add(planner_ref)
             else:
@@ -214,5 +237,8 @@ class BoundTools(FunctionMiddleware):
         elif ok:
             self.state.successful_checks += 1
         else:
-            self.state.diagnostic("Planner validation tool rejected a candidate")
+            if self.state.validation_callbacks == prior_callbacks:
+                self.state.diagnostic("Planner tool arguments rejected before validation callback")
+            else:
+                self.state.diagnostic("Planner validation tool rejected a candidate")
         self.state.event(owner, "tool_end", name, "ok" if ok else "error", start)

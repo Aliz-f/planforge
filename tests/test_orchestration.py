@@ -56,13 +56,19 @@ class SyntheticGateway:
                 architecture["rationale"] = "Different specialist architecture"
             text = json.dumps(architecture)
         elif role == "planner":
-            if self.scenario == "repair_mapping" and n == 1:
+            if self.scenario == "persistent_invalid":
+                bad = {k:v for k,v in json.loads(json.dumps(c)).items() if k != "architecture"}
+                bad["tasks"][0]["requirement_ids"] = []
+                call = (VALIDATION_TOOL, {"planning": bad})
+            elif self.scenario == "structured" and n == 1:
+                call = (VALIDATION_TOOL, {"planning": {k:v for k,v in c.items() if k != "architecture"}})
+            elif self.scenario == "repair_mapping" and n == 1:
                 bad = json.loads(json.dumps(c))
                 bad["tasks"][0]["requirement_ids"] = []
                 call = (VALIDATION_TOOL, {"candidate_json": json.dumps(bad)})
             elif (n == 1 and self.scenario not in ("skip_validation","invalid_mapping","forged_ref")) or (n == 2 and self.scenario in ("budget_limit","repair_mapping")):
                 call = (VALIDATION_TOOL, {"candidate_json": json.dumps(c)})
-            elif self.scenario in ("reference","repair_mapping","forged_ref"):
+            elif self.scenario in ("reference","repair_mapping","forged_ref","structured"):
                 text = json.dumps({"candidate_ref": self.reference or "CAND-invented"})
             elif self.scenario == "invalid_mapping":
                 text = "Planner could not prepare mapped tasks."
@@ -81,7 +87,7 @@ class SyntheticGateway:
             call = (ARCHITECT_TOOL, {"task":"Design the supplied requirements."})
         elif n == 2:
             call = (PLANNER_TOOL, {"task":"Plan and validate the supplied candidate."})
-        elif self.scenario in ("reference","repair_mapping","forged_ref","unpublished_ref"):
+        elif self.scenario in ("reference","repair_mapping","forged_ref","unpublished_ref","structured"):
             text = json.dumps({"candidate_ref": self.reference or "CAND-invented"})
         else:
             result = json.loads(json.dumps(c))
@@ -299,3 +305,19 @@ class OrchestrationTests(unittest.TestCase):
         self.assertIsNotNone(gateway.reference)
         self.assertEqual(result["status"],"incomplete",result)
         self.assertIn("unverified candidate reference",result["reason"])
+
+    def test_structured_planning_uses_observed_architecture(self):
+        result, gateway = self.run_scenario("structured")
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(result["architecture"],gateway.candidate["architecture"])
+        self.assertEqual(gateway.requests["planner"],2)
+
+    def test_persistent_invalid_mapping_stops_after_three_attempts(self):
+        result, gateway = self.run_scenario("persistent_invalid")
+        self.assertNotEqual(result["status"],"complete",result)
+        starts = [e for e in result["trace"] if e["tool_name"]==VALIDATION_TOOL and e["event"]=="tool_start"]
+        self.assertEqual(len(starts),3,result)
+        self.assertIn("Planner validation attempt limit exhausted",result["reason"])
+        self.assertIn("tasks[0].requirement_ids: invalid value",result["validation"]["errors"])
+        self.assertTrue(any(e["event"]=="limit" for e in result["trace"]))
+        self.assertLessEqual(gateway.requests["planner"],4)
