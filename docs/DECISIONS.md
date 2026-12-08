@@ -14,5 +14,4 @@ Status: proposed baseline until foundation reviewed. Record date, status, contex
 | ADR-008 | Private development; source ZIP or public repo at submission | Avoid accidental publication; public visibility and license require team agreement |
 | ADR-009 | Required core before optional integration | Protect deadline; B/C can build offline components after contract review |
 | ADR-010 | Actual verification evidence distinct from targets | No false pass claims; campus-only live tests run by team |
-
 | ADR-011 | uv project management, Python 3.12 minor pinned, committed uv.lock | User requested uv; one manifest and reproducible transitive resolution. Use locked sync/run in CI, local development and Docker. No dual requirements file; dependency changes reviewed with lock. |

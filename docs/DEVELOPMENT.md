@@ -1,6 +1,6 @@
 # Development environment — uv
 
-Canonical sources: pyproject.toml (direct dependencies and supported Python), uv.lock (resolved dependencies), .python-version (Python 3.12). uv creates .venv automatically. Do not commit .venv. Use the same lock on all team machines and CI; Python patch updates within 3.12 are permitted.
+Canonical sources: pyproject.toml (direct dependencies and supported Python), uv.lock (resolved dependencies), .python-version (Python 3.12). uv creates .venv automatically. Do not commit .venv. CI uses uv 0.13.9; use the same release where practical, or a compatible uv release that accepts the committed lock without changes. Use the same lock on all team machines and CI; Python patch updates within 3.12 are permitted.
 
 ## Daily workflow
     uv --version

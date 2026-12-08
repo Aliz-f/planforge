@@ -9,6 +9,7 @@ An agentic software project planning system that converts natural-language ideas
 - [Specification](docs/SPECIFICATION.md), [architecture](docs/ARCHITECTURE.md), [contracts](docs/CONTRACTS.md), [decisions](docs/DECISIONS.md).
 - [Roadmap](docs/ROADMAP.md), [backlog](docs/BACKLOG.md), [team workflow](CONTRIBUTING.md).
 - [Configuration](docs/CONFIGURATION.md), [verification](docs/VERIFICATION.md), [evaluation](docs/EVALUATION.md), [AI usage](docs/AI_USAGE.md).
+- [Development environment](docs/DEVELOPMENT.md): uv dependency policy and commands.
 - [Local validation](docs/LOCAL_VALIDATION.md): copy-paste commands and approval gates.
 
 ## Setup (uv)
