@@ -398,6 +398,13 @@ class BoundTools(FunctionMiddleware):
                 if planner_ref is not None:
                     self.state.planner_refs.add(planner_ref)
                     self.state.latest_planner_ref = planner_ref
+                    if self.state.critic_enabled:
+                        # This is an application-owned handoff, not a review.
+                        context.result = Message(role="user", contents=json.dumps({
+                            "valid": True, "candidate_ref": planner_ref, "review_required": True,
+                            "next_action": "Call consult_critic on this published candidate before final selection. "
+                                           "Only an actual approving review permits completion.",
+                        }, ensure_ascii=True)).contents
                 if name == CRITIC_TOOL:
                     reference, candidate = target
                     if self.state.review_baseline is None:

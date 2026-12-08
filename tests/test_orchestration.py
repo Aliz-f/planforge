@@ -218,6 +218,8 @@ class SyntheticGateway:
                 "critic_downgrade":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,PLANNER_TOOL,CRITIC_TOOL],
                 "critic_major":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
                 "critic_skip":[ARCHITECT_TOOL,PLANNER_TOOL],
+                "critic_recover":[ARCHITECT_TOOL,PLANNER_TOOL],
+                "critic_recover_forged":[ARCHITECT_TOOL,PLANNER_TOOL],
                 "critic_bad":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
                 "critic_secret":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
                 "critic_first":[CRITIC_TOOL,ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
@@ -225,7 +227,11 @@ class SyntheticGateway:
                 "critic_scope":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
             }
             order = orders[self.scenario]
-            if n <= len(order):
+            if self.scenario == "critic_recover" and n == 4:
+                call = (CRITIC_TOOL,{"task":"Review the published candidate."})
+            elif self.scenario == "critic_recover_forged" and n >= 3:
+                text = json.dumps({"candidate_ref":"CAND-invented"})
+            elif n <= len(order):
                 call = (order[n-1],{"task":"Review or prepare the actual project candidate."})
             else:
                 text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
