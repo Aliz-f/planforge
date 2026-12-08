@@ -45,7 +45,7 @@ class SyntheticGateway:
             if scenario == "scope_blocked":
                 self.candidate["tasks"][0]["depends_on"] = ["T2"]
                 self.candidate["tasks"][1]["depends_on"] = []
-        if scenario == "coverage_mandatory":
+        if scenario in ("coverage_mandatory","fallback_missing_must"):
             self.candidate["requirements"][1]["priority"] = "must"
             self.candidate["architecture"]["components"][0]["requirement_ids"].append("R2")
             self.candidate["tasks"].append({
@@ -102,7 +102,12 @@ class SyntheticGateway:
                         "requirement_ids":["R1"] if i < 6 else ["R1","R1"],
                     })
                 architecture["components"][0]["name"] = "rejected-raw-marker"
-            elif self.scenario == "coverage_mandatory" and n == 1:
+            elif self.scenario in ("transactional_architecture","fallback_missing_must") and n > 1:
+                architecture.pop("alternatives")
+                architecture["rejected-private-field-marker"] = "rejected-raw-marker"
+            elif self.scenario == "no_accepted_arch_cap":
+                architecture.pop("alternatives")
+            elif self.scenario in ("coverage_mandatory","fallback_missing_must") and n == 1:
                 architecture = json.loads(json.dumps(architecture))
                 architecture["components"][0]["requirement_ids"].remove("R2")
             elif self.scenario == "different_architecture":
@@ -125,6 +130,12 @@ class SyntheticGateway:
                     call = (VALIDATION_TOOL,self.tool_args(c))
                 else:
                     text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
+            elif self.scenario == "fallback_missing_must":
+                if n == 1:
+                    call = (VALIDATION_TOOL,self.tool_args(c))
+                else:
+                    text = json.dumps({"reason":"Mandatory architecture mapping missing.",
+                                       "next_action":"Revise architecture to cover all mandatory requirements."})
             elif self.scenario == "coverage_mandatory":
                 if n in (1,3):
                     call = (VALIDATION_TOOL,self.tool_args(c))
@@ -148,7 +159,7 @@ class SyntheticGateway:
             elif self.scenario == "scope_blocked":
                 text = json.dumps({"reason":"Protected work exceeds capacity.",
                                    "next_action":"Revise scope or increase capacity."})
-            elif self.scenario in ("reference","repair_mapping","forged_ref","structured","scope_reduce","architect_gate_repair","planner_first"):
+            elif self.scenario in ("reference","repair_mapping","forged_ref","structured","scope_reduce","architect_gate_repair","planner_first","failed_arch_revision","transactional_architecture"):
                 text = json.dumps({"candidate_ref": self.reference or "CAND-invented"})
             elif self.scenario == "invalid_mapping":
                 text = "Planner could not prepare mapped tasks."
@@ -177,18 +188,23 @@ class SyntheticGateway:
                 call = (PLANNER_TOOL,{"task":"Plan and validate the supplied candidate."})
             else:
                 text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
-        elif self.scenario in ("architect_gate_repair","planner_first","failed_arch_revision","architect_gate_loop"):
+        elif self.scenario in ("architect_gate_repair","planner_first","failed_arch_revision","architect_gate_loop",
+                               "transactional_architecture","fallback_missing_must","no_accepted_arch_cap","accepted_arch_cap_loop"):
             orders = {
                 "architect_gate_repair": [ARCHITECT_TOOL, PLANNER_TOOL, ARCHITECT_TOOL, PLANNER_TOOL],
                 "planner_first": [PLANNER_TOOL, ARCHITECT_TOOL, PLANNER_TOOL],
                 "failed_arch_revision": [ARCHITECT_TOOL, ARCHITECT_TOOL, PLANNER_TOOL],
                 "architect_gate_loop": [ARCHITECT_TOOL] + [PLANNER_TOOL]*20,
+                "transactional_architecture": [ARCHITECT_TOOL]*4 + [PLANNER_TOOL],
+                "fallback_missing_must": [ARCHITECT_TOOL]*4 + [PLANNER_TOOL],
+                "no_accepted_arch_cap": [ARCHITECT_TOOL]*20,
+                "accepted_arch_cap_loop": [ARCHITECT_TOOL]*20,
             }
             order = orders[self.scenario]
             if n <= len(order):
                 call = (order[n-1],{"task":"Use the original requirements and repair any invalid fields."})
-            elif self.scenario == "failed_arch_revision":
-                text = json.dumps({"reason":"Architecture rejected.","next_action":"Repair architecture."})
+            elif self.scenario == "fallback_missing_must":
+                text = json.dumps({"reason":"Mandatory architecture mapping missing.","next_action":"Repair architecture."})
             else:
                 text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
         elif self.scenario == "repair_comparison":
@@ -320,7 +336,7 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(result["tasks"],[])
 
     def test_revision_limit(self):
-        result, gateway = self.run_scenario("revision_limit",max_revisions=0)
+        result, gateway = self.run_scenario("no_accepted_arch_cap",max_revisions=0)
         self.assertNotEqual(result["status"],"complete",result)
         self.assertEqual(gateway.requests["architect"],1)
         self.assertTrue(any(e["event"]=="limit" for e in result["trace"]))
@@ -645,10 +661,55 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(len([e for e in result["trace"] if e["event"]=="limit"]),1)
         self.assertIsNone(result["planning_analysis"])
 
-    def test_rejected_architect_revision_cannot_reuse_stale_latest_artifact(self):
+    def test_failed_architect_revision_preserves_prior_accepted_design(self):
         result,gateway = self.run_scenario("failed_arch_revision")
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(gateway.requests,{"supervisor":4,"architect":2,"planner":2})
+        self.assertEqual(result["architecture"],gateway.candidate["architecture"])
+        self.assertNotIn("rejected-raw-marker",json.dumps(result))
+        self.assertEqual([e["status"] for e in result["trace"] if e["tool_name"]==ARCHITECT_TOOL
+                          and e["event"]=="tool_end"],["ok","error"])
+
+    def test_live_failure_sequence_recovers_without_extra_architect_attempt(self):
+        result,gateway = self.run_scenario("transactional_architecture")
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(gateway.requests,{"supervisor":6,"architect":3,"planner":2})
+        self.assertEqual(result["architecture"],gateway.candidate["architecture"])
+        self.assertEqual([e["status"] for e in result["trace"] if e["tool_name"]==ARCHITECT_TOOL
+                          and e["event"]=="tool_end"],["ok","error","error","error"])
+        messages = gateway.supervisor_messages[4]
+        notices = [json.loads(m["content"]) for m in messages if m["role"]=="tool"]
+        self.assertEqual(len(notices),4)
+        self.assertTrue(notices[0]["valid"])
+        self.assertEqual(notices[0]["architecture"],gateway.candidate["architecture"])
+        self.assertEqual(notices[0]["architect_attempts_remaining"],2)
+        for notice in notices[1:]:
+            self.assertFalse(notice["valid"])
+            self.assertEqual(notice["accepted_architecture"],gateway.candidate["architecture"])
+        self.assertIn("architecture: missing required fields: alternatives",notices[1]["errors"])
+        self.assertIn("architecture: unexpected fields present",notices[1]["errors"])
+        self.assertEqual(notices[3]["architect_attempts_remaining"],0)
+        self.assertEqual(notices[3]["errors"],["Specialist revision limit exhausted"])
+        self.assertNotIn("rejected-private-field-marker",json.dumps(messages))
+        self.assertNotIn("rejected-raw-marker",json.dumps(messages))
+        self.assertEqual(result["planning_analysis"]["total_effort_hours"],8)
+        self.assertEqual(result["planning_analysis"]["ideal_parallel_hours"],8)
+
+    def test_retained_architecture_does_not_bypass_mandatory_coverage(self):
+        result,gateway = self.run_scenario("fallback_missing_must")
         self.assertEqual(result["status"],"incomplete",result)
-        self.assertEqual(gateway.requests["architect"],2)
-        self.assertEqual(gateway.requests["planner"],0)
-        self.assertIn("Planner delegation requires an accepted architecture",result["validation"]["errors"])
+        self.assertEqual(gateway.requests["architect"],3)
+        self.assertEqual(gateway.requests["planner"],2)
+        self.assertIn("Mandatory requirement missing from architecture",result["validation"]["errors"])
         self.assertIsNone(result["architecture"])
+        self.assertIsNone(result["planning_analysis"])
+        self.assertIsNone(gateway.reference)
+
+    def test_repeated_capped_architect_requests_respect_aggregate_budget(self):
+        result,gateway = self.run_scenario("accepted_arch_cap_loop",max_revisions=0,max_tool_calls=4)
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertEqual(gateway.requests["architect"],1)
+        self.assertEqual(gateway.requests["planner"],0)
+        self.assertEqual(result["reason"],"Tool-call budget exhausted")
+        self.assertEqual(len([e for e in result["trace"] if e["event"]=="tool_start"]),4)
+        self.assertEqual(len([e for e in result["trace"] if e["event"]=="limit"]),1)

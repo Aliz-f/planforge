@@ -223,6 +223,14 @@ def validate_architecture(architecture: object) -> list[str]:
         "source_ids": lambda v: _list(v, _text, unique=True),
         "alternatives": lambda v: isinstance(v, list) and 2 <= len(v) <= 3,
     }, "architecture", errors):
+        if isinstance(architecture, dict):
+            expected = {"pattern", "components", "stack", "rationale", "tradeoffs", "source_ids", "alternatives"}
+            missing = sorted(expected - set(architecture))
+            if missing:
+                errors.append("architecture: missing required fields: " + ", ".join(missing))
+            if set(architecture) - expected:
+                # Unknown names are model data and can contain sensitive text.
+                errors.append("architecture: unexpected fields present")
         return errors
     arch = cast(Architecture, architecture)
     if _objects(arch["components"], {
