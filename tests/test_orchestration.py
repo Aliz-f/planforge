@@ -137,7 +137,11 @@ class SyntheticGateway:
                                        "task_ids":["T99"],"requirement_ids":["R1"]}]
             if self.scenario == "critic_secret":
                 review["summary"] = "synthetic-key"
-            text = json.dumps(review)
+            if self.scenario == "critic_format_repair" and n == 2:
+                review["findings"] = [{"severity":"minor","issue":"Gap","recommendation":"Fix",
+                                       "task_ids":["private-unknown-marker"],"requirement_ids":["R1"]}]
+            text = ("private-format-marker" if self.scenario == "critic_format_repair" and n == 1
+                    else json.dumps(review))
         elif role == "planner":
             if self.scenario.startswith("critic_"):
                 if n % 2:
@@ -221,6 +225,7 @@ class SyntheticGateway:
                 "critic_recover":[ARCHITECT_TOOL,PLANNER_TOOL],
                 "critic_recover_forged":[ARCHITECT_TOOL,PLANNER_TOOL],
                 "critic_bad":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
+                "critic_format_repair":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,CRITIC_TOOL,CRITIC_TOOL],
                 "critic_secret":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
                 "critic_first":[CRITIC_TOOL,ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
                 "critic_cap":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,CRITIC_TOOL],
