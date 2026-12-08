@@ -67,4 +67,4 @@ If not checked out before, use git switch --track origin/feat/p01-01-schemas. Th
     uv run --locked --offline python -m unittest discover -s tests -p 'test_agents.py' -v
     uv run --locked --offline python -m unittest discover -s tests -v
 
-If not previously checked out, use git switch --track origin/feat/p01-02-native-agents. After merge use main instead. No live API needed, no new dependencies or configuration. Factory is not a user-facing runner; do not invoke unbounded agents directly as a production CLI. The live core acceptance is P01-05.
+If not previously checked out, use git switch --track origin/feat/p01-02-native-agents. After merge use main instead. Expected 11 agent tests, 48 total. CI 48064776845 verified these counts. No live API needed, no new dependencies or configuration. Factory is not a user-facing runner; do not invoke unbounded agents directly as a production CLI. The live core acceptance is P01-05.
