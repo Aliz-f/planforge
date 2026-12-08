@@ -2,7 +2,7 @@
 
 An agentic software project planning system that converts natural-language ideas into grounded requirements, software architectures and feasible development roadmaps.
 
-**Current status:** Phase 00 foundation merged; Phase 01 core implementation underway. Live provider compatibility passed with Chat Completions; Phase 01.4 exposes the bounded native planning workflow through a CLI with deterministic Markdown/JSON output; Phase 01.5's corrected typed-tool workflow passed its first complete live sample (29/30 h, three native agents and three successful tool calls, 28.112 s). See STATUS and VERIFICATION; separate smoke and broader scenario checks remain open. Start with [STATUS](docs/STATUS.md).
+**Current status:** Phase 00 and original Phase 01 core integrated (PR #23, 92 offline tests, live sample 29/30 h in 28.112 s). Phase 01.6 adds five advanced planning capabilities before RAG integration. Separate smoke and difficult-scope checks remain for Phase 06. Start with [STATUS](docs/STATUS.md).
 
 ## Development policy
 Use issue-based feature branches and validated PRs. Merge commits only; preserve original commit SHAs in main and retain every development branch. No squash, rebase or automatic deletion. Peer approval optional. See [CONTRIBUTING](CONTRIBUTING.md) and ADR-015 for settings and verification.
@@ -10,7 +10,8 @@ Use issue-based feature branches and validated PRs. Merge commits only; preserve
 ## Documentation
 - [AGENTS.md](AGENTS.md): required session startup and handover instructions for all coding assistants.
 - [Specification](docs/SPECIFICATION.md), [architecture](docs/ARCHITECTURE.md), [contracts](docs/CONTRACTS.md), [decisions](docs/DECISIONS.md).
-- [Phase 01 implementation plan](docs/PHASE_01.md): five subphases, scope and acceptance.
+- [Phase 01 implementation plan](docs/PHASE_01.md): original five subphases, scope and evidence.
+- [Phase 01.6 advanced planning](docs/PHASE_01_6.md): five additional capabilities.
 - [Roadmap](docs/ROADMAP.md), [backlog](docs/BACKLOG.md), [team workflow](CONTRIBUTING.md).
 - [Configuration](docs/CONFIGURATION.md), [verification](docs/VERIFICATION.md), [evaluation](docs/EVALUATION.md), [AI usage](docs/AI_USAGE.md).
 - [Development environment](docs/DEVELOPMENT.md): uv dependency policy and commands.

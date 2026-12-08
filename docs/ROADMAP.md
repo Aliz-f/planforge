@@ -4,8 +4,8 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 
 | Phase | Target | Main deliverable | State |
 |---|---|---|---|
-| 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Merged; normal smoke confirmation pending |
-| 01 | Dec 9–10 | Three native agents, tools, CLI | Core live sample passed; PR #23 integration and remaining acceptance checks |
+| 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Integrated; separate smoke tracked for Phase 06 |
+| 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6 enhancements underway |
 | 02 | Dec 9–11 | RAG knowledge and retrieval | Not started |
 | 03 | Dec 9–12 | MCP + SQLite durable memory | Not started |
 | 04 | Dec 12–13 | Minimal Streamlit UI | Not started |
@@ -20,7 +20,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 - [ ] Coordinate teammate access and roles independently of merge.
 - [x] Verify uv lock, locked sync and CI on Python 3.12 (implementation and merged main CI passed).
 - [x] Pass text, native function and nested agent delegation diagnostics (Chat Completions, 2026-12-08).
-- [ ] Verify local .env uses chat_completions with normal smoke; record evidence in #3.
+- [ ] Separate normal smoke (#3): deferred to Phase 06 (#13), not reported yet.
 ## Phase 01
 See [PHASE_01.md](PHASE_01.md) for precise acceptance.
 - [x] 01.1 Shared schemas and deterministic validation (#16): PR #19 merged, source ancestry/retention verified, CI passed.
@@ -28,7 +28,16 @@ See [PHASE_01.md](PHASE_01.md) for precise acceptance.
 - [x] 01.3 Bounded supervisor orchestration and trace (#17 / PR #21): merged with retained source; CI passed.
 - [x] 01.4 CLI and deterministic rendering (#5 / PR #22): merged with retained source, 80 tests passed.
 - [x] 01.5 feasible live sample: complete, 29/30 h, all three native tools OK, 28.112 s; 92 offline tests passed.
-- [ ] 01.5 remaining acceptance (#18): PR #23 integration/ancestry, normal smoke and difficult-scope live evidence. Independent Phase 02 retrieval work may proceed.
+- [x] 01.5 core integration (#18 closed): PR #23 merged at aaede0c1; source retained; final PR and main CI passed. Supplementary smoke/difficult-scope live checks moved to Phase 06.
+
+## Phase 01.6 — Advanced planning capabilities
+User approved all five enhancements on 2026-12-08. Implement sequentially before integrated Phase 02 work; independent knowledge/data components may be coordinated in parallel. See [PHASE_01_6.md](PHASE_01_6.md).
+- [ ] 01.6.1 Interactive requirements clarification (#24).
+- [ ] 01.6.2 Alternative architecture comparison (#25).
+- [ ] 01.6.3 Critical path and optional scope optimization (#26).
+- [ ] 01.6.4 Risk register and mitigation (#27).
+- [ ] 01.6.5 Native Critic agent, opt-in review (#28).
+
 ## Phase 02
 - [ ] Attributed knowledge docs, TF-IDF, retrieval tests.
 - [ ] Architect actually calls retriever; citations traceable to chunks.
@@ -42,6 +51,7 @@ See [PHASE_01.md](PHASE_01.md) for precise acceptance.
 - [ ] Fresh build, VPN connectivity, restart/recreate persistence.
 ## Phase 06
 - [ ] Offline/live functional and safety tests; record actual results.
+- [ ] Record separate normal provider smoke (#3) and difficult-scope live check; verify advanced planning live scenarios and integrated features. Do not rerun successful core sample solely to record evidence.
 - [ ] Confirm requirements and evaluation plan; freeze features.
 ## Phase 07
 - [ ] README setup, sample data, dependency versions, final clean run.
