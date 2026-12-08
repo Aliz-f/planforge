@@ -10,7 +10,7 @@ from time import monotonic
 from agent_framework import AgentMiddleware, ChatMiddleware, FunctionMiddleware, MiddlewareTermination
 
 from planforge.agents import ARCHITECT, ARCHITECT_TOOL, PLANNER, PLANNER_TOOL, SUPERVISOR, VALIDATION_TOOL
-from planforge.schemas import TraceEvent, decode_candidate, CandidateError
+from planforge.schemas import TraceEvent, decode_candidate, CandidateError, validate_architecture
 
 DELEGATES = {ARCHITECT_TOOL: ARCHITECT, PLANNER_TOOL: PLANNER}
 OWNERS = {ARCHITECT_TOOL: SUPERVISOR, PLANNER_TOOL: SUPERVISOR, VALIDATION_TOOL: PLANNER}
@@ -199,7 +199,10 @@ class BoundTools(FunctionMiddleware):
         try:
             response = decode_candidate(content_text(context.result))
             if name == ARCHITECT_TOOL:
-                ok = set(response) == {"pattern","components","stack","rationale","tradeoffs","source_ids"}
+                architecture_errors = validate_architecture(response)
+                ok = not architecture_errors
+                for error in architecture_errors[:16]:
+                    self.state.diagnostic(error)
             elif name == PLANNER_TOOL:
                 if set(response) == {"candidate_ref"}:
                     reference = response["candidate_ref"]

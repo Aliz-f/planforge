@@ -55,7 +55,7 @@ def render_markdown(result: PlanResult) -> str:
                   for r in result["requirements"]]
         lines += ["", "## Assumptions", ""]
         lines += [f"- {plain(a)}" for a in result["assumptions"]] or ["None recorded."]
-        lines += ["", "## Architecture", "", f"**Pattern:** {plain(arch['pattern'])}",
+        lines += ["", "## Architecture", "", f"**Selected pattern:** {plain(arch['pattern'])}",
                   "", f"**Rationale:** {plain(arch['rationale'])}",
                   "", "### Technology stack", ""]
         lines += [f"- {plain(s)}" for s in arch["stack"]]
@@ -65,6 +65,14 @@ def render_markdown(result: PlanResult) -> str:
                       f"  - Requirements: {', '.join(plain(r) for r in c['requirement_ids'])}"]
         lines += ["", "### Tradeoffs", ""]
         lines += [f"- {plain(t)}" for t in arch["tradeoffs"]] or ["None recorded."]
+        lines += ["", "### Architecture comparison", "",
+                  f"Selected: **{plain(arch['pattern'])}**. See the rationale, stack and tradeoffs above."]
+        for option in arch["alternatives"]:
+            lines += ["", f"#### {plain(option['pattern'])} — not selected", "",
+                      f"- Advantages: {plain(option['advantages'])}",
+                      f"- Disadvantages: {plain(option['disadvantages'])}",
+                      f"- Reason not selected: {plain(option['reason_not_selected'])}"]
+        lines += ["", "Comparisons are qualitative proposals, not measured benchmarks or cost estimates."]
         lines += ["", "### Knowledge sources", ""]
         lines += [f"- {plain(s)}" for s in arch["source_ids"]] or [
             "No retrieved knowledge sources. This plan is not externally grounded by RAG."

@@ -128,11 +128,11 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
     )
     architect_tool = architect.as_tool(
         name=ARCHITECT_TOOL,
-        description="Ask the architect to propose architecture JSON from requirements, assumptions, constraints and capacity.",
+        description="Ask the architect to select one concrete architecture and compare two other plausible options, returning architecture JSON from requirements, constraints and capacity.",
     )
     planner_tool = planner.as_tool(
         name=PLANNER_TOOL,
-        description="Delegate requirements, assumptions, architecture summary and capacity. Planner calls check_candidate with typed requirements, assumptions, tasks and decisions; application attaches observed architecture and derives optional deferrals. Return successful candidate_ref or notice.",
+        description="Delegate requirements, assumptions, selected architecture summary and capacity (not the rejected alternatives). Planner calls check_candidate with typed requirements, assumptions, tasks and decisions; application attaches observed architecture and derives optional deferrals. Return successful candidate_ref or notice.",
     )
     supervisor_instructions = _prompt("supervisor")
     if clarification_enabled:

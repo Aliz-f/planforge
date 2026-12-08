@@ -31,6 +31,12 @@ class Component(TypedDict):
     responsibility: str
     requirement_ids: list[str]
 
+class ArchitectureAlternative(TypedDict):
+    pattern: str
+    advantages: str
+    disadvantages: str
+    reason_not_selected: str
+
 class Architecture(TypedDict):
     pattern: str
     components: list[Component]
@@ -38,6 +44,7 @@ class Architecture(TypedDict):
     rationale: str
     tradeoffs: list[str]
     source_ids: list[str]
+    alternatives: list[ArchitectureAlternative]
 
 class Task(TypedDict):
     id: str
@@ -168,6 +175,40 @@ def _hours(value):
     # Reuse the decimal-aware validator rather than comparing rounded floats.
     return validate_plan([{"id":"probe","estimated_hours":value,"depends_on":[]}], value)["valid"]
 
+def validate_architecture(architecture: object) -> list[str]:
+    """Check selected architecture and alternatives before accepting delegation.
+
+    Structural validation only; relevance, feasibility and tradeoff quality
+    remain matters for human or later Critic review.
+    """
+    errors: list[str] = []
+    text_list = lambda v: _list(v, _text)
+    if not _object(architecture, {
+        "pattern": _text, "components": lambda v: isinstance(v, list),
+        "stack": lambda v: _list(v, _text, nonempty=True, unique=True),
+        "rationale": _text, "tradeoffs": text_list,
+        "source_ids": lambda v: _list(v, _text, unique=True),
+        "alternatives": lambda v: isinstance(v, list) and 2 <= len(v) <= 3,
+    }, "architecture", errors):
+        return errors
+    arch = cast(Architecture, architecture)
+    if _objects(arch["components"], {
+        "id": _id, "name": _text, "responsibility": _text,
+        "requirement_ids": lambda v: _list(v, _id, nonempty=True, unique=True),
+    }, "architecture.components", errors, nonempty=True):
+        if len({c["id"] for c in arch["components"]}) != len(arch["components"]):
+            errors.append("Duplicate component ID")
+    if _objects(arch["alternatives"], {
+        "pattern": _text, "advantages": _text, "disadvantages": _text,
+        "reason_not_selected": _text,
+    }, "architecture.alternatives", errors, nonempty=True):
+        patterns = [arch["pattern"], *(option["pattern"] for option in arch["alternatives"])]
+        normalized = [" ".join(pattern.casefold().split()) for pattern in patterns]
+        if len(set(normalized)) != len(normalized):
+            errors.append("Architecture comparison patterns must be distinct")
+    return errors
+
+
 def _shape(value, errors):
     top = {"requirements", "assumptions", "architecture", "tasks", "deferred_requirements", "decisions"}
     if not isinstance(value, dict) or set(value) != top:
@@ -181,15 +222,9 @@ def _shape(value, errors):
         if not text_list(value[field]):
             errors.append(f"{field}: invalid list")
             ok = False
-    arch = value["architecture"]
-    if not _object(arch, {"pattern":_text,"components":lambda v:isinstance(v,list),
-                         "stack":lambda v:_list(v,_text,nonempty=True),"rationale":_text,
-                         "tradeoffs":text_list,"source_ids":lambda v:_list(v,_text,unique=True)},
-                   "architecture",errors):
-        ok = False
-    elif not _objects(arch["components"], {"id":_id,"name":_text,"responsibility":_text,
-                         "requirement_ids":lambda v:_list(v,_id,nonempty=True,unique=True)},
-                      "architecture.components",errors,nonempty=True):
+    architecture_errors = validate_architecture(value["architecture"])
+    errors.extend(architecture_errors)
+    if architecture_errors:
         ok = False
     if not _objects(value["tasks"], {"id":_id,"title":_text,"estimated_hours":_hours,
                         "priority":_priority,"depends_on":id_list,
@@ -222,8 +257,6 @@ def validate_candidate(candidate: object, capacity_hours: Number | None,
         errors.append("Duplicate requirement ID")
     priorities = {r["id"]:r["priority"] for r in requirements}
     components = draft["architecture"]["components"]
-    if len({c["id"] for c in components}) != len(components):
-        errors.append("Duplicate component ID")
     arch_ids = {rid for component in components for rid in component["requirement_ids"]}
     task_ids = {rid for task in draft["tasks"] for rid in task["requirement_ids"]}
     deferred = [entry["requirement_id"] for entry in draft["deferred_requirements"]]

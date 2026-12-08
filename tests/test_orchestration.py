@@ -67,6 +67,11 @@ class SyntheticGateway:
             architecture = dict(c["architecture"])
             if self.scenario == "different_architecture":
                 architecture["rationale"] = "Different specialist architecture"
+            elif self.scenario == "missing_comparison" or (self.scenario == "repair_comparison" and n == 1):
+                architecture.pop("alternatives")
+            elif self.scenario == "duplicate_comparison":
+                architecture["alternatives"] = [dict(option) for option in architecture["alternatives"]]
+                architecture["alternatives"][0]["pattern"] = architecture["pattern"]
             text = json.dumps(architecture)
         elif role == "planner":
             if self.scenario == "persistent_invalid":
@@ -103,6 +108,13 @@ class SyntheticGateway:
             text = json.dumps({"reason":"Clarification needed.","next_action":"Specify database constraints."})
         elif self.scenario == "malformed":
             text = "not valid JSON"
+        elif self.scenario == "repair_comparison":
+            if n <= 2:
+                call = (ARCHITECT_TOOL, {"task":"Design and compare the supplied requirements."})
+            elif n == 3:
+                call = (PLANNER_TOOL, {"task":"Plan and validate the selected architecture."})
+            else:
+                text = json.dumps(c)
         elif n == 1 or (self.scenario == "revision_limit" and n == 2):
             call = (ARCHITECT_TOOL, {"task":"Design the supplied requirements."})
         elif n == 2:
@@ -113,6 +125,8 @@ class SyntheticGateway:
             result = json.loads(json.dumps(c))
             if self.scenario == "changed":
                 result["assumptions"] = ["Changed after validation"]
+            elif self.scenario == "tampered_comparison":
+                result["architecture"]["alternatives"][0]["reason_not_selected"] = "Altered after validation"
             elif self.scenario == "invalid":
                 result["tasks"][0]["estimated_hours"] = 100
             elif self.scenario == "invalid_mapping":
@@ -381,3 +395,39 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(set(task["required"]),{"id","title","estimated_hours","priority","depends_on","requirement_ids","acceptance_criteria"})
         self.assertEqual(resolve(task["properties"]["requirement_ids"])["type"],"array")
         self.assertEqual(result["deferred_requirements"],[{"requirement_id":"R2","reason":"Not scheduled in the proposed tasks; review before implementation."}])
+
+    def test_comparison_retained_by_candidate_reference(self):
+        result, gateway = self.run_scenario("reference")
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(result["architecture"],gateway.candidate["architecture"])
+        self.assertEqual(gateway.requests,{"supervisor":3,"architect":1,"planner":2})
+        self.assertIn("### Architecture comparison",result["markdown"])
+        self.assertIn("microservices — not selected",result["markdown"])
+
+    def test_malformed_comparison_not_accepted_as_architect_evidence(self):
+        for scenario, diagnostic in (
+            ("missing_comparison","architecture: missing or unexpected fields"),
+            ("duplicate_comparison","Architecture comparison patterns must be distinct"),
+        ):
+            with self.subTest(scenario=scenario):
+                result, _ = self.run_scenario(scenario)
+                self.assertEqual(result["status"],"incomplete",result)
+                self.assertIsNone(result["architecture"])
+                self.assertIn(diagnostic,result["validation"]["errors"])
+                self.assertFalse(any(e["tool_name"]==ARCHITECT_TOOL and e["event"]=="tool_end"
+                                     and e["status"]=="ok" for e in result["trace"]))
+
+    def test_supervisor_can_retry_architect_comparison(self):
+        result, gateway = self.run_scenario("repair_comparison")
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(gateway.requests["architect"],2)
+        self.assertEqual(result["architecture"],gateway.candidate["architecture"])
+        ends = [e["status"] for e in result["trace"]
+                if e["tool_name"]==ARCHITECT_TOOL and e["event"]=="tool_end"]
+        self.assertEqual(ends,["error","ok"])
+
+    def test_comparison_tampering_fails_execution_evidence(self):
+        result, _ = self.run_scenario("tampered_comparison")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertIn("Final architecture differs from successful architect output",result["validation"]["errors"])
+        self.assertIsNone(result["architecture"])

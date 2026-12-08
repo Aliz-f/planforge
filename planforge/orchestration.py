@@ -162,7 +162,8 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                                "Retry planning with the same constraints, or clarify scope if needed.", state=state, validation=checked)
             missing = state.missing_evidence(draft)
             if missing:
-                failed: ValidationResult = {**checked, "valid": False, "errors": missing}
+                failed: ValidationResult = {**checked, "valid": False, "errors": list(dict.fromkeys(
+                    [*missing, *state.last_validation_errors, *state.diagnostics]))}
                 return finish("incomplete", capacity, "Required native execution evidence is missing.",
                                "Retry the planning run.", state=state, validation=failed)
             state.check_deadline()
