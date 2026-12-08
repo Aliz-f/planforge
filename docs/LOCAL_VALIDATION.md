@@ -1,14 +1,15 @@
 # Local validation and merging
 
-## Phase 00 (first PR)
+## Foundation (already merged)
 From existing clean clone or clone repository first:
 
     gh repo clone Aliz-f/planforge
     cd planforge
     git fetch origin
-    git switch --track origin/docs/p00-foundation
+    git switch main
+    git pull --ff-only origin main
 
-If already checked out, use git switch docs/p00-foundation and git pull --ff-only. Do not overwrite local edits.
+The foundation branch is retained for history only. Do not overwrite local edits or develop on it.
 
     uv --version
     uv python install 3.12
@@ -33,16 +34,27 @@ It probes tool selection and delivery of a locally generated token using raw req
 Expected three PASS lines: text generation, native function call and result, native agent-as-tool delegation. Report sanitized output, Python and uv versions; if fail, do not approve compatibility. Check VPN, config, model and framework install. Do not print env or raw provider headers. The smoke probe is not the final multi-agent app.
 
 ## Validate and merge
-Use GitHub PR page or gh pr checks <number> and gh pr view <number>. Inspect the diff, confirm relevant acceptance evidence and successful CI. No teammate review or formal PR approval is required. The author or authorized integration owner may merge only with standard merge commits and retained branches (ADR-015). First verify repository settings in CONTRIBUTING.md; do not merge until merge commits are enabled, squash/rebase disabled and automatic branch deletion disabled. For PR #2:
+Use GitHub PR page or gh pr checks <number> and gh pr view <number>. Inspect the diff, confirm relevant acceptance evidence and successful CI. No teammate review or formal PR approval is required. The author or authorized integration owner may merge only with standard merge commits and retained branches (ADR-015). First verify repository settings in CONTRIBUTING.md; do not merge until merge commits are enabled, squash/rebase disabled and automatic branch deletion disabled. For an open PR, substitute its number and source branch below (example uses the Phase 01 schemas branch):
 
-    gh pr checks 2
-    head=$(gh pr view 2 --json headRefOid --jq .headRefOid)
-    gh pr merge 2 --merge --match-head-commit "$head"
+    gh pr checks 19
+    head=$(gh pr view 19 --json headRefOid --jq .headRefOid)
+    gh pr merge 19 --merge --match-head-commit "$head"
     git fetch origin
     git merge-base --is-ancestor "$head" origin/main
-    git ls-remote --exit-code --heads origin refs/heads/docs/p00-foundation
+    git ls-remote --exit-code --heads origin refs/heads/feat/p01-01-schemas
 
 Both checks must succeed. Retain local and remote branches; never delete or rewrite the accepted branch. See CONTRIBUTING.md for general commands. Provider feasibility passed in diagnostics; production core live claim still requires its own live acceptance tests. Switch main and pull --ff-only after merge.
 
 ## Later phases
 Use uv commands and the committed lockfile for every validation. Every PR lists exact offline commands and expected output, plus any live command requiring VPN. Integration PR must include sample run, actual traces, limits, and negative cases. Docker validation must include fresh build, localhost port, restart and persistence checks. Do not fabricate verification.
+
+## Phase 01.1 (schema validation, no live API needed)
+    git fetch origin
+    git switch feat/p01-01-schemas
+    git pull --ff-only
+    uv sync --locked
+    uv run --locked --offline python -m unittest discover -s tests -p 'test_schemas.py' -v
+    uv run --locked --offline python -m unittest discover -s tests -v
+    uv run --locked --offline python -m compileall -q planforge scripts
+
+If not checked out before, use git switch --track origin/feat/p01-01-schemas. The subphase introduces no new dependency or .env variable. Expected schema tests: 14, whole suite: 37. Actual implementation CI passed 37 tests; evidence recorded in PR #19 and VERIFICATION. Once integrated, run the same tests on main. See PHASE_01.md for later gates.
