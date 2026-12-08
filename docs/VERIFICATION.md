@@ -4,12 +4,12 @@
 
 | Check | Evidence/state |
 |---|---|
-| Offline tests | PASS, 17/17 with committed uv.lock, run 48041825037 |
+| Offline tests | PASS, 23/23, diagnostic revision run 48044623042 |
 | Syntax | PASS, compileall under locked environment |
 | CI Python 3.12 | PASS, strict uv CI run 48041825037 (3.12.16) |
 | uv lock and locked sync | PASS, strict committed-lock CI run 48041825037; manifest/lock unchanged |
 | Framework install | PASS, agent framework and dotenv imports in strict locked CI |
-| Real Lehmus text, function, nested delegation | Pending; campus/VPN |
+| Real Lehmus text, function, nested delegation | PASS on Chat Completions, user-run diagnostics 2026-12-08; normal selected-mode smoke pending |
 | Core/RAG/MCP/UI/Docker | Not implemented |
 
 For each PR record date, branch/commit, command, actual exit code/output summary, environment, known limitations and reviewer. Redact credentials and sensitive payload. No invented measurements. Validation currently structural/capacity only, not semantic requirement coverage. Future controls not enforced until integration.
@@ -25,3 +25,16 @@ Consistency audit: corrected capacity comparisons that previously rounded before
 User reported PASS: text generation, then FAIL: ChatClientException. Nested delegation not reached. Independent Responses API text request returned completed response for GPT OSS 120B. No HTTP status or provider error detail available; root cause unresolved. Credentials/raw output omitted. Updated probe compares raw tool selection and round-trip with both native client modes and reports only error class/status/allowlisted hints. No raw or native tool success claimed until actual local evidence. No changes to dependency lock. Offline diagnostic tests use mocked responses, not provider calls.
 
 Diagnostic revision 3bdff72e: [CI run 48044623042](https://github.com/Aliz-f/planforge/actions/runs/48044623042), 23 tests passed, both native client imports succeeded, lock unchanged. Synthetic raw-response tests cover both round trips, missing call/result and safe error summary. CI did not call Lehmus; local --diagnose remains required.
+
+## Provider selection — live evidence (2026-12-08)
+User ran uv run --locked python -m scripts.smoke_test --diagnose on Python 3.12.13, agent-framework 1.26.0, model azsydsttjnlbfjbgqnwd (GPT OSS 120B).
+
+| Stage | Responses | Chat Completions |
+|---|---|---|
+| Raw tool selection | PASS | PASS |
+| Raw tool result round-trip | PASS | PASS |
+| Native text | PASS | PASS |
+| Native function/result | FAIL, one local callback, HTTP 501 | PASS |
+| Native agent-as-tool delegation | Not reached | PASS |
+
+Responses exception chain: ChatClientException > InternalServerError > HTTPStatusError; sanitized hints: tool-result or conversation; unsupported parameter or operation. Exact rejected operation unknown. Validated native modes: chat_completions. ADR-013 selects Chat Completions as default. Evidence is user-reported live output, not CI. No credentials or raw model output recorded. Production agent workflows and MCP still require separate validation. Existing .env must select chat_completions; normal smoke rerun pending.

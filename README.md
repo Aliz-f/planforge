@@ -2,7 +2,7 @@
 
 An agentic software project planning system that converts natural-language ideas into grounded requirements, software architectures and feasible development roadmaps.
 
-**Current status:** Phase 00 foundation under review. The live provider and three-agent workflow are not yet validated. Start with [STATUS](docs/STATUS.md).
+**Current status:** Phase 00 foundation under review. Live provider compatibility passed with Chat Completions; production three-agent workflow is not yet implemented. Start with [STATUS](docs/STATUS.md).
 
 ## Documentation
 - [AGENTS.md](AGENTS.md): required session startup and handover instructions for all coding assistants.
@@ -21,7 +21,7 @@ Install uv using https://docs.astral.sh/uv/getting-started/installation/ (Manjar
     uv run --locked python -m unittest discover -s tests -v
     uv run --locked python -m compileall -q planforge scripts
     test -f .env || cp .env.example .env
-    # Edit .env locally with the course credential.
+    # Edit .env locally with the course credential; set LEHMUS_API_MODE=chat_completions.
     uv run --locked python -m scripts.smoke_test
 
 The initial sync needs access to package repositories (or a populated uv cache). After syncing, offline tests need no LLM, VPN or credentials. `uv run --locked --offline python -m unittest discover -s tests -v` checks without network access. The live smoke test must verify text, an actual function invocation and nested native agent delegation. UI, RAG, MCP, memory and Docker are planned, not implemented in Phase 00.

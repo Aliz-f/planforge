@@ -3,14 +3,13 @@ import io
 import json
 import unittest
 from dataclasses import replace
-from unittest.mock import patch
 
 from planforge.config import Settings
 from scripts.provider_diagnostics import error_summary, raw_probe
 
 class ProviderDiagnosticTests(unittest.TestCase):
     def setUp(self):
-        self.settings = Settings.from_env({"LEHMUS_API_KEY":"synthetic-secret"})
+        self.settings = Settings.from_env({"LEHMUS_API_KEY":"synthetic-secret","LEHMUS_API_MODE":"responses"})
 
     def test_error_summary_never_prints_payload(self):
         class FakeError(Exception):

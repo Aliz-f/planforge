@@ -63,7 +63,7 @@ class Settings:
         model = e.get("LEHMUS_MODEL", "azsydsttjnlbfjbgqnwd")
         if not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", model):
             raise ValueError("LEHMUS_MODEL is invalid")
-        api_mode = e.get("LEHMUS_API_MODE", "responses")
+        api_mode = e.get("LEHMUS_API_MODE", "chat_completions")
         if api_mode not in {"responses", "chat_completions"}:
             raise ValueError("LEHMUS_API_MODE must be responses or chat_completions")
         db = _path(e, "PLANFORGE_DB_PATH", "data/planforge.sqlite3", "data")

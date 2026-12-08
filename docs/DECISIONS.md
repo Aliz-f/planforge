@@ -5,7 +5,7 @@ Status: proposed baseline until foundation reviewed. Record date, status, contex
 | ID | Decision | Rationale / tradeoff |
 |---|---|---|
 | ADR-001 | Three native agents; supervisor/hierarchical | Meets course pattern; dynamic delegation and bounded revision; avoids needless fourth agent |
-| ADR-002 | Microsoft Agent Framework candidate 1.26.0, Lehmus Responses API, one model | Native agents/tools/MCP; must pass provider gate; if incompatible, evaluate supported model/framework and record ADR |
+| ADR-002 | Microsoft Agent Framework 1.26.0, Lehmus, one model (API selection superseded by ADR-013) | Native agents/tools/MCP; native compatibility passed with Chat Completions; MCP pending separate testing |
 | ADR-003 | TF-IDF over curated Markdown | Small corpus, offline retrieval, no vector service; semantic recall tradeoff |
 | ADR-004 | SQLite via local stdio MCP | Real protocol, durable state, low infrastructure; single local user |
 | ADR-005 | Streamlit, CLI, single Docker container | UI outside course marking; minimal app; reproducible with volume |
@@ -15,4 +15,5 @@ Status: proposed baseline until foundation reviewed. Record date, status, contex
 | ADR-009 | Required core before optional integration | Protect deadline; B/C can build offline components after contract review |
 | ADR-010 | Actual verification evidence distinct from targets | No false pass claims; campus-only live tests run by team |
 | ADR-011 | uv project management, Python 3.12 minor pinned, committed uv.lock | User requested uv; one manifest and reproducible transitive resolution. Use locked sync/run in CI, local development and Docker. No dual requirements file; dependency changes reviewed with lock. |
-| ADR-012 | Explicit configurable API mode, shared provider factory | Responses text works, tool stage failed. Lehmus also documents Chat Completions; test both with actual local callbacks and nested agent delegation. Keep framework and model until evidence warrants changing them. No silent fallback; raw probes are diagnostics only. |
+| ADR-012 | Explicit configurable API mode, shared provider factory | Responses text works, tool stage failed. Lehmus also documents Chat Completions; test both with actual local callbacks and nested agent delegation. Framework and model retained following successful live diagnostics. No silent fallback; raw probes are diagnostics only. |
+| ADR-013 | Select Chat Completions as default (2026-12-08) | User's live diagnostics on Python 3.12.13, agent-framework 1.26.0, GPT OSS 120B: both raw stages and all native checks PASS with Chat Completions. Responses raw stages/text pass, native continuation HTTP 501 after one local callback. Retain Responses only as explicit alternative for diagnostics; no automatic fallback. Normal smoke rerun checks local configuration, not a new provider-selection decision. |

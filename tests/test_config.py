@@ -23,7 +23,8 @@ class ConfigTests(unittest.TestCase):
         self.assertNotIn("example-secret",repr(Settings.from_env({"LEHMUS_API_KEY":"example-secret"})))
 
     def test_api_mode(self):
-        self.assertEqual(Settings.from_env({}).api_mode, "responses")
+        self.assertEqual(Settings.from_env({}).api_mode, "chat_completions")
+        self.assertEqual(Settings.from_env({"LEHMUS_API_MODE":"responses"}).api_mode, "responses")
         self.assertEqual(Settings.from_env({"LEHMUS_API_MODE":"chat_completions"}).api_mode, "chat_completions")
         with self.assertRaises(ValueError):
             Settings.from_env({"LEHMUS_API_MODE":"invalid"})

@@ -16,8 +16,9 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 ## Phase 00
 - [x] Create GitHub repo.
 - [ ] Review foundation PR, invite teammates, agree roles/contracts.
-- [ ] Verify uv lock, locked sync and CI on Python 3.12.
-- [ ] Pass text, native function and nested agent delegation smoke tests.
+- [x] Verify uv lock, locked sync and CI on Python 3.12 (implementation CI passed; latest PR check still required).
+- [x] Pass text, native function and nested agent delegation diagnostics (Chat Completions, 2026-12-08).
+- [ ] Verify local .env uses chat_completions with normal smoke; review and merge foundation.
 ## Phase 01
 - [ ] Implement supervisor, architect, planner using native framework.
 - [ ] Integrate validation tools and CLI; demonstrate dynamic delegation and bounded execution.
