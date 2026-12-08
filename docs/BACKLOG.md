@@ -1,10 +1,10 @@
 # Work items
 
-GitHub Issues are live ownership and discussion records; IDs below are stable design references. Proposed streams A/B/C, confirm with team. Each item requires a validated PR, evidence and handover; no mandatory peer approval.
+GitHub Issues are live ownership and discussion records; IDs below are stable design references. Proposed streams A/B/C, confirm with team. Each item requires a validated PR, evidence and handover; no mandatory peer approval. All accepted PRs use a history-preserving merge commit, retain the source branch and verify its original tip is reachable from main (ADR-015).
 
 | ID | Item | Owner | Depends on | Acceptance |
 |---|---|---|---|---|
-| [P00-01](https://github.com/Aliz-f/planforge/issues/1) | Foundation and contract baseline | A/all | none | validated foundation, uv lock/sync/CI; coordinate team access separately |
+| [P00-01](https://github.com/Aliz-f/planforge/issues/1) | Foundation and contract baseline | A/all | none | validated foundation, uv lock/sync/CI, merge settings and ancestry/branch retention checks; coordinate team access separately |
 | [P00-02](https://github.com/Aliz-f/planforge/issues/3) | Provider compatibility | A | foundation | text, function, nested delegation PASS |
 | [P01-01](https://github.com/Aliz-f/planforge/issues/4) | Three native agents + prompts | A | P00-02 | full request calls architect and planner |
 | [P01-02](https://github.com/Aliz-f/planforge/issues/5) | Validator / core CLI | A | P00-02 | actual tool call, errors handled, bounded run |

@@ -33,7 +33,16 @@ It probes tool selection and delivery of a locally generated token using raw req
 Expected three PASS lines: text generation, native function call and result, native agent-as-tool delegation. Report sanitized output, Python and uv versions; if fail, do not approve compatibility. Check VPN, config, model and framework install. Do not print env or raw provider headers. The smoke probe is not the final multi-agent app.
 
 ## Validate and merge
-Use GitHub PR page or gh pr checks <number> and gh pr view <number>. Inspect the diff, confirm relevant acceptance evidence and successful CI. No teammate review or formal PR approval is required. The author or authorized integration owner may merge: gh pr merge <number> --squash --delete-branch. Provider feasibility passed in diagnostics; production core live claim still requires its own live acceptance tests. Switch main and pull --ff-only after merge.
+Use GitHub PR page or gh pr checks <number> and gh pr view <number>. Inspect the diff, confirm relevant acceptance evidence and successful CI. No teammate review or formal PR approval is required. The author or authorized integration owner may merge only with standard merge commits and retained branches (ADR-015). First verify repository settings in CONTRIBUTING.md; do not merge until merge commits are enabled, squash/rebase disabled and automatic branch deletion disabled. For PR #2:
+
+    gh pr checks 2
+    head=$(gh pr view 2 --json headRefOid --jq .headRefOid)
+    gh pr merge 2 --merge --match-head-commit "$head"
+    git fetch origin
+    git merge-base --is-ancestor "$head" origin/main
+    git ls-remote --exit-code --heads origin refs/heads/docs/p00-foundation
+
+Both checks must succeed. Retain local and remote branches; never delete or rewrite the accepted branch. See CONTRIBUTING.md for general commands. Provider feasibility passed in diagnostics; production core live claim still requires its own live acceptance tests. Switch main and pull --ff-only after merge.
 
 ## Later phases
 Use uv commands and the committed lockfile for every validation. Every PR lists exact offline commands and expected output, plus any live command requiring VPN. Integration PR must include sample run, actual traces, limits, and negative cases. Docker validation must include fresh build, localhost port, restart and persistence checks. Do not fabricate verification.

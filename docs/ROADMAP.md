@@ -1,6 +1,6 @@
 # PlanForge development tracker
 
-Team of three. Proposed dates only; verify official Moodle deadline (prior planning used Dec 18, 18:00). Tick only when validated, merged and accepted; teammate review is optional.
+Team of three. Proposed dates only; verify official Moodle deadline (prior planning used Dec 18, 18:00). Tick only when validated, merged with original source commits reachable from main and retained branch, and accepted; teammate review is optional.
 
 | Phase | Target | Main deliverable | State |
 |---|---|---|---|
@@ -15,7 +15,8 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 
 ## Phase 00
 - [x] Create GitHub repo.
-- [ ] Integrate foundation PR after CI; invite teammates and coordinate roles/contracts independently.
+- [ ] Configure merge commits only and disable automatic branch deletion (ADR-015).
+- [ ] Integrate foundation PR after CI; verify accepted source SHA is ancestor of main and branch remains; invite teammates and coordinate roles/contracts independently.
 - [x] Verify uv lock, locked sync and CI on Python 3.12 (implementation CI passed; latest PR check still required).
 - [x] Pass text, native function and nested agent delegation diagnostics (Chat Completions, 2026-12-08).
 - [ ] Verify local .env uses chat_completions with normal smoke; merge foundation after CI (no mandatory review).
@@ -41,4 +42,4 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 - [ ] Fill report and PPTX, actual AI declaration; each student writes reflection without AI.
 - [ ] Secret-free ZIP with code or public repo URL, report and agent table.
 
-Parallel A core, B RAG/UI, C MCP/memory/Docker after contracts are available and coordinated. Integrate via validated PRs, with optional peer feedback. Optional features must not block mandatory core. Dates are planning targets, not verified deadlines.
+Parallel A core, B RAG/UI, C MCP/memory/Docker after contracts are available and coordinated. Integrate via validated PRs with merge commits only; retain completed branches and original commit SHAs. Peer feedback optional. Optional features must not block mandatory core. Dates are planning targets, not verified deadlines.

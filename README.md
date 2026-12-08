@@ -4,6 +4,9 @@ An agentic software project planning system that converts natural-language ideas
 
 **Current status:** Phase 00 foundation awaiting integration. Live provider compatibility passed with Chat Completions; production three-agent workflow is not yet implemented. Start with [STATUS](docs/STATUS.md).
 
+## Development policy
+Use issue-based feature branches and validated PRs. Merge commits only; preserve original commit SHAs in main and retain every development branch. No squash, rebase or automatic deletion. Peer approval optional. See [CONTRIBUTING](CONTRIBUTING.md) and ADR-015 for settings and verification.
+
 ## Documentation
 - [AGENTS.md](AGENTS.md): required session startup and handover instructions for all coding assistants.
 - [Specification](docs/SPECIFICATION.md), [architecture](docs/ARCHITECTURE.md), [contracts](docs/CONTRACTS.md), [decisions](docs/DECISIONS.md).

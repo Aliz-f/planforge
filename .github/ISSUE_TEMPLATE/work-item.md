@@ -8,3 +8,4 @@ about: Scoped implementation or documentation task
 ## Acceptance criteria
 ## Tests
 ## Handover
+Retain source branch, merge with a standard merge commit after validation, and record accepted SHA ancestry in main. No mandatory peer approval.

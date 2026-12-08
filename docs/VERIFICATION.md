@@ -41,3 +41,6 @@ Responses exception chain: ChatClientException > InternalServerError > HTTPStatu
 
 ## Workflow change (2026-12-08)
 Owner explicitly removed required teammate review/approval (ADR-014). Both existing branches reported protected=false, rulesets list empty; detailed branch-protection endpoint returned 403. No remote setting change necessary based on available evidence. Continue PRs, CI and relevant acceptance checks; no fake approvals. Application-level user authorization and evaluation remain unchanged.
+
+## History preservation policy (2026-12-08)
+Owner requested all branches retained and original commits preserved in main (ADR-015). Repository metadata at inspection: allow_merge_commit=false, allow_squash_merge=true, allow_rebase_merge=false, delete_branch_on_merge=true. Connector has no repository settings mutation; owner must apply CLI command in CONTRIBUTING.md and verify settings before merge. Check accepted source head with git merge-base --is-ancestor and retained remote ref with git ls-remote --exit-code --heads. No merges or history rewrites performed in this policy update. Record actual verification after each merge.
