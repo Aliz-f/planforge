@@ -1,0 +1,22 @@
+# Work items
+
+GitHub Issues are live ownership and discussion records; IDs below are stable design references. Proposed streams A/B/C, confirm with team. Each item requires reviewed PR, evidence and handover.
+
+| ID | Item | Owner | Depends on | Acceptance |
+|---|---|---|---|---|
+| P00-01 | Foundation and contract review | A/all | none | reviewed foundation, team access |
+| P00-02 | Provider compatibility | A | foundation | text, function, nested delegation PASS |
+| P01-01 | Three native agents + prompts | A | P00-02 | full request calls architect and planner |
+| P01-02 | Validator / core CLI | A | P00-02 | actual tool call, errors handled, bounded run |
+| P02-01 | Knowledge base + retriever | B | contract review | offline retrieval tests, source IDs |
+| P02-02 | RAG integration | B/A | P01-01,P02-01 | real retrieval trace and grounded answer |
+| P03-01 | SQLite repository | C | contract review | CRUD, restart and revision conflict tests |
+| P03-02 | MCP server | C | P03-01 | actual stdio discovery and invocation |
+| P03-03 | Memory integration | C/A | P01-01,P03-02 | authorized save/load and continuation |
+| P04-01 | Streamlit + export | B | core contract | minimal UI and redacted real trace |
+| P05-01 | Docker + volume | C | P04-01 | clean build and persisted data |
+| P06-01 | Integration, security, evaluation | all | P01–05 | real evidence and acceptance matrix |
+| P07-01 | Report and agent table | all | P06-01 | templates, declaration, own reflection |
+| P07-02 | Release/submission | A/all | P07-01 | clean ZIP, public URL only if applicable |
+
+Core must work if optional integrations delayed. No teammate claims another's work without coordination.

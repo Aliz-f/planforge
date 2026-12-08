@@ -1,0 +1,43 @@
+# Specification v0.1 — proposed team baseline
+
+## Goal
+Transform a natural-language software idea and constraints into a grounded requirements list, architecture, development roadmap and validation report. One local user, multiple named projects. Continue previously saved projects after restart.
+
+## Boundaries
+In scope: requirements and assumptions, architectural trade-offs, task dependencies and estimated effort, technical knowledge retrieval, project-specific memory via MCP, minimal CLI and Streamlit, reproducible single-container deployment.
+Out of scope: code generation/execution, actual deployment or project execution, accounts and multi-user hosting, scraping, payment, remote MCP, arbitrary file access, fine tuning. Plans are advisory estimates, not promises.
+
+## Course requirements
+| ID | Requirement | Evidence |
+|---|---|---|
+| C01 | >=3 distinct agents | Native framework instances, different prompts/roles, trace shows all three on complete planning request |
+| C02 | Multi-agent pattern | Supervisor/hierarchical (Lecture 4 slide 81), native agent-as-tool |
+| C03 | Fully agentic | Supervisor selects specialists, specialists choose tools, supervisor decides revision or finish; not raw hardcoded sequence |
+| C04 | >=1 actual tool call | Observed tool call and result in live run |
+| C05 | New implementation | No code copied from assignments 2 and 3 |
+| C06 | Runnable | Clean install, sample inputs, controlled API failure, CLI; Docker optional |
+| C07 | Deliverables | Code or public URL, report DOCX, agent PPTX in ZIP |
+| C08 | Evaluation/security | Measurable evaluation plan and safety discussion; Lecture 5 slide 5 says implementation of evaluation not required |
+| C09 | AI usage | Actual usage declaration; no AI in reflection |
+
+## Functional requirements
+- FR01 accept idea, mandatory features, constraints, capacity and optional project ID.
+- FR02 extract requirements, assumptions, scope and clarification needs.
+- FR03 delegate architecture and planning to native specialist agents.
+- FR04 recommend architecture with tradeoffs and requirement mapping.
+- FR05 roadmap with task IDs, dependencies, estimated hours, priorities and acceptance criteria; validate effort and acyclicity.
+- FR06 retrieve attributed technical chunks using actual RAG tool.
+- FR07 save/retrieve project-specific decisions and plan through real MCP protocol; separate general knowledge and memory.
+- FR08 produce user-readable Markdown with sources, uncertainty, validation and status.
+- FR09 support continuation after restart.
+- FR10 show real redacted agent/tool traces; FR11 Markdown export.
+- FR12 reject unsafe/out-of-scope requests and handle missing knowledge or provider failure.
+
+## Non-functional requirements
+Python 3.12, pinned dependencies, local CLI, optional single Streamlit container; project state survives recreation via volume. Read-only knowledge and no unrestricted tools. Validate config and tool arguments, limit retrieval and input size, enforce run duration/tool/revision limits. Do not label incomplete or invalid plan validated. No credentials in docs or logs. Test offline without LLM. Respect constraints and flag unknowns; no invented citations. Single local user; no production authentication claim.
+
+## Human oversight
+User provides goal and constraints; if necessary asks for clarification or accepts explicit assumptions. Trusted app scope decides permission to save selected project. User reviews advisory output and approves overwrites. No human needs to manually orchestrate agents.
+
+## Minimal success demonstration
+Input: solo Python task manager with authentication, CRUD and a 30-hour capacity. Supervisor calls architect, planner, validation tool. Optional complete version: architect retrieves attributed technical knowledge; supervisor persists approved plan through MCP. Restart and ask to add notifications; retrieve same project, preserve prior decisions, revise plan and show real trace. If impossible within capacity, return infeasible or incomplete and clearly defer requirements. No fake success.

@@ -1,0 +1,20 @@
+# Configuration contract
+
+Copy .env.example to .env; OS environment overrides dotenv. Only planforge/config.py reads app environment. Relative paths resolve to repo root. Unknown settings ignored. New settings need schema, example, docs and tests. Never commit credentials, pass API key to MCP subprocess, or log secrets. Docker maps data dir to volume and binds localhost.
+
+| Variable | Type | Default / required | Accepted range/format | Consumer |
+|---|---|---|---|---|
+| LEHMUS_API_KEY | secret string | required for live; blank example | nonempty, no whitespace | provider/smoke |
+| LEHMUS_BASE_URL | URL | https://api.lehmus-ai.oulu.fi/v1 | HTTPS, no credentials/query/fragment, path ends /v1 (not /responses) | provider/smoke |
+| LEHMUS_MODEL | string | azsydsttjnlbfjbgqnwd | 1–128 chars letters/digits/._:-, available tool-compatible model | provider/smoke |
+| PLANFORGE_RUN_TIMEOUT_SECONDS | integer | 180 | 15–600 seconds | smoke; core planned |
+| PLANFORGE_MAX_INPUT_CHARS | integer | 8000 | 256–32000 characters | core planned |
+| PLANFORGE_MAX_TOOL_CALLS | integer | 16 | 3–64 invocations/run including nested | core planned |
+| PLANFORGE_MAX_REVISIONS | integer | 2 | 0–5 revisions | core planned |
+| PLANFORGE_RAG_TOP_K | integer | 3 | 1–10 chunks | RAG planned |
+| PLANFORGE_KNOWLEDGE_DIR | path | knowledge_base | resolves inside repo knowledge_base | RAG planned |
+| PLANFORGE_DB_PATH | path | data/planforge.sqlite3 | inside repo data directory; .db or .sqlite3 | MCP planned |
+| PLANFORGE_LOG_LEVEL | enum | INFO | DEBUG, INFO, WARNING, ERROR; redact even DEBUG | planned |
+| PLANFORGE_UI_PORT | integer | 8501 | 1024–65535; local binding | planned |
+
+Future feature settings are validated now but **not yet operational controls** until their consumer is implemented/tested. Keep pinned framework version outside env. Alternative model change must pass smoke test. Never copy course credential to repo or issue; rotate if personal or exposed.

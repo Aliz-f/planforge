@@ -1,0 +1,16 @@
+# Architecture decision log
+
+Status: proposed baseline until foundation reviewed. Record date, status, context, alternatives, decision, consequences and affected contracts for new ADRs.
+
+| ID | Decision | Rationale / tradeoff |
+|---|---|---|
+| ADR-001 | Three native agents; supervisor/hierarchical | Meets course pattern; dynamic delegation and bounded revision; avoids needless fourth agent |
+| ADR-002 | Microsoft Agent Framework candidate 1.26.0, Lehmus Responses API, one model | Native agents/tools/MCP; must pass provider gate; if incompatible, evaluate supported model/framework and record ADR |
+| ADR-003 | TF-IDF over curated Markdown | Small corpus, offline retrieval, no vector service; semantic recall tradeoff |
+| ADR-004 | SQLite via local stdio MCP | Real protocol, durable state, low infrastructure; single local user |
+| ADR-005 | Streamlit, CLI, single Docker container | UI outside course marking; minimal app; reproducible with volume |
+| ADR-006 | GitHub Flow, one issue/branch per work item, review and squash | Parallel team work, reproducible handovers; no long-lived develop |
+| ADR-007 | Central typed env config, read-only knowledge and explicit scoped writes | Consistency, security; future settings enforced only when consumer exists |
+| ADR-008 | Private development; source ZIP or public repo at submission | Avoid accidental publication; public visibility and license require team agreement |
+| ADR-009 | Required core before optional integration | Protect deadline; B/C can build offline components after contract review |
+| ADR-010 | Actual verification evidence distinct from targets | No false pass claims; campus-only live tests run by team |
