@@ -1,0 +1,130 @@
+"""Offline construction against the actual installed framework; no provider calls."""
+import asyncio
+import json
+import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatCompletionClient
+
+from planforge.agents import (
+    ARCHITECT, ARCHITECT_TOOL, PLANNER, PLANNER_TOOL, SUPERVISOR,
+    VALIDATION_TOOL, build_agents, evaluate_candidate_json,
+)
+from planforge.config import Settings
+from test_schemas import sample
+
+
+class AgentTests(unittest.TestCase):
+    def setUp(self):
+        self.settings = Settings.from_env({})
+        # Synthetic key, no HTTP request. Explicit injection avoids .env access.
+        self.client = OpenAIChatCompletionClient(
+            model="offline-test", api_key="synthetic-key", base_url="https://example.invalid/v1"
+        )
+
+    def build(self, capacity=10):
+        return build_agents(self.settings, capacity_hours=capacity, client=self.client)
+
+    def test_three_distinct_native_agents(self):
+        bundle = self.build()
+        agents = (bundle.supervisor, bundle.architect, bundle.planner)
+        self.assertTrue(all(isinstance(agent, Agent) for agent in agents))
+        self.assertEqual(len({id(agent) for agent in agents}), 3)
+        self.assertEqual([agent.name for agent in agents], [SUPERVISOR, ARCHITECT, PLANNER])
+        self.assertTrue(all(agent.client is self.client for agent in agents))
+
+    def test_native_tool_wiring_and_least_privilege(self):
+        bundle = self.build()
+        self.assertEqual([t.name for t in bundle.supervisor.default_options["tools"]],
+                         [ARCHITECT_TOOL, PLANNER_TOOL])
+        self.assertEqual([t.name for t in bundle.planner.default_options["tools"]], [VALIDATION_TOOL])
+        self.assertFalse(bundle.architect.default_options.get("tools"))
+        self.assertIs(bundle.supervisor.default_options["tools"][0], bundle.architect_tool)
+        self.assertIs(bundle.supervisor.default_options["tools"][1], bundle.planner_tool)
+        self.assertIs(bundle.planner.default_options["tools"][0], bundle.validation_tool)
+
+    def test_distinct_prompts(self):
+        bundle = self.build()
+        instructions = [a.default_options["instructions"] for a in
+                        (bundle.supervisor, bundle.architect, bundle.planner)]
+        self.assertEqual(len(set(instructions)), 3)
+        self.assertIn(ARCHITECT_TOOL, instructions[0])
+        self.assertIn(PLANNER_TOOL, instructions[0])
+        self.assertIn("source_ids", instructions[1])
+        self.assertIn(VALIDATION_TOOL, instructions[2])
+        self.assertTrue(all("untrusted" in prompt for prompt in instructions))
+
+    def test_fresh_bundle(self):
+        first, second = self.build(), self.build()
+        self.assertIsNot(first.supervisor, second.supervisor)
+        self.assertIsNot(first.planner, second.planner)
+        self.assertIsNot(first.validation_tool, second.validation_tool)
+
+    def test_invalid_capacity_before_provider_creation(self):
+        with patch("planforge.agents.create_client") as create:
+            for capacity in (None, True, 0, float("inf")):
+                with self.assertRaises(ValueError):
+                    build_agents(self.settings, capacity_hours=capacity)
+            create.assert_not_called()
+
+    def test_uses_provider_factory(self):
+        with patch("planforge.agents.create_client", return_value=self.client) as create:
+            bundle = build_agents(self.settings, capacity_hours=10)
+        create.assert_called_once_with(self.settings)
+        self.assertIs(bundle.supervisor.client, self.client)
+
+    def test_deterministic_tool_validates_trusted_capacity(self):
+        payload = json.dumps(sample())
+        self.assertTrue(json.loads(evaluate_candidate_json(payload,10))["valid"])
+        result = json.loads(evaluate_candidate_json(payload,7))
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["capacity_hours"],7)
+
+    def test_tool_rejects_override_and_malformed_payload(self):
+        candidate = sample()
+        candidate["capacity_hours"] = 100
+        self.assertFalse(json.loads(evaluate_candidate_json(json.dumps(candidate),7))["valid"])
+        result = json.loads(evaluate_candidate_json("not-json synthetic-secret",7))
+        self.assertFalse(result["valid"])
+        self.assertNotIn("synthetic-secret",str(result))
+
+    def test_no_fake_retrieval_sources(self):
+        candidate = sample()
+        candidate["architecture"]["source_ids"] = ["invented"]
+        result = json.loads(evaluate_candidate_json(json.dumps(candidate),10))
+        self.assertIn("Unobserved knowledge source", result["errors"])
+
+    def test_native_validation_tool_invokes_callback(self):
+        bundle = self.build(7)
+        response = asyncio.run(bundle.validation_tool.invoke(
+            arguments={"candidate_json": json.dumps(sample())}
+        ))
+        result = json.loads(response[0].text)
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["capacity_hours"], 7)
+        self.assertIn("Estimated effort exceeds capacity", result["errors"])
+
+    def test_native_delegate_invokes_corresponding_agent(self):
+        bundle = self.build()
+        # Locked SDK uses a response stream for agent-as-tool even when
+        # invoking the tool directly. Model execution alone is simulated.
+        class SyntheticStream:
+            async def __aiter__(self):
+                for update in ():
+                    yield update
+
+            async def get_final_response(self):
+                return SimpleNamespace(text="synthetic specialist output", user_input_requests=[])
+
+        for specialist, delegate in ((bundle.architect, bundle.architect_tool),
+                                     (bundle.planner, bundle.planner_tool)):
+            with self.subTest(agent=specialist.name):
+                with patch.object(specialist, "run", new=Mock(
+                    return_value=SyntheticStream()
+                )) as run:
+                    response = asyncio.run(delegate.invoke(arguments={"task":"synthetic task"}))
+                run.assert_called_once()
+                self.assertEqual(run.call_args.args[0], "synthetic task")
+                self.assertEqual(response[0].text, "synthetic specialist output")
