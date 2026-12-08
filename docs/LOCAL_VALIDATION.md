@@ -193,3 +193,19 @@ After PR #43 integration, use main. No dependency or .env changes.
     uv run --locked python -m planforge.cli --sample --critic
 
 Offline implementation CI 48177381054 passed 182 tests (13 new). Complete opt-in output must show Independent Critic review with approve verdict and actual PlanCritic/consult_critic trace. If revise occurred, inspect actual revised plan and fresh approval; otherwise do not claim revision occurred. JSON --format json has critic_requested=true, critic_review object on accepted result. Incomplete results do not carry accepted review; use reason/diagnostics and trace. No need to rerun already successful ordinary sample solely for evidence. Live opt-in pending; existing campus/VPN needed. --interactive --critic combines modes.
+
+PR #43 integrated at 634aa2866d83344901c0c55c9833b9406a003e72; original source tip 57683b8dce2df535c6e78c870d99ae67378d04e7 verified as second parent and retained feat/p01-06-05-critic remote branch. Final PR CI 48177893076 and merged-main CI 48178039515 passed. Main job 147873216580 logs confirm Python 3.12.16, 182 tests in 3.483s (OK), uv lock check/sync, compilation, SDK imports and unchanged lock. Live opt-in Critic demonstration remains pending; no claim of live semantic review or revision.
+
+### Record the pending live Critic gate
+Use a clean local main checkout and the existing campus/VPN configuration. Run a single real sample, saving its complete result locally with a unique filename. In a POSIX-compatible shell:
+
+    git status --short
+    git switch main
+    git pull --ff-only origin main
+    git rev-parse HEAD
+    uv sync --locked
+    mkdir -p outputs
+    uv run --locked python -m planforge.cli --sample --critic --format json --output "outputs/critic-$(date +%Y%m%d-%H%M%S).json"
+    echo "CLI exit code: $?"
+
+Do not change capacity, timeout or revision limits to force success. Verify exit 0, status complete, validation.valid true, critic_requested true, critic_review.verdict approve, actual successful native architect/planner/check_candidate/consult_critic events, all mandatory mappings and effort within 30 hours. Inspect semantic security and testing criteria, including password storage, cross-user task ownership and notification test dependencies if applicable. These are review targets, not guaranteed findings. A first-pass approval is valid if the plan meets the requirements; do not claim a revision solely from repeated tool calls. The final JSON stores the accepted review only, not the history of earlier reviews. A revision-quality demonstration is separate if not observable. Share sanitized sample output and exact HEAD/exit code, not .env or credentials. If incomplete, record actual diagnostics and trace; do not start integrated RAG work until the live Critic gate is resolved or explicitly deferred.
