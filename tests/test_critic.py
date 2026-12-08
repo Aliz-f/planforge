@@ -152,6 +152,7 @@ class CriticTests(unittest.TestCase):
         self.assertTrue(all("tool_calls_remaining" in e for e in failed))
         self.assertIn("expected one strict JSON object",json.dumps(gateway.critic_messages[1]))
         self.assertIn("critic.findings[0].task_ids",json.dumps(gateway.critic_messages[2]))
+        self.assertNotIn("Review budget exhausted",json.dumps(gateway.critic_messages[2]))
         self.assertNotIn("private-unknown-marker",json.dumps(gateway.critic_messages[2]))
         self.assertNotIn("private-format-marker",json.dumps(gateway.supervisor_messages))
         self.assertEqual([e["status"] for e in result["trace"] if e["tool_name"]==CRITIC_TOOL and e["event"]=="tool_end"],

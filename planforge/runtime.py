@@ -300,7 +300,7 @@ class ObserveAgents(AgentMiddleware):
                     "Application validation feedback from the previous rejected Critic review. "
                     "Return a complete corrected review object, not a patch. Do not change substantive "
                     "findings simply to satisfy the format.\n"
-                    + json.dumps(self.state.critic_notice(self.state.last_critic_errors), ensure_ascii=True)
+                    + json.dumps({"errors": self.state.last_critic_errors}, ensure_ascii=True)
                 )))
         if agent == PLANNER and self.state.critic_enabled and self.state.latest_review:
             previous, review = self.state.latest_review
