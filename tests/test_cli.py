@@ -135,6 +135,8 @@ class CliTests(unittest.TestCase):
         self.assertIn("consult\\_architect",result["markdown"])
         self.assertIn("check\\_candidate",result["markdown"])
         self.assertIn("## Development tasks",result["markdown"])
+        self.assertIn("## Risk register and mitigation",result["markdown"])
+        self.assertTrue(result["risk_register"])
 
     def test_renderer_deterministic_and_complete(self):
         self.assertEqual(render_markdown(self.result),self.result["markdown"])

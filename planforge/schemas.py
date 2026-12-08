@@ -122,6 +122,20 @@ class ScopeOptimization(TypedDict):
     removed_task_ids: list[str]
     newly_deferred_requirement_ids: list[str]
 
+RiskLevel = Literal["low", "medium", "high"]
+
+class RiskEntry(TypedDict):
+    id: str
+    category: Literal["delivery", "security", "technical", "quality", "scope"]
+    description: str
+    likelihood: RiskLevel
+    impact: RiskLevel
+    evidence: str
+    assumption: str
+    mitigation: str
+    task_ids: list[str]
+    requirement_ids: list[str]
+
 class PlanResult(TypedDict):
     status: Status
     project_id: str | None
@@ -140,6 +154,7 @@ class PlanResult(TypedDict):
     clarification_rounds: int
     planning_analysis: PlanningAnalysis | None
     scope_optimization: ScopeOptimization | None
+    risk_register: list[RiskEntry]
 
 class CandidateError(ValueError):
     """Fixed, safe diagnostic text; never contains raw model output."""

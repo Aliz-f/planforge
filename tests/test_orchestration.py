@@ -35,6 +35,7 @@ class SyntheticGateway:
         self.planner_messages = []
         self.architect_messages = []
         if scenario in ("scope_reduce","scope_blocked"):
+            self.candidate["requirements"][1]["description"] = "Send email reminders"
             self.candidate["architecture"]["components"][0]["requirement_ids"].append("R2")
             self.candidate["tasks"].append({
                 "id":"T2","title":"Implement reminders","estimated_hours":4,
@@ -713,3 +714,29 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(result["reason"],"Tool-call budget exhausted")
         self.assertEqual(len([e for e in result["trace"] if e["event"]=="tool_start"]),4)
         self.assertEqual(len([e for e in result["trace"] if e["event"]=="limit"]),1)
+
+    def test_risk_register_on_native_plan_without_extra_calls(self):
+        result,gateway = self.run_scenario("reference")
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(gateway.requests,{"supervisor":3,"architect":1,"planner":2})
+        self.assertTrue(result["risk_register"])
+        self.assertEqual(result["tasks"],gateway.candidate["tasks"])
+        self.assertIn("## Risk register and mitigation",result["markdown"])
+        self.assertEqual(len([e for e in result["trace"] if e["event"]=="tool_start"]),3)
+        self.assertTrue(all(set(r["task_ids"]) <= {t["id"] for t in result["tasks"]}
+                            for r in result["risk_register"]))
+
+    def test_risk_register_reflects_reduced_accepted_scope(self):
+        result,gateway = self.run_scenario("scope_reduce")
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(result["scope_optimization"]["removed_task_ids"],["T2"])
+        self.assertIn("RISK-SCOPE",{r["id"] for r in result["risk_register"]})
+        self.assertNotIn("RISK-INTEGRATION",{r["id"] for r in result["risk_register"]})
+        self.assertTrue(all(r["task_ids"]==["T1"] and r["requirement_ids"]==["R1"]
+                            for r in result["risk_register"]))
+
+    def test_no_risk_register_on_unaccepted_plan(self):
+        result,_ = self.run_scenario("no_delegation")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertEqual(result["risk_register"],[])
+        self.assertNotIn("## Risk register and mitigation",result["markdown"])

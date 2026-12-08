@@ -11,6 +11,7 @@ from planforge.clarification import MAX_ROUNDS, validate_history, valid_notice
 from planforge.config import Settings
 from planforge.rendering import render_markdown
 from planforge.planning_analysis import analyze_schedule
+from planforge.risks import analyze_risks
 from planforge.runtime import BoundModelTurns, BoundTools, ObserveAgents, RunState
 from planforge.schemas import (
     CandidateError, ClarificationAnswer, Number, PlanCandidate, PlanResult, Status, ValidationResult,
@@ -42,6 +43,7 @@ def _result(status: Status, capacity, reason, next_action, *, state=None, valida
         "clarification_rounds": clarification_rounds,
         "planning_analysis": analyze_schedule(candidate["tasks"], capacity) if candidate and status == "complete" else None,
         "scope_optimization": state.scope_for(candidate) if state and candidate and status == "complete" else None,
+        "risk_register": analyze_risks(candidate, capacity) if candidate and status == "complete" and validation and validation["valid"] else [],
     }
     result["markdown"] = render_markdown(result)
     return result
