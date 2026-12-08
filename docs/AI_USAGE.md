@@ -9,5 +9,6 @@ Record actual date, tool/model if known, task, assistance, verification and PR. 
 | 2026-12-08 | ChatGPT | Provider failure triage, explicit API-mode factory, sanitized raw and native diagnostic probes and tests | 23 offline tests passed; user diagnostics passed native tool and delegation stages on Chat Completions |
 
 | 2026-12-08 | ChatGPT | Recorded provider compatibility evidence; selected validated default and aligned config/tests/docs | User-reported live comparison passed; latest CI and normal selected-mode smoke to check |
+| 2026-12-08 | ChatGPT | Removed mandatory peer-review gate from development workflow and documented repository settings | Branches unprotected, ruleset list empty; detailed protection read unavailable |
 
 Each student adds their own factual record. The report requires an accurate AI declaration. The personal reflection must be written without AI, including no AI writing or polishing. Keep student IDs and personal reflections out of public repository.

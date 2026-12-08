@@ -12,4 +12,5 @@ Closes #
 ## Actual commands and results
 ## Risks, blockers and next action
 ## AI assistance
-## Reviewer notes
+## Optional peer feedback
+Peer review and formal approval are not required. Merge after CI and relevant acceptance checks pass.

@@ -2,7 +2,7 @@
 
 An agentic software project planning system that converts natural-language ideas into grounded requirements, software architectures and feasible development roadmaps.
 
-**Current status:** Phase 00 foundation under review. Live provider compatibility passed with Chat Completions; production three-agent workflow is not yet implemented. Start with [STATUS](docs/STATUS.md).
+**Current status:** Phase 00 foundation awaiting integration. Live provider compatibility passed with Chat Completions; production three-agent workflow is not yet implemented. Start with [STATUS](docs/STATUS.md).
 
 ## Documentation
 - [AGENTS.md](AGENTS.md): required session startup and handover instructions for all coding assistants.
@@ -10,7 +10,7 @@ An agentic software project planning system that converts natural-language ideas
 - [Roadmap](docs/ROADMAP.md), [backlog](docs/BACKLOG.md), [team workflow](CONTRIBUTING.md).
 - [Configuration](docs/CONFIGURATION.md), [verification](docs/VERIFICATION.md), [evaluation](docs/EVALUATION.md), [AI usage](docs/AI_USAGE.md).
 - [Development environment](docs/DEVELOPMENT.md): uv dependency policy and commands.
-- [Local validation](docs/LOCAL_VALIDATION.md): copy-paste commands and approval gates.
+- [Local validation](docs/LOCAL_VALIDATION.md): copy-paste commands and validation gates.
 
 ## Setup (uv)
 Install uv using https://docs.astral.sh/uv/getting-started/installation/ (Manjaro: `sudo pacman -S uv`). Python 3.12 is selected by .python-version; pyproject.toml restricts the supported minor version. Live tests require University of Oulu campus network or VPN.

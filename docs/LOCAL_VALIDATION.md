@@ -1,4 +1,4 @@
-# Local validation and approvals
+# Local validation and merging
 
 ## Phase 00 (first PR)
 From existing clean clone or clone repository first:
@@ -32,8 +32,8 @@ It probes tool selection and delivery of a locally generated token using raw req
 
 Expected three PASS lines: text generation, native function call and result, native agent-as-tool delegation. Report sanitized output, Python and uv versions; if fail, do not approve compatibility. Check VPN, config, model and framework install. Do not print env or raw provider headers. The smoke probe is not the final multi-agent app.
 
-## Review and merge
-Use GitHub PR page or gh pr checks <number> and gh pr view <number>. A teammate reviews diff and contracts, then gh pr review <number> --approve (not author). Owner merges only after CI passes and review: gh pr merge <number> --squash --delete-branch. Provider feasibility passed in diagnostics; production core live claim still requires its own live acceptance tests. Switch main and pull --ff-only after merge.
+## Validate and merge
+Use GitHub PR page or gh pr checks <number> and gh pr view <number>. Inspect the diff, confirm relevant acceptance evidence and successful CI. No teammate review or formal PR approval is required. The author or authorized integration owner may merge: gh pr merge <number> --squash --delete-branch. Provider feasibility passed in diagnostics; production core live claim still requires its own live acceptance tests. Switch main and pull --ff-only after merge.
 
 ## Later phases
 Use uv commands and the committed lockfile for every validation. Every PR lists exact offline commands and expected output, plus any live command requiring VPN. Integration PR must include sample run, actual traces, limits, and negative cases. Docker validation must include fresh build, localhost port, restart and persistence checks. Do not fabricate verification.

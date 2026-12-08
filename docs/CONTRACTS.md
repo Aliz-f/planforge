@@ -1,6 +1,6 @@
 # Shared module contracts v0.1
 
-Proposed interfaces, not claims that modules exist. Change only with reviewed ADR. Python package planforge/; Python 3.12 and uv-managed locked dependencies. Only config reads environment. JSON-compatible data, UTF-8, no credentials. Pure utilities independent of framework imports.
+Proposed interfaces, not claims that modules exist. Change only with documented ADR, integration-owner coordination and validation. Python package planforge/; Python 3.12 and uv-managed locked dependencies. Only config reads environment. JSON-compatible data, UTF-8, no credentials. Pure utilities independent of framework imports.
 
 | Stream | Module | Contract |
 |---|---|---|
