@@ -115,3 +115,6 @@ If already on test/p01-05-acceptance, run git pull --ff-only. No .env change nee
     uv run --locked python -m planforge.cli --sample --format json --output "outputs/task-manager-retry-$(date +%Y%m%d-%H%M%S).json" | jq '{status,validation,trace,reason,next_action}'
 
 Do not treat jq's exit code as CLI acceptance (pipeline status can mask CLI exit). Share only status/validation/trace/reason/next_action. If still incomplete or error, the last actual safe validator errors should now be included when a callback rejected input; if argument validation failed before callback, a fixed diagnostic identifies that. The exact upstream cause may still need investigation.
+
+### Retry after third live failure (ADR-021)
+Do not change .env or increase timeout. On test/p01-05-acceptance, git pull --ff-only and run the sample once with a fresh output filename. The tool now has four required typed arguments, no deferral object supplied by the LLM. Expected acceptance is complete plus native evidence and valid=true. 92 offline tests at bef82974 passed; this is not a guarantee of live success. If unsuccessful, retain exact sanitized status/validation/trace. Do not report the project request as infeasible based only on a malformed model response.
