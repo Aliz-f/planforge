@@ -29,6 +29,6 @@ Record actual date, tool/model if known, task, assistance, verification and PR. 
 
 | 2026-12-08 | ChatGPT | Analyzed and recorded user-run interactive demonstration, reconciled integration status | Two rounds, six answers, 60/60h, 54.906s final turn, autonomous planner recovery; main CI 48109711058 passed |
 
-| 2026-12-08 | ChatGPT | Integrated clarification evidence docs and implemented selected architecture comparison, typed validation, native evidence and rendering regressions | PR #31; CI pending, live comparison pending |
+| 2026-12-08 | ChatGPT | Integrated clarification evidence docs and implemented selected architecture comparison, typed validation, native evidence and rendering regressions | PR #31; 119 offline tests passed (48115462980), live comparison pending |
 
 Each student adds their own factual record. The report requires an accurate AI declaration. The personal reflection must be written without AI, including no AI writing or polishing. Keep student IDs and personal reflections out of public repository.

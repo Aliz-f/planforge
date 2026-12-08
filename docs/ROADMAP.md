@@ -33,7 +33,7 @@ See [PHASE_01.md](PHASE_01.md) for precise acceptance.
 ## Phase 01.6 — Advanced planning capabilities
 User approved all five enhancements on 2026-12-08. Implement sequentially before integrated Phase 02 work; independent knowledge/data components may be coordinated in parallel. See [PHASE_01_6.md](PHASE_01_6.md).
 - [x] 01.6.1 Interactive requirements clarification (#24 / PR #29): integrated, 106 offline tests passed, live two-round scenario complete (60/60h); source retained.
-- 01.6.2 Architecture comparison (#25 / PR #31): implemented; verify CI and history-preserving integration, live check pending.
+- 01.6.2 Architecture comparison (#25 / PR #31): 119 tests passed (48115462980); integrated when PR #31 merged and ancestry verified; live check pending.
 - [ ] 01.6.3 Critical path and optional scope optimization (#26).
 - [ ] 01.6.4 Risk register and mitigation (#27).
 - [ ] 01.6.5 Native Critic agent, opt-in review (#28).
