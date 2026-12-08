@@ -135,3 +135,6 @@ Expected 14 clarification tests, 106 total; actual CI 48108943032 verified. Opti
     uv run --locked python -m planforge.cli --interactive --request "Plan an online store" --capacity-hours 60 --format json
 
 If the model asks questions, answer with non-sensitive project constraints; e.g., single vendor, product catalog/cart/order management, mock payment only, no production deployment. Blank answer or EOF stops. The agent may proceed directly if it judges the request clear; do not fabricate a question turn. Expected interactive evidence: structured questions before tools, answer continuation, final plan with clarification_rounds >0, valid complete and real native trace. Record actual outcome, not assumed success. Noninteractive --sample remains supported and does not need another live rerun solely for this extension.
+
+### Recorded interactive demonstration
+The user completed the online-store scenario above: two rounds/six answers, six mapped requirements, twelve tasks, 60/60h, complete and valid. First planner attempt failed; supervisor retried successfully; final-turn duration 54.906s. PR #29 merged and main CI 48109711058 passed. No need to rerun this successful demonstration solely for evidence. Broader reliability and clear-control live evaluation remain separate.
