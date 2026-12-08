@@ -2,7 +2,7 @@
 
 An agentic software project planning system that converts natural-language ideas into grounded requirements, software architectures and feasible development roadmaps.
 
-**Current status:** Phase 00 and original Phase 01 core integrated (PR #23, 92 offline tests, live sample 29/30 h in 28.112 s). Phase 01.6.1 interactive clarification integrated and live verified (two rounds, six answers, 60/60 h); four further advanced capabilities follow before RAG integration. Separate smoke and difficult-scope checks remain for Phase 06. Start with [STATUS](docs/STATUS.md).
+**Current status:** Phase 00 and original Phase 01 core integrated (PR #23, 92 offline tests, live sample 29/30 h in 28.112 s). Phase 01.6.1 interactive clarification integrated and live verified (two rounds, six answers, 60/60 h); 01.6.2 adds architecture comparison and concrete selection; three further advanced capabilities follow before RAG integration. Separate smoke and difficult-scope checks remain for Phase 06. Start with [STATUS](docs/STATUS.md).
 
 ## Development policy
 Use issue-based feature branches and validated PRs. Merge commits only; preserve original commit SHAs in main and retain every development branch. No squash, rebase or automatic deletion. Peer approval optional. See [CONTRIBUTING](CONTRIBUTING.md) and ADR-015 for settings and verification.
@@ -48,6 +48,9 @@ For an explicit new file export:
     mkdir -p outputs
     uv run --locked python -m planforge.cli --sample --format json --output outputs/task-manager.json
 
-JSON includes the rendered Markdown and observed trace. Exit codes: 0 complete, 2 incomplete/infeasible or invalid CLI usage, 1 execution/export error, 130 interrupted. Existing files are never overwritten by --output. Choose a new filename per run. See [sample requests](examples/README.md) and [LOCAL_VALIDATION](docs/LOCAL_VALIDATION.md). Full live acceptance is Phase 01.5; no RAG or persistence yet. Do not include secrets in request arguments or commit generated outputs.
+JSON includes the rendered Markdown and observed trace. Exit codes: 0 complete, 2 incomplete/infeasible or invalid CLI usage, 1 execution/export error, 130 interrupted. Existing files are never overwritten by --output. Choose a new filename per run. See [sample requests](examples/README.md) and [LOCAL_VALIDATION](docs/LOCAL_VALIDATION.md). Core live acceptance passed in Phase 01.5; new extension live scenarios tracked separately; no RAG or persistence yet. Do not include secrets in request arguments or commit generated outputs.
 
 Three-person team; no code reused from assignments 2 and 3. Final submission includes code or public repository link, report and agent table. Never commit credentials, student IDs, private course material or reflections. The personal reflection must be written without AI assistance.
+
+### Architecture decisions
+Every new complete plan includes one selected architecture (concrete stack, components, rationale and tradeoffs) and two or three distinct considered alternatives, with advantages, disadvantages and rejection reasons. The planner schedules only the selected design. Comparisons are qualitative and advisory, not independently measured benchmarks. See ADR-024 and PHASE_01_6.

@@ -1,4 +1,4 @@
-# Shared module contracts v0.3
+# Shared module contracts v0.4
 
 Framework-independent JSON-compatible interfaces. Coordinate breaking changes and document ADRs. Only config reads environment. Pure schema/validation utilities independent of framework imports.
 
@@ -7,7 +7,7 @@ Framework-independent JSON-compatible interfaces. Coordinate breaking changes an
 | A | planforge/config.py | Settings.from_env(mapping), Settings.require_key(), load_settings() |
 | A | planforge/provider.py | create_client(settings: Settings) -> native framework client, selected by api_mode |
 | A | planforge/validation.py | validate_plan(tasks, capacity_hours) -> dict; calculate_effort(tasks) -> float |
-| A | planforge/schemas.py | TypedDict contracts; decode_candidate(text) -> dict; validate_candidate(candidate, capacity_hours, *, known_source_ids=frozenset()) -> ValidationResult |
+| A | planforge/schemas.py | TypedDict contracts; decode_candidate(text) -> dict; validate_architecture(architecture) -> list[str]; validate_candidate(candidate, capacity_hours, *, known_source_ids=frozenset()) -> ValidationResult |
 | A | planforge/agents.py | build_agents(settings, *, capacity_hours, client=None, middleware=(), validation_observer=None, architecture_provider=None, clarification_enabled=False) -> AgentBundle; evaluate_candidate_json(candidate_json, capacity_hours) -> JSON string |
 | A | planforge/orchestration.py | async run_plan(request: str, project_id: str or None, allow_save: bool, settings: Settings, *, capacity_hours: float or None = None, clarification_history=None) -> PlanResult |
 | A | planforge/clarification.py | validate_history(history), valid_notice(value), valid_answer(value); pure bounds for opt-in clarification |
@@ -25,7 +25,7 @@ Free-text request plus explicit positive finite capacity hours supplied by the u
 ## Candidate payload (model-proposed, exact keys)
 - requirements: list of {id, description, priority}; priority must/should/could.
 - assumptions: list[str].
-- architecture: {pattern: str, components: list of {id, name, responsibility, requirement_ids: list[str]}, stack: list[str], rationale: str, tradeoffs: list[str], source_ids: list[str]}.
+- architecture: {pattern: str, components: list of {id, name, responsibility, requirement_ids: list[str]}, stack: list[str], rationale: str, tradeoffs: list[str], source_ids: list[str], alternatives: list[ArchitectureAlternative]}. ArchitectureAlternative = {pattern: str, advantages: str, disadvantages: str, reason_not_selected: str}. Two to three rejected options required, distinct patterns from each other and selected pattern (case/whitespace normalized).
 - tasks: list of {id, title, estimated_hours: finite number > 0, priority, depends_on: list[str], requirement_ids: list[str], acceptance_criteria: list[str]}.
 - deferred_requirements: list of {requirement_id, reason}; a complete plan may defer should/could only, never must. No requirement both scheduled and deferred. Every requirement is scheduled or deferred; every scheduled requirement maps to architecture and tasks. No unknown or duplicate IDs/references in each list.
 - decisions: list[str].
@@ -61,3 +61,6 @@ Explicit --request or --sample, optional --capacity-hours (sample defaults to 30
 - The opt-in supervisor prompt may return exactly {reason, next_action, questions: list[str]} only before specialist tools and only when clarification rounds remain. Application verifies actual supervisor execution and notice shape; assigns incomplete (validation false) and pending questions. Malformed, late, unsafe or exhausted notices do not trigger another call. Ordinary legacy notices/failures do not initiate clarification. Sufficiently clear requests proceed directly to native delegation.
 - Additive result keys clarification_questions (empty unless valid pending notice), clarification_rounds (number of validated answered rounds supplied for this turn, default 0). Canonical PlanCandidate, tool schema and completion evidence unchanged. Trace remains current run only, not a fabricated whole-session history; final Markdown identifies this scope for clarification turns. UI can reuse run_plan and retain its own transient question/answer history; no duplicate agent logic.
 - CLI --interactive collects answers from stdin after the provider turn returns; questions on stderr, one final Markdown/JSON document on stdout and optional explicit export. Blank/EOF/invalid answers stop with latest incomplete report, Ctrl-C exit 130. At most three fresh bounded runs per interactive session; each has existing tool/revision/deadline limits. Human response time not part of model deadline. Never request credentials or treat answer text as permissions.
+
+## Architecture comparison (ADR-024 / Phase 01.6.2)
+The existing selected architecture fields remain canonical for task mapping, sources and stack; alternatives are qualitative comparison only, not additional implementation work. The native architect emits the entire Architecture JSON including 2–3 rejected options in the same response. Each has exactly four bounded text fields. validate_architecture checks shape, component IDs/mappings, stack and distinct comparison patterns before native success and during independent candidate validation; invalid architect artifacts do not become latest successful architecture. Preserve safe rejection diagnostics. Source membership remains checked at the full candidate boundary. The canonical fingerprint covers alternatives as well as selected design. No planner tool argument or run_plan signature change, no extra mandatory model turn; supervisor may choose a bounded architect retry. Old JSON exports lack the newly required nested field and remain historical, not accepted new candidates. No migration needed yet because persistence is unimplemented. Structural validation does not establish semantic distinctness, concrete stack choice or decision quality; human/Critic review remains required. Markdown and JSON show the comparison without invented numeric scores. Later RAG and MCP use this extended architecture contract.
