@@ -39,7 +39,7 @@ User approved all five enhancements on 2026-12-08. Implement sequentially before
 - [x] 01.6.3 live prerequisite follow-up (#36 / PR #37): integrated at 2383ec12; 150 tests, final/main CI and ancestry verified. Second live run failed during architecture revisions.
 - [x] 01.6.3 transactional revision follow-up (#38 / PR #39): integrated at 33c4aa83; 153 offline tests, final/main CI and ancestry verified. Corrected live sample complete, 29/30h, 24h ideal duration, 28.796s. Automatic scope removal not triggered; live reduction/recovery evaluation tracked under #13.
 - [x] 01.6.4 Risk register and mitigation (#27 / PR #41): integrated, 169 tests, final/main CI and ancestry verified; live sample complete with seven risks, 28/30h, 21.423s.
-- 01.6.5 Native Critic agent, opt-in review (#28 / PR #43): implemented, 182 offline tests passed (48177381054); final CI/merge and live verification separate.
+- 01.6.5 Native Critic agent, opt-in review (#28 / PR #43): integrated at 634aa286, 182 offline tests passed; final CI 48177893076 and main CI 48178039515 passed; source ancestry/retention verified. Live opt-in demonstration pending.
 
 ## Phase 02
 - [ ] Attributed knowledge docs, TF-IDF, retrieval tests.
