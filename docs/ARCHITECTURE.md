@@ -11,9 +11,9 @@ flowchart TD
  S <-->|MCP stdio| M[Local MCP server]
  M --> D[(SQLite / persistent volume)]
  S --> O[Plan or explicit incomplete status]
- S -. Responses API .-> L[Lehmus AI]
- A -. Responses API .-> L
- P -. Responses API .-> L
+ S -. selected API .-> L[Lehmus AI]
+ A -. selected API .-> L
+ P -. selected API .-> L
 ```
 
 Three LLM agents, one model initially, one supervisor pattern. Expected full request calls architect then planner; supervisor selects steps and may request revision, not a fixed Python chain. Architect chooses retrieval, planner chooses deterministic validation. Supervisor checks real evidence and required artifacts, returns incomplete if necessary. Framework native limits plus application deadline. MCP stdio with minimal environment, never pass API key to subprocess. Local single user, one container, localhost port, persistent SQLite volume.
@@ -33,4 +33,4 @@ User text, retrieval and MCP results are untrusted data. Fixed knowledge folder,
 Python 3.12 with uv project management; pyproject.toml and uv.lock define the reproducible environment. Future Docker builds must use uv sync --locked from the committed manifest/lock (no second dependency list). MCP child process should use the current environment's interpreter (sys.executable), not a globally installed Python; pass only the minimum required configuration without the Lehmus key. See docs/DEVELOPMENT.md.
 
 ## Provider feasibility
-Candidate Microsoft Agent Framework 1.26.0, OpenAIChatClient for Responses API with /v1 base URL. Verify install, text, function call and agent-as-tool before further live integration. MCP SDK compatibility verified separately in P03. References: https://learn.microsoft.com/en-us/agent-framework/hosting/self-hosting/openai-endpoints and https://learn.microsoft.com/en-us/agent-framework/agents/tools/local-mcp-tools and https://pypi.org/project/agent-framework/1.26.0/ . Candidate version not yet live verified.
+Candidate Microsoft Agent Framework 1.26.0, shared planforge/provider.py client factory. OpenAIChatClient targets Responses, OpenAIChatCompletionClient targets Chat Completions; both use the same /v1 base URL. Lehmus supports a documented subset of OpenAI-compatible parameters. Text succeeded on Responses, native function calling raised ChatClientException. Compare both modes; do not assume either is fully compatible. No silent fallback. Verify install, text, function call and agent-as-tool before further live integration. MCP SDK compatibility verified separately in P03. References: https://learn.microsoft.com/en-us/agent-framework/hosting/self-hosting/openai-endpoints and https://learn.microsoft.com/en-us/agent-framework/agents/tools/local-mcp-tools and https://pypi.org/project/agent-framework/1.26.0/ . Candidate SDK imports verified; complete native live gate not yet passed. Lehmus API reference: https://ict.oulu.fi/en/27503/ .

@@ -7,12 +7,12 @@ Foundation specification, architecture, contracts, configuration, roadmap, issue
 
 ## Next actions (in order)
 1. Review foundation PR and shared module contracts; confirm team roles and GitHub access. Owner enables main protection if supported.
-2. Verify uv lock and locked sync; follow LOCAL_VALIDATION.md to check offline tests and actual campus/VPN provider compatibility ([issue #3](https://github.com/Aliz-f/planforge/issues/3)). Record redacted PASS/FAIL lines, model ID and framework version in provider issue. Never post credentials.
+2. Verify uv lock and locked sync; follow LOCAL_VALIDATION.md to check offline tests and actual campus/VPN provider compatibility ([issue #3](https://github.com/Aliz-f/planforge/issues/3)). Run uv run --locked python -m scripts.smoke_test --diagnose; record sanitized summaries, select only a mode with all native checks passed, then rerun normal smoke. Record redacted PASS/FAIL lines, model ID and framework version in provider issue. Never post credentials.
 3. After successful live compatibility, implement P01 core using native agent-as-tool. B/C can start offline modules once foundation contracts reviewed. Use GitHub issues and one PR per item.
 
 ## Blockers / assumptions
 - uv bootstrap resolution and strict committed-lock CI succeeded at commit 425f9383; confirm latest PR checks before merge.
-- Lehmus API not reachable from this environment; function/tool delegation not verified. Framework pin 1.26.0 is a candidate.
+- User's local 2026-12-08 smoke test: Responses text PASS; native function stage FAIL (ChatClientException); nested delegation not reached. Independent raw text curl returned completed response for GPT OSS 120B. API access and text verified by user, not by CI. Cause of tool failure unknown. Run --diagnose with updated branch; explicit transport selector and provider factory added. No compatible native mode confirmed. Framework pin 1.26.0 remains candidate.
 - Actual teammate handles, license agreement, branch protection and official deadline still to confirm.
 - No detailed grading rubric beyond course instructions; full marks cannot be promised.
 - Optional functionality deliberately pending.

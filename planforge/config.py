@@ -31,6 +31,7 @@ class Settings:
     api_key: str
     base_url: str
     model: str
+    api_mode: str
     run_timeout_seconds: int
     max_input_chars: int
     max_tool_calls: int
@@ -62,13 +63,16 @@ class Settings:
         model = e.get("LEHMUS_MODEL", "azsydsttjnlbfjbgqnwd")
         if not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", model):
             raise ValueError("LEHMUS_MODEL is invalid")
+        api_mode = e.get("LEHMUS_API_MODE", "responses")
+        if api_mode not in {"responses", "chat_completions"}:
+            raise ValueError("LEHMUS_API_MODE must be responses or chat_completions")
         db = _path(e, "PLANFORGE_DB_PATH", "data/planforge.sqlite3", "data")
         if db.suffix not in {".db", ".sqlite3"}:
             raise ValueError("PLANFORGE_DB_PATH must end in .db or .sqlite3")
         level = e.get("PLANFORGE_LOG_LEVEL", "INFO")
         if level not in {"DEBUG", "INFO", "WARNING", "ERROR"}:
             raise ValueError("PLANFORGE_LOG_LEVEL is invalid")
-        return cls(key, url, model,
+        return cls(key, url, model, api_mode,
             _int(e,"PLANFORGE_RUN_TIMEOUT_SECONDS",180,15,600),
             _int(e,"PLANFORGE_MAX_INPUT_CHARS",8000,256,32000),
             _int(e,"PLANFORGE_MAX_TOOL_CALLS",16,3,64),

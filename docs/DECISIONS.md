@@ -15,3 +15,4 @@ Status: proposed baseline until foundation reviewed. Record date, status, contex
 | ADR-009 | Required core before optional integration | Protect deadline; B/C can build offline components after contract review |
 | ADR-010 | Actual verification evidence distinct from targets | No false pass claims; campus-only live tests run by team |
 | ADR-011 | uv project management, Python 3.12 minor pinned, committed uv.lock | User requested uv; one manifest and reproducible transitive resolution. Use locked sync/run in CI, local development and Docker. No dual requirements file; dependency changes reviewed with lock. |
+| ADR-012 | Explicit configurable API mode, shared provider factory | Responses text works, tool stage failed. Lehmus also documents Chat Completions; test both with actual local callbacks and nested agent delegation. Keep framework and model until evidence warrants changing them. No silent fallback; raw probes are diagnostics only. |

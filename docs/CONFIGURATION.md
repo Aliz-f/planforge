@@ -7,6 +7,7 @@ Copy .env.example to .env; OS environment overrides dotenv. Run from the reposit
 | LEHMUS_API_KEY | secret string | required for live; blank example | nonempty, no whitespace | provider/smoke |
 | LEHMUS_BASE_URL | URL | https://api.lehmus-ai.oulu.fi/v1 | HTTPS, no credentials/query/fragment, path ends /v1 (not /responses) | provider/smoke |
 | LEHMUS_MODEL | string | azsydsttjnlbfjbgqnwd | 1–128 chars letters/digits/._:-, available tool-compatible model | provider/smoke |
+| LEHMUS_API_MODE | enum | responses | responses, chat_completions; only select a mode after live native gate passes | provider factory/smoke |
 | PLANFORGE_RUN_TIMEOUT_SECONDS | integer | 180 | 15–600 seconds | smoke; core planned |
 | PLANFORGE_MAX_INPUT_CHARS | integer | 8000 | 256–32000 characters | core planned |
 | PLANFORGE_MAX_TOOL_CALLS | integer | 16 | 3–64 invocations/run including nested | core planned |
@@ -17,4 +18,4 @@ Copy .env.example to .env; OS environment overrides dotenv. Run from the reposit
 | PLANFORGE_LOG_LEVEL | enum | INFO | DEBUG, INFO, WARNING, ERROR; redact even DEBUG | planned |
 | PLANFORGE_UI_PORT | integer | 8501 | 1024–65535; local binding | planned |
 
-Future feature settings are validated now but **not yet operational controls** until their consumer is implemented/tested. Keep pinned framework version in pyproject.toml and uv.lock, outside env. LEHMUS_BASE_URL is a trusted operator-only setting: never let model/user text redirect credentials to a different host. Alternative model change must pass smoke test. Never copy course credential to repo or issue; rotate if personal or exposed.
+Future feature settings are validated now but **not yet operational controls** until their consumer is implemented/tested. Keep pinned framework version in pyproject.toml and uv.lock, outside env. LEHMUS_BASE_URL is a trusted operator-only setting: never let model/user text redirect credentials to a different host. Alternative model or API mode change must pass the complete native smoke test. Existing .env files without LEHMUS_API_MODE use responses; OS override takes precedence. Never copy course credential to repo or issue; rotate if personal or exposed.

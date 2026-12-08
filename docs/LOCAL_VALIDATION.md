@@ -24,6 +24,12 @@ Edit .env locally (never share key) and connect to university network/VPN.
 
     uv run --locked python -m scripts.smoke_test
 
+If native function calling fails after text succeeds, run this single comparison (synthetic requests, no secrets or raw response text printed):
+
+    uv run --locked python -m scripts.smoke_test --diagnose
+
+It probes tool selection and delivery of a locally generated token using raw requests, then checks the native framework's text, local function and nested agent-as-tool callbacks on each API. Raw Responses replay is diagnostic only and may differ from the SDK's conversation protocol. Look for SUMMARY and Validated native modes. A raw-only pass does not satisfy the course gate. If one native mode passes, set LEHMUS_API_MODE to that value in .env and run the normal smoke test again. Do not select a mode or model based only on text success. Report only the sanitized diagnostic output (never .env or curl authorization headers).
+
 Expected three PASS lines: text generation, native function call and result, native agent-as-tool delegation. Report sanitized output, Python and uv versions; if fail, do not approve compatibility. Check VPN, config, model and framework install. Do not print env or raw provider headers. The smoke probe is not the final multi-agent app.
 
 ## Review and merge

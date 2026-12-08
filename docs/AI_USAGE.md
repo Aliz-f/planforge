@@ -7,4 +7,6 @@ Record actual date, tool/model if known, task, assistance, verification and PR. 
 | 2026-12-08 | ChatGPT | Brainstorming, proposed architecture, requirements traceability, team foundation, initial config/validator and smoke test, repository setup | Offline package tested; PR and live tests pending |
 | 2026-12-08 | ChatGPT | Repository-wide uv migration and consistency audit, configuration and numerical validation hardening | Strict committed-lock CI: 17 tests, SDK imports and lock checks passed; live verification pending |
 
+| 2026-12-08 | ChatGPT | Provider failure triage, explicit API-mode factory, sanitized raw and native diagnostic probes and tests | Local text pass reported by user; tool gate pending |
+
 Each student adds their own factual record. The report requires an accurate AI declaration. The personal reflection must be written without AI, including no AI writing or polishing. Keep student IDs and personal reflections out of public repository.

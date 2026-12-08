@@ -5,6 +5,7 @@ Proposed interfaces, not claims that modules exist. Change only with reviewed AD
 | Stream | Module | Contract |
 |---|---|---|
 | A | planforge/config.py | Settings.from_env(mapping), Settings.require_key(), load_settings() |
+| A | planforge/provider.py | create_client(settings: Settings) -> native framework client, selected by api_mode; no automatic fallback |
 | A | planforge/validation.py | validate_plan(tasks, capacity_hours) -> dict; calculate_effort(tasks) -> float |
 | A | planforge/orchestration.py | async run_plan(request: str, project_id: str or None, allow_save: bool, settings: Settings) -> dict |
 | B | planforge/rag.py | search_knowledge(query: str, top_k: int = 3) -> list[dict]; initialize once from settings |
