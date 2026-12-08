@@ -154,3 +154,12 @@ After merging, use git switch main and git pull --ff-only origin main. No depend
 
 ### Recorded corrected live comparison
 The user reran --sample after PR #33 and returned complete, 28/30h, eight mapped requirements, seven tasks, two rejected alternatives, four successful native calls and one validation attempt. Final turn 46.852s. PR #33 and main CI 48123186759 passed. No further live rerun needed solely for evidence. Broader reliability and semantic assessment remain Phase 06 work.
+
+## Phase 01.6.3 planning analysis and scope optimization
+After PR #35 integration, use main. No dependency or .env changes.
+
+    uv run --locked --offline python -m unittest discover -s tests -p 'test_planning_analysis.py' -v
+    uv run --locked --offline python -m unittest discover -s tests -v
+    uv run --locked python -m planforge.cli --sample
+
+Offline implementation CI 48132340283 verified 14 planning-analysis tests and 146 total. Live sample should show Critical path and dependency analysis and Scope optimization sections for complete result. Check total effort, ideal parallel duration, slack, actual native trace; ideal time not solo duration. To inspect structured output use --format json and keys planning_analysis / scope_optimization. A feasible proposal has null scope_optimization and is not modified; this does not prove live capacity reduction. Optional constrained scenario: --sample --capacity-hours 20; may return complete, reduced or incomplete depending on actual candidate. Record actual outcome; do not force arbitrary estimate reductions. No need to rerun prior live evidence solely for documentation.
