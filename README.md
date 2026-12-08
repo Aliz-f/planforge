@@ -2,7 +2,7 @@
 
 An agentic software project planning system that converts natural-language ideas into grounded requirements, software architectures and feasible development roadmaps.
 
-**Current status:** Phase 00 and original Phase 01 core integrated (PR #23, 92 offline tests, live sample 29/30 h in 28.112 s). Phase 01.6 adds five advanced planning capabilities before RAG integration. Separate smoke and difficult-scope checks remain for Phase 06. Start with [STATUS](docs/STATUS.md).
+**Current status:** Phase 00 and original Phase 01 core integrated (PR #23, 92 offline tests, live sample 29/30 h in 28.112 s). Phase 01.6.1 implements opt-in interactive clarification; four further advanced capabilities follow before RAG integration. Separate smoke and difficult-scope checks remain for Phase 06. Start with [STATUS](docs/STATUS.md).
 
 ## Development policy
 Use issue-based feature branches and validated PRs. Merge commits only; preserve original commit SHAs in main and retain every development branch. No squash, rebase or automatic deletion. Peer approval optional. See [CONTRIBUTING](CONTRIBUTING.md) and ADR-015 for settings and verification.
@@ -36,6 +36,12 @@ Connect to campus/VPN with your local .env configured. The sample flag runs the 
 
     uv run --locked python -m planforge.cli --sample
     uv run --locked python -m planforge.cli --request "Plan a Python task manager with login and CRUD" --capacity-hours 30
+
+For human-in-the-loop clarification, enable the optional mode. The supervisor may ask focused questions before calling specialists; answer in the terminal, or submit a blank answer to stop.
+
+    uv run --locked python -m planforge.cli --interactive --request "Plan an online store" --capacity-hours 60
+
+At most two answered rounds, 1–3 questions per round. Capacity must still be provided explicitly. The standard sample and noninteractive command are unchanged. Questions and prompts go to stderr; stdout/export contain one final result. See PHASE_01_6 for scope and evidence.
 
 For an explicit new file export:
 

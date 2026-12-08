@@ -7,11 +7,11 @@ Phase 00 foundation integrated via PR #2. All five Phase 01 core subphases integ
 User's provider diagnostics passed native text, function/result and nested delegation using Chat Completions; Responses continuation failed HTTP 501. Fourth user-run application sample passed after three rejected attempts: complete, valid=true, 29/30h, 5/5 requirement mappings (4 must), 6 tasks, 3 successful native tool calls, supervisor duration 28112ms. ADR-021 typed validation tool is the working baseline. Exact local HEAD and exit code were not printed. See VERIFICATION for full historical evidence; do not infer general reliability. Normal standalone smoke (#3 open) and difficult-scope live scenario are unreported, now tracked as supplementary Phase 06 checks (#13); do not claim they passed. Phase 01 core is functionally complete, no need to reopen #18 just for those checks.
 
 ## Current development
-User approved Phase 01.6: interactive clarification, architecture comparison, critical path and scope optimization, risk register, optional native Critic agent. See PHASE_01_6.md and issues #24–28. Start 01.6.1 on feat/p01-06-01-clarification from integrated core. Preserve the existing one-shot CLI path and validated tool interface. No RAG, MCP, persistence, UI or Docker implemented yet.
+User approved Phase 01.6: interactive clarification, architecture comparison, critical path and scope optimization, risk register, optional native Critic agent. See PHASE_01_6.md and issues #24–28. Phase 01.6.1 (#24 / PR #29) implemented on feat/p01-06-01-clarification: opt-in human clarification, two answered rounds, strict question/answer boundaries, original request retained, no extra default model call. CI 48108943032 passed 106 tests (14 new); initial 48108821109 caught missing result fields, corrected at 88048c12. Reading this revision on main after PR #29 merge means 01.6.1 is integrated; verify actual PR and retained ancestry. Live interactive behavior not yet tested and tracked under Phase 06. Preserve the existing one-shot CLI path and validated tool interface. No RAG, MCP, persistence, UI or Docker implemented yet.
 
 ## Next actions
-1. Implement and validate #24 (opt-in interactive clarification; bounded turns and no fake results). Retain source branch after integration.
-2. Implement #25–28 sequentially with scoped PRs. Coordinate with B/C if independent knowledge or storage work begins.
+1. Confirm final PR #29 CI/merge and retained ancestry; 01.6.1 offline acceptance passed. Do not claim a live interactive run.
+2. Start #25 (architecture alternatives) from latest main after integration, then #26–28 sequentially with scoped PRs. Coordinate with B/C if independent knowledge or storage work begins.
 3. Phase 02 RAG integration follows these extensions; keep existing core simple and working.
 4. Phase 06 records remaining separate normal smoke, difficult-scope and extension live checks; final evaluation/security and deliverables remain pending.
 

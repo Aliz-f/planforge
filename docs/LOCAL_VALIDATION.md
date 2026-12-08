@@ -121,3 +121,17 @@ Do not change .env or increase timeout. On test/p01-05-acceptance, git pull --ff
 
 ### After successful fourth live run
 The feasible sample passed with status complete, 29/30 h, zero errors, all three native tools successful and supervisor duration 28.112s. No need to repeat it solely for evidence. PR #23 is merged; use main and retain historical acceptance branch. Remaining checks are normal selected-mode smoke (#3) and difficult-scope live case in examples/README.md, tracked under Phase 06 (#13). Do not label those passed before actual evidence. Phase 01.6 extensions follow, no .env/dependency changes. Earlier retry commands are historical, not instructions to modify a merged branch.
+
+## Phase 01.6.1 (interactive clarification)
+Use main after PR #29 integration; branch feat/p01-06-01-clarification remains historical. No dependency or .env changes.
+
+    uv sync --locked
+    uv run --locked --offline python -m unittest discover -s tests -p 'test_clarification.py' -v
+    uv run --locked --offline python -m unittest discover -s tests -v
+    uv run --locked python -m planforge.cli --help
+
+Expected 14 clarification tests, 106 total; actual CI 48108943032 verified. Optional live test during Phase 06 (VPN):
+
+    uv run --locked python -m planforge.cli --interactive --request "Plan an online store" --capacity-hours 60 --format json
+
+If the model asks questions, answer with non-sensitive project constraints; e.g., single vendor, product catalog/cart/order management, mock payment only, no production deployment. Blank answer or EOF stops. The agent may proceed directly if it judges the request clear; do not fabricate a question turn. Expected interactive evidence: structured questions before tools, answer continuation, final plan with clarification_rounds >0, valid complete and real native trace. Record actual outcome, not assumed success. Noninteractive --sample remains supported and does not need another live rerun solely for this extension.
