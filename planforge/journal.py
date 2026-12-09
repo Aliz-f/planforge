@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
+import hashlib
 import math
 import re
 from typing import TypedDict
@@ -170,25 +171,23 @@ class Sanitized:
 class Redactor:
     """Only explicit JSON primitives; never stringify arbitrary SDK objects.
 
-    Aliases are deterministic within this redactor instance, with no persisted
+    Aliases are deterministic within the run scope, with no persisted
     mapping to the original candidate reference. All public store writes sanitize.
     """
-    def __init__(self, secret: str = ""):
+    def __init__(self, secret: str = "", *, scope: str = ""):
         variants = set()
         if secret:
             variants.update((secret, quote(secret, safe=""), quote_plus(secret, safe=""),
                              json.dumps(secret, ensure_ascii=True)[1:-1],
                              json.dumps(secret, ensure_ascii=False)[1:-1]))
         self._secrets = tuple(sorted(filter(None, variants), key=len, reverse=True))
-        self._aliases = {}
+        self._scope = scope or new_id()
 
     def alias(self, reference: str) -> str:
-        # Keep memory bounded by the maximum number of events, not untrusted input.
-        if reference not in self._aliases:
-            if len(self._aliases) >= MAX_EVENTS:
-                return "artifact-reference-omitted"
-            self._aliases[reference] = f"candidate-{len(self._aliases) + 1}"
-        return self._aliases[reference]
+        # Derive a journal-only alias from the random reference, not the
+        # candidate fingerprint. Stable across connections for the same run.
+        digest = hashlib.sha256((self._scope + ":" + reference.lower()).encode()).hexdigest()
+        return "candidate-" + digest[:24]
 
     def clean(self, value, *, max_bytes=MAX_PAYLOAD_BYTES, metadata=False) -> Sanitized:
         if metadata:

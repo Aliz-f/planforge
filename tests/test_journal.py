@@ -54,7 +54,7 @@ class JournalTests(unittest.TestCase):
                     "token-123",ref):
             self.assertNotIn(bad,result)
             self.assertNotIn(bad.encode(),self.path.read_bytes())
-        self.assertIn("candidate-1",result)
+        self.assertRegex(result,r"candidate-[0-9a-f]{24}")
         self.assertIn("answer",result)
         self.assertGreater(event["redactions"],0)
         self.assertGreater(event["omissions"],0)
@@ -159,3 +159,12 @@ class JournalTests(unittest.TestCase):
             JournalStore(other)
         with sqlite3.connect(other) as db:
             self.assertIsNotNone(db.execute("SELECT name FROM sqlite_master WHERE name='projects'").fetchone())
+
+    def test_candidate_alias_stable_across_connections(self):
+        rid = self.store.create_run()["run_id"]
+        other = JournalStore(self.path,secret=self.secret)
+        ref = "CAND-" + "b"*24
+        a = self.store.append_event(rid,kind="tool_result",payload={"candidate_ref":ref})
+        b = other.append_event(rid,kind="tool_result",payload={"candidate_ref":ref})
+        self.assertEqual(a["payload"],b["payload"])
+        self.assertNotIn(ref,json.dumps(a))

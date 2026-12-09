@@ -12,7 +12,7 @@ from threading import RLock
 
 from planforge.journal import (
     ACTIVE_STATES, ACTORS, ARTIFACT_KINDS, Artifact, EVENT_KINDS, EVENT_STATUSES,
-    JournalError, JournalEvent, JournalLimitError, JournalPolicy, MODES, OUTCOMES,
+    JournalError, JournalEvent, JournalLimitError, JournalPolicy, MAX_EVENTS, MODES, OUTCOMES,
     Redactor, RunRecord, TERMINAL_STATES, VALIDATION_STATUSES, VERSION,
     check_id, check_int, encode, new_id, utc_now,
 )
@@ -136,7 +136,7 @@ class JournalStore:
             if run_id not in self._redactors:
                 if len(self._redactors) >= 1024:
                     raise JournalLimitError("Too many active journal redactors")
-                self._redactors[run_id] = Redactor(self._secret)
+                self._redactors[run_id] = Redactor(self._secret, scope=run_id)
             return self._redactors[run_id]
 
     def _clean(self, run_id, value, mode):
