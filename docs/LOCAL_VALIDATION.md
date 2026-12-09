@@ -66,3 +66,19 @@ Native RAG (#7), MCP/project memory (#8–10), UI (#11/#55/#56), and Docker (#12
     uv run --locked --offline python -c 'from planforge.rag import search_knowledge; import json; print(json.dumps(search_knowledge("SQLite concurrent writes"), indent=2))'
 
 No provider or credential required. Check result IDs, attribution and scores, then try an unrelated query. Native RAG journal acceptance is separate in #7.
+
+## Native RAG targeted acceptance (#7)
+
+    uv lock --check
+    uv sync --locked
+    uv run --locked --offline python -m unittest discover -s tests -p test_rag_integration.py -v
+    uv run --locked --offline python -m unittest discover -s tests -v
+
+After CI passes and exact branch checked out, use university network/VPN and existing local .env. Do not copy credentials. Target one synthetic project with explicit Python constraint and request for relevant SQLite/architecture evidence; do not raise limits or enable recovery to force success. Use a fresh private output directory (outside repo).
+
+    out=$(mktemp -d)
+    uv run --locked python -m planforge.cli --request 'Plan a small Python web task manager with mandatory authentication, per-user CRUD, input validation and automated tests within 30 hours. Notifications optional. Ask the SoftwareArchitect to use search_knowledge for SQLite concurrent writes and simple architecture tradeoffs, then cite only actual returned relevant IDs. This is planning guidance, not a product feature.' --capacity-hours 30 --critic --journal-mode detailed --format json --output "$out/plan.json"
+    # Copy the actual final Journal run ID from stderr (32 hex), then:
+    uv run --locked --offline python -m planforge.cli --journal-show RUN_ID --output "$out/journal.json" >/dev/null
+
+Inspect exit code, exact HEAD, COMPLETE/structural/native validation, actual retrieval events and returned rows/scores, final source IDs and resolved records, actual approval and exact candidate alias, omissions/redactions, duration and counts. No requirement to rerun prior Phase 01 demonstrations. Share only inspected redacted synthetic evidence; never real credentials or raw sensitive content. If no retrieval/empty/failure occurs, retain evidence and investigate; do not claim successful live acceptance.

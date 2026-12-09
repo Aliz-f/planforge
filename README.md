@@ -2,7 +2,7 @@
 
 A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current milestone:** Phase 01, 01.6 and 01.7 functionally accepted. The standard and targeted real Lehmus demonstrations passed; the targeted run executed all seven native tools and obtained exact-candidate Critic approval. Standalone technical retrieval (#6) is implemented; native Architect RAG (#7), MCP project memory, Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
+**Current milestone:** Phase 01, 01.6 and 01.7 functionally accepted. The standard and targeted real Lehmus demonstrations passed; the targeted run executed all seven native tools and obtained exact-candidate Critic approval. Standalone technical retrieval (#6) is accepted; native Architect RAG (#7) is implemented with functional live acceptance pending. MCP project memory, Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
 
 ## Implemented capabilities
 
@@ -64,4 +64,4 @@ Use scoped PRs with passing CI, standard merge commits and preserved original co
 
     uv run --locked --offline python -c 'from planforge.rag import search_knowledge; print(search_knowledge("SQLite concurrent writes"))'
 
-Read [Phase 02 specification](docs/PHASE_02.md) and [corpus guide](knowledge_base/README.md). This search does not call a model or authorize citations in the existing planning workflow.
+Read [Phase 02 specification](docs/PHASE_02.md) and [corpus guide](knowledge_base/README.md). Standalone search does not call a model or itself authorize citations; only actual native Architect retrieval during a planning run grants eligible source evidence.

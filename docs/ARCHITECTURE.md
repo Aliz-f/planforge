@@ -211,3 +211,7 @@ ObserveAgents delivers original request/history/trusted capacity to both special
 
 ## Post-acceptance audit (ADR-048)
 Advisory application envelopes retain scalar current-tool remaining attempts and the complete trusted per-tool map. Literal/JSON-escaped configured credential guards are shared; explicit local CLI exports are exclusive owner-only POSIX files. No native role, tool input, limit, publication or PlanResult change.
+
+## Phase 02.2 native retrieval extension
+
+The existing native SoftwareArchitect has search_knowledge alongside coverage advice; no new agent or fixed model chain. One lazy local TF-IDF snapshot per bundle, strict role/input admission, bounded tool callback receipt and actual SDK return, per-invocation observed IDs and immutable cited evidence for accepted architecture/planner candidate. Revisions retain previous accepted evidence transactionally; only explicitly delivered retained citations and current returned rows are eligible. Planner validation, scope fit, risk analysis, coverage advice, final acceptance and exact Critic context use trusted evidence. Existing journal records native query, rows/scores, count, duration and controlled failure; metadata mode suppresses raw content. No corpus reads by the model, no network retrieval or write authority. Native tool use and semantic quality still need actual targeted campus/human evaluation. Historical Phase 01 sections describe their original implementation.
