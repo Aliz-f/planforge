@@ -1,5 +1,7 @@
 # Phase 01 — Core multi-agent implementation
 
+Historical milestone record. Phase 01 is accepted; follow STATUS and LOCAL_VALIDATION for current operations. Indefinite branch retention was superseded by ADR-047; earlier recorded branch presence is historical evidence.
+
 Purpose: deliver the minimum runnable, genuinely agentic PlanForge core before optional integrations. Target Dec 9–10 (planning target, not official deadline). Owner A; other streams can implement independent offline modules against CONTRACTS.md after coordination. No mandatory teammate review. Every subphase uses a PR with passing CI, standard merge commit and retained branch, plus actual local evidence when relevant.
 
 | Subphase | Issue | Branch | Deliverable | Gate |

@@ -1,6 +1,6 @@
 # Work items
 
-GitHub Issues are live ownership and discussion records; IDs below are stable design references. Proposed streams A/B/C, confirm with team. Each item requires a validated PR, evidence and handover; no mandatory peer approval. All accepted PRs use a history-preserving merge commit, retain the source branch and verify its original tip is reachable from main (ADR-015).
+GitHub Issues are live ownership and discussion records; IDs below are stable design references. Proposed streams A/B/C, confirm with team. Each item requires a validated PR, evidence and handover; no mandatory peer approval. All accepted PRs use a history-preserving merge commit, record the source branch and verify its original tip is reachable from main (ADR-015/047). Explicit verified cleanup of merged historical refs is allowed.
 
 | ID | Item | Owner | Depends on | Acceptance |
 |---|---|---|---|---|
@@ -21,6 +21,7 @@ GitHub Issues are live ownership and discussion records; IDs below are stable de
 | [P01-07-03](https://github.com/Aliz-f/planforge/issues/53) | Operational lifecycle and safeguards | A/C | P01-07-02 | Cancellation, retries, model/session caps, recovery |
 | [P01-07-03F](https://github.com/Aliz-f/planforge/issues/71) | Bounded automatic workflow recovery (ADR-042) | A/C | P01-07-03 | Opt-in linked retry; one extra session turn; offline acceptance before #54 |
 | [P01-07-04](https://github.com/Aliz-f/planforge/issues/54) | Native planning tools | A | P01-07-03 | Accepted: #74/#75/#76 merged, 302 tests, standard and targeted live complete with all three advisory invocations and reviewed candidate; see PHASE_01_AUDIT |
+| [P01-AUDIT](https://github.com/Aliz-f/planforge/issues/79) | Post-acceptance consistency audit | A | P01-07-04 | Correct confirmed boundary/hygiene issues, passing CI, current docs and exact merged-ref cleanup manifest |
 | [P02-01](https://github.com/Aliz-f/planforge/issues/6) | Knowledge base + retriever | B | P01-07-04 (independent curation coordinated) | offline retrieval tests, source IDs |
 | [P02-02](https://github.com/Aliz-f/planforge/issues/7) | RAG integration | B/A | P01-07-04,P02-01 | journaled native retrieval, grounded answer |
 | [P03-01](https://github.com/Aliz-f/planforge/issues/8) | SQLite repository | C | P01-07-01 storage boundary coordinated | project CRUD, restart and revision conflict tests |

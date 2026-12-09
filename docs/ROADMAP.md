@@ -1,6 +1,6 @@
 # PlanForge development tracker
 
-Team of three. Proposed dates only; verify official Moodle deadline (prior planning used Dec 18, 18:00). Tick only when validated, merged with original source commits reachable from main and retained branch, and accepted; teammate review is optional.
+Team of three. Proposed dates only; verify official Moodle deadline (prior planning used Dec 18, 18:00). Tick only when validated, merged with original source commits reachable from main and verified source ref before any separately authorized cleanup, and accepted; teammate review is optional.
 
 | Phase | Target | Main deliverable | State |
 |---|---|---|---|
@@ -51,7 +51,7 @@ See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 - [x] 01.7.4 #54 three optional native tools integrated (#74), live corrections (#75/#76), 302 tests passed. Standard 87836a0a... and targeted c71ade10... both COMPLETE; all three advisory tools observed, exact approving Critic, final gates pass and exported journal reconciled.
 01.7 functional gate satisfied. Coordinate integrated RAG with B/A (#6/#7); Phase 06 broader evaluation remains open.
 
-## Phase 02
+## Phase 02 — next coordinated implementation
 - [ ] Attributed knowledge docs, TF-IDF, retrieval tests.
 - [ ] Architect actually calls retriever; citations traceable to chunks; query/chunks/scores/error logged using same journal and limits.
 ## Phase 03
@@ -74,6 +74,6 @@ See [PHASE_04.md](PHASE_04.md).
 - [ ] Fill report and PPTX, actual AI declaration; each student writes reflection without AI.
 - [ ] Secret-free ZIP with code or public repo URL, report and agent table.
 
-Parallel A core, B RAG/UI, C MCP/memory/Docker after contracts are available and coordinated. Integrate via validated PRs with merge commits only; retain completed branches and original commit SHAs. Peer feedback optional. Optional features must not block mandatory core. Dates are planning targets, not verified deadlines.
+Parallel A core, B RAG/UI, C MCP/memory/Docker after contracts are available and coordinated. Integrate via validated PRs with merge commits only; preserve original commit SHAs and record source/merge refs before authorized cleanup (ADR-047). Peer feedback optional. Optional features must not block mandatory core. Dates are planning targets, not verified deadlines.
 
 Expanded scope invalidates the previous detailed date targets; re-estimate with team and verify official submission deadline before committing calendar milestones. Prior dates were proposals, not verified deadlines. Prioritize functional course requirements and a working local application over cosmetic extras; do not defer approved capture/safety gates silently.

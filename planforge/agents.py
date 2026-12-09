@@ -13,6 +13,7 @@ from typing import Any, Callable, Sequence
 from agent_framework import Agent, tool
 
 from planforge.config import Settings
+from planforge.safety import contains_configured_secret
 from planforge.provider import create_client
 from planforge.planning_analysis import analyze_schedule, fit_scope
 from planforge.schemas import CandidateError, Number, Requirement, Task, decode_candidate, validate_candidate
@@ -187,7 +188,7 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
                 if proposal_observer is not None:
                     proposal_observer(original)
                 # Do not let optimization hide an unsafe original payload.
-                if settings.api_key and settings.api_key in json.dumps(original, ensure_ascii=False):
+                if contains_configured_secret(original, settings.api_key):
                     candidate_json = ""
                     result = json.dumps({"valid":False,"total_hours":None,"capacity_hours":capacity_hours,
                                          "errors":["Unsafe planning fields"]})

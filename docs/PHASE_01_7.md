@@ -2,6 +2,8 @@
 
 **Status: 01.7.1–4 and 3F integrated and functionally accepted; corrected normal and targeted live samples passed, all three optional tools observed in c71ade10..., 302-test PR/main CI.** Phase 01.6 is functionally accepted; see PHASE_01_AUDIT.md for current evidence and VERIFICATION for historical results. Preserve Microsoft Agent Framework 1.26.0, Python 3.12/uv, single local-user modular monolith, existing limits and exact native validation/review gates. No copied assignment code.
 
+The original design tables and chronological handovers below preserve their milestone-time planned/current distinctions. Current operational contracts are the implemented later ADRs (035–048); current status and verification are in STATUS and VERIFICATION. ADR-047 supersedes indefinite branch-ref retention without rewriting history.
+
 ## Work sequence
 
 | Work item | Owner (proposed except A) | Depends on | Gate |

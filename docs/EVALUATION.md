@@ -1,5 +1,7 @@
 # Evaluation plan and initial core evidence
 
+Current functional baseline: Phase 01/01.6/01.7 accepted; see VERIFICATION.md for reconciled actual live results, CI and historical links. The dated evidence below remains historical; Phase 06 broader semantic/statistical/security evaluation and integrated feature checks are still unmeasured unless explicitly recorded.
+
 Use synthetic scenarios with explicit constraints and expected outcomes. Compare the full system against a single-agent baseline if time allows; not mandatory to implement an evaluation framework (Lecture 5 slide 5).
 
 | Scenario | Expected outcome |

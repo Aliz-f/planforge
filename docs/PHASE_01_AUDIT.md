@@ -1,5 +1,7 @@
 # Phase 01 live audit and corrective handover — 2026-12-09
 
+Historical audit record. Final post-#76 live acceptance passed; later post-acceptance consistency corrections are in REPOSITORY_AUDIT.md and ADR-048. Current handover in STATUS.md. Earlier pending statements are historical.
+
 Scope: user requested a review of both post-#74 live execution journals, the generated plan, Phase 01 core/advanced/operational contracts, implementation, current documentation, and regression tests. This is a focused integration/consistency audit, not a complete security audit or statistical evaluation. Source journals were inspected locally in the conversation runtime; raw files, provider credentials and private model content were not committed. Exact local checkout SHA, CLI exit codes and direct evidence that the offline export command had no provider access were not supplied.
 
 ## Actual live evidence

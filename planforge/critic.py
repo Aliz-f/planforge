@@ -1,5 +1,5 @@
 """Strict, bounded native Critic response contract; no provider dependencies."""
-import json
+from planforge.safety import contains_configured_secret
 
 from planforge.schemas import PlanCandidate
 
@@ -37,7 +37,7 @@ def review_errors(value: object, candidate: PlanCandidate, secret: str = "") -> 
 
     if not isinstance(value, dict) or set(value) != {"verdict", "summary", "findings"}:
         return ["critic: expected exactly verdict, summary and findings"]
-    if secret and secret in json.dumps(value, ensure_ascii=False):
+    if contains_configured_secret(value, secret):
         return ["critic: unsafe credential content"]
     errors = []
     if value["verdict"] not in ("approve", "revise"):
