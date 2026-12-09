@@ -279,15 +279,34 @@ def validate_architecture(architecture: object) -> list[str]:
     return errors
 
 
+def validate_requirement_records(requirements):
+    """Reuse the candidate's typed requirement shape for advisory drafts."""
+    errors = []
+    _objects(requirements, {"id":_id,"description":_text,"priority":_priority},
+             "requirements",errors,nonempty=True)
+    return errors
+
+
+def validate_task_records(tasks):
+    """Reuse the candidate's typed task shape for advisory drafts."""
+    errors = []
+    _objects(tasks, {"id":_id,"title":_text,"estimated_hours":_hours,
+                     "priority":_priority,"depends_on":lambda v:_list(v,_id,unique=True),
+                     "requirement_ids":lambda v:_list(v,_id,nonempty=True,unique=True),
+                     "acceptance_criteria":lambda v:_list(v,_text,nonempty=True)},
+             "tasks",errors,nonempty=True)
+    return errors
+
+
 def _shape(value, errors):
     top = {"requirements", "assumptions", "architecture", "tasks", "deferred_requirements", "decisions"}
     if not isinstance(value, dict) or set(value) != top:
         errors.append("candidate: missing or unexpected fields")
         return False
-    id_list = lambda v: _list(v, _id, unique=True)
     text_list = lambda v: _list(v, _text)
-    ok = _objects(value["requirements"], {"id":_id,"description":_text,"priority":_priority},
-                  "requirements",errors,nonempty=True)
+    requirement_errors = validate_requirement_records(value["requirements"])
+    errors.extend(requirement_errors)
+    ok = not requirement_errors
     for field in ("assumptions","decisions"):
         if not text_list(value[field]):
             errors.append(f"{field}: invalid list")
@@ -296,11 +315,9 @@ def _shape(value, errors):
     errors.extend(architecture_errors)
     if architecture_errors:
         ok = False
-    if not _objects(value["tasks"], {"id":_id,"title":_text,"estimated_hours":_hours,
-                        "priority":_priority,"depends_on":id_list,
-                        "requirement_ids":lambda v:_list(v,_id,nonempty=True,unique=True),
-                        "acceptance_criteria":lambda v:_list(v,_text,nonempty=True)},
-                    "tasks",errors,nonempty=True):
+    task_errors = validate_task_records(value["tasks"])
+    errors.extend(task_errors)
+    if task_errors:
         ok = False
     if not _objects(value["deferred_requirements"], {"requirement_id":_id,"reason":_text},
                     "deferred_requirements",errors):

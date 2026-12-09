@@ -39,9 +39,9 @@ class AgentTests(unittest.TestCase):
     def test_native_tool_wiring_and_least_privilege(self):
         bundle = self.build()
         self.assertEqual([t.name for t in bundle.supervisor.default_options["tools"]],
-                         [ARCHITECT_TOOL, PLANNER_TOOL])
-        self.assertEqual([t.name for t in bundle.planner.default_options["tools"]], [VALIDATION_TOOL])
-        self.assertFalse(bundle.architect.default_options.get("tools"))
+                         [ARCHITECT_TOOL, PLANNER_TOOL, "get_run_status"])
+        self.assertEqual([t.name for t in bundle.planner.default_options["tools"]], [VALIDATION_TOOL, "analyze_task_schedule"])
+        self.assertEqual([t.name for t in bundle.architect.default_options["tools"]], ["check_architecture_coverage"])
         self.assertIs(bundle.supervisor.default_options["tools"][0], bundle.architect_tool)
         self.assertIs(bundle.supervisor.default_options["tools"][1], bundle.planner_tool)
         self.assertIs(bundle.planner.default_options["tools"][0], bundle.validation_tool)
@@ -237,3 +237,17 @@ class AgentTests(unittest.TestCase):
         self.assertFalse(result["valid"])
         self.assertNotIn("synthetic-key",json.dumps(result))
         self.assertNotIn("scope_optimization",result)
+
+
+    def test_native_advisory_schemas_are_closed_and_typed(self):
+        bundle = self.build()
+        tools = {t.name:t for agent in (bundle.supervisor,bundle.architect,bundle.planner)
+                 for t in agent.default_options["tools"]}
+        for name, fields in (("get_run_status",set()),
+                             ("check_architecture_coverage",{"requirements","architecture"}),
+                             ("analyze_task_schedule",{"tasks"})):
+            with self.subTest(name=name):
+                schema = tools[name].parameters()
+                self.assertEqual(set(schema.get("properties",{})),fields)
+                self.assertFalse(schema["additionalProperties"])
+                self.assertEqual(set(schema.get("required",[])),fields)

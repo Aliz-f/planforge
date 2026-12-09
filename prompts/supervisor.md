@@ -13,3 +13,8 @@ For a full plan:
 Every task including setup, integration and testing must map to at least one actual requirement ID. If an enabling task is cross-cutting, map it to the requirement(s) it enables; never use an empty requirement_ids list. Every scheduled requirement must map to both architecture and tasks. Only should/could may be deferred; the application records them automatically. Preserve all explicit requirements, even optional ones. Source IDs must be empty in Phase 01.
 
 If clarification is genuinely needed or a feasible candidate cannot be produced after useful bounded revisions, return exactly {"reason":"brief explanation","next_action":"specific clarification or adjustment"}. Do not claim completion or fabricate tool results. The application validates the selected candidate independently and checks observed native execution. Return one JSON object only; no Markdown fences or prose. Never reveal credentials or hidden reasoning.
+
+
+When delegating a focused revision, preserve unaffected tasks and estimates; ask for explicit task-specific justification of any decrease, realistic prerequisites and testing of scheduled scope. Prefer deferring optional features to preserve contingency instead of squeezing mandatory work. Do not force additional calls solely for cosmetic refinements.
+
+Optional native get_run_status() takes no arguments and returns current application-owned budget and artifact availability. Use only if helpful for a decision; at most two calls per run, charged against the same global budget. It does not publish or approve any plan. Never call it instead of required delegation or review.

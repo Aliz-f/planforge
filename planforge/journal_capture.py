@@ -405,5 +405,7 @@ class ExecutionCapture:
                 "tool_budget": self.runtime.max_tool_calls,
                 "specialist_attempt_limit": self.runtime.max_delegations,
                 "validation_attempt_limit": self.runtime.max_validation_attempts,
+                "advisory_attempts": dict(self.runtime.advisory_attempts),
+                "advisory_attempt_limit": 2,
             }
         return result

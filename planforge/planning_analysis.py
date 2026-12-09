@@ -11,13 +11,14 @@ from planforge.schemas import PlanCandidate, PlanningAnalysis, ScopeOptimization
 from planforge.validation import validate_plan
 
 
-def analyze_schedule(tasks: list[Task], capacity_hours: int | float) -> PlanningAnalysis:
+def analyze_schedule(tasks: list[Task], capacity_hours: int | float, *, allow_over_capacity=False) -> PlanningAnalysis:
     """CPM on a valid nonempty DAG, unlimited resources, time origin zero.
 
     Return one deterministic longest path, the count of all tied paths and
     all zero-slack tasks without enumerating exponentially many paths.
     """
-    if not validate_plan(tasks, capacity_hours)["valid"]:
+    checked = validate_plan(tasks, capacity_hours)
+    if not checked["valid"] and not (allow_over_capacity and checked["errors"] == ["Estimated effort exceeds capacity"]):
         raise ValueError("Schedule requires a valid dependency graph within capacity")
     with localcontext() as ctx:
         ctx.prec = 700
