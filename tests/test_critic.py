@@ -70,14 +70,14 @@ class CriticTests(unittest.TestCase):
             default = build_agents(self.settings,capacity_hours=10,client=client)
             bundle = build_agents(self.settings,capacity_hours=10,client=client,critic_enabled=True)
         self.assertIsNone(default.critic)
-        self.assertEqual([t.name for t in default.supervisor.default_options["tools"]],[ARCHITECT_TOOL,PLANNER_TOOL])
+        self.assertEqual([t.name for t in default.supervisor.default_options["tools"]],[ARCHITECT_TOOL,PLANNER_TOOL,"get_run_status"])
         agents = (bundle.supervisor,bundle.architect,bundle.planner,bundle.critic)
         self.assertTrue(all(isinstance(a,Agent) for a in agents))
         self.assertEqual(len({id(a) for a in agents}),4)
         self.assertEqual(bundle.critic.name,CRITIC)
         self.assertFalse(bundle.critic.default_options.get("tools"))
         self.assertEqual([t.name for t in bundle.supervisor.default_options["tools"]],
-                         [ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL])
+                         [ARCHITECT_TOOL,PLANNER_TOOL,"get_run_status",CRITIC_TOOL])
 
     def test_native_approval_and_exact_wire_candidate(self):
         result,gateway = self.run_review("critic_approve")

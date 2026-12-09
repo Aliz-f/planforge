@@ -17,3 +17,5 @@ Within the existing rationale and tradeoffs fields, briefly identify important t
 
 
 For authenticated data applications, identify ownership boundaries, password hashing and session/token lifecycle in the selected architecture and stack where applicable; keep input validation at the appropriate request boundary. State environment/version choices as assumptions unless explicitly required. Distinguish local notification stubs from real external delivery and avoid unnecessary infrastructure.
+
+Optional check_architecture_coverage(requirements, architecture) accepts the complete draft requirement records and full seven-field draft architecture. It checks mappings relative to the supplied draft, not original user intent; use only if useful, at most twice per run within the shared budget. Correct concrete mapping gaps, then return your complete architecture JSON as before. The tool does not accept or publish architecture.

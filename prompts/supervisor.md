@@ -16,3 +16,5 @@ If clarification is genuinely needed or a feasible candidate cannot be produced 
 
 
 When delegating a focused revision, preserve unaffected tasks and estimates; ask for explicit task-specific justification of any decrease, realistic prerequisites and testing of scheduled scope. Prefer deferring optional features to preserve contingency instead of squeezing mandatory work. Do not force additional calls solely for cosmetic refinements.
+
+Optional native get_run_status() takes no arguments and returns current application-owned budget and artifact availability. Use only if helpful for a decision; at most two calls per run, charged against the same global budget. It does not publish or approve any plan. Never call it instead of required delegation or review.
