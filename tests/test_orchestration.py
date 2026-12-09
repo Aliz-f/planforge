@@ -180,9 +180,11 @@ class SyntheticGateway:
                                        "next_action":"Revise the architecture to cover R2"})
                 else:
                     text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
-            elif self.scenario == "persistent_invalid":
+            elif self.scenario in ("persistent_invalid","persistent_invalid_changed"):
                 bad = json.loads(json.dumps(c))
                 bad["tasks"][0]["requirement_ids"] = []
+                if self.scenario == "persistent_invalid_changed":
+                    bad["tasks"][0]["title"] += f" revision {n}"
                 call = (VALIDATION_TOOL, self.tool_args(bad))
             elif self.scenario == "structured" and n == 1:
                 call = (VALIDATION_TOOL, self.tool_args(c))
@@ -274,7 +276,10 @@ class SyntheticGateway:
             }
             order = orders[self.scenario]
             if n <= len(order):
-                call = (order[n-1],{"task":"Use the original requirements and repair any invalid fields."})
+                task = "Use the original requirements and repair any invalid fields."
+                if self.scenario in ("transactional_architecture","fallback_missing_must"):
+                    task += f" Focused revision {n}."
+                call = (order[n-1],{"task":task})
             elif self.scenario == "fallback_missing_must":
                 text = json.dumps({"reason":"Mandatory architecture mapping missing.","next_action":"Repair architecture."})
             else:
@@ -523,8 +528,8 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(result["architecture"],gateway.candidate["architecture"])
         self.assertEqual(gateway.requests["planner"],2)
 
-    def test_persistent_invalid_mapping_stops_after_three_attempts(self):
-        result, gateway = self.run_scenario("persistent_invalid")
+    def test_persistent_invalid_mapping_stops_after_three_changed_attempts(self):
+        result, gateway = self.run_scenario("persistent_invalid_changed")
         self.assertNotEqual(result["status"],"complete",result)
         starts = [e for e in result["trace"] if e["tool_name"]==VALIDATION_TOOL and e["event"]=="tool_start"]
         self.assertEqual(len(starts),3,result)
@@ -724,15 +729,15 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual([e["status"] for e in result["trace"] if e["tool_name"]==PLANNER_TOOL
                           and e["event"]=="tool_end"],["error","ok"])
 
-    def test_repeated_premature_calls_are_bounded_by_aggregate_budget(self):
+    def test_repeated_premature_calls_stop_without_progress(self):
         result,gateway = self.run_scenario("architect_gate_loop",max_tool_calls=4)
         self.assertNotEqual(result["status"],"complete",result)
         self.assertEqual(gateway.requests["planner"],0)
         self.assertEqual(gateway.requests["architect"],1)
-        self.assertEqual(result["reason"],"Tool-call budget exhausted")
+        self.assertEqual(result["reason"],"Repeated unsuccessful action without progress")
         self.assertIn("Planner delegation requires an accepted architecture",result["validation"]["errors"])
         self.assertIn("Retry architecture generation",result["next_action"])
-        self.assertEqual(len([e for e in result["trace"] if e["event"]=="tool_start"]),4)
+        self.assertEqual(len([e for e in result["trace"] if e["event"]=="tool_start"]),3)
         self.assertEqual(len([e for e in result["trace"] if e["event"]=="limit"]),1)
         self.assertIsNone(result["planning_analysis"])
 
@@ -780,13 +785,13 @@ class OrchestrationTests(unittest.TestCase):
         self.assertIsNone(result["planning_analysis"])
         self.assertIsNone(gateway.reference)
 
-    def test_repeated_capped_architect_requests_respect_aggregate_budget(self):
+    def test_repeated_capped_architect_requests_stop_without_progress(self):
         result,gateway = self.run_scenario("accepted_arch_cap_loop",max_revisions=0,max_tool_calls=4)
         self.assertEqual(result["status"],"incomplete",result)
         self.assertEqual(gateway.requests["architect"],1)
         self.assertEqual(gateway.requests["planner"],0)
-        self.assertEqual(result["reason"],"Tool-call budget exhausted")
-        self.assertEqual(len([e for e in result["trace"] if e["event"]=="tool_start"]),4)
+        self.assertEqual(result["reason"],"Repeated unsuccessful action without progress")
+        self.assertEqual(len([e for e in result["trace"] if e["event"]=="tool_start"]),3)
         self.assertEqual(len([e for e in result["trace"] if e["event"]=="limit"]),1)
 
     def test_risk_register_on_native_plan_without_extra_calls(self):
@@ -814,3 +819,18 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(result["status"],"incomplete",result)
         self.assertEqual(result["risk_register"],[])
         self.assertNotIn("## Risk register and mitigation",result["markdown"])
+
+    def test_identical_rejected_planner_actions_stop_after_two(self):
+        result,gateway = self.run_scenario("persistent_invalid")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertEqual(result["reason"],"Repeated unsuccessful action without progress")
+        self.assertEqual(len([e for e in result["trace"] if e["tool_name"]==VALIDATION_TOOL
+                              and e["event"]=="tool_start"]),2)
+        self.assertIn("tasks[0].requirement_ids: invalid value",result["validation"]["errors"])
+
+    def test_model_turn_budget_shared_across_native_agents(self):
+        result,gateway = self.run_scenario("reference",max_model_turns=4)
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertEqual(result["reason"],"Model-turn budget exhausted")
+        self.assertEqual(sum(gateway.requests.values()),4)
+        self.assertTrue(any(e["event"]=="limit" for e in result["trace"]))

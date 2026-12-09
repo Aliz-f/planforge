@@ -64,6 +64,10 @@ def _limit_action(state):
         return "Revise the architecture/requirement handoff; retry without changing scope or execution limits."
     if state.last_architecture_errors:
         return "Use the retained accepted architecture if mandatory coverage is sufficient; otherwise revise the design, not execution limits."
+    if state.blocked == "Repeated unsuccessful action without progress":
+        return "Correct the repeated rejected action or clarify the project request; do not increase limits."
+    if state.blocked == "Model-turn budget exhausted":
+        return "Simplify the project request or review model-turn usage before adjusting the configured limit."
     return "Simplify the request or adjust the configured execution limits."
 
 
@@ -143,7 +147,7 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
     state = RunState(max_tool_calls=settings.max_tool_calls,
                      max_revisions=settings.max_revisions, timeout=settings.run_timeout_seconds,
                      critic_enabled=critic_enabled is True, review_context=review_context, secret=settings.api_key,
-                     capture=run_context)
+                     capture=run_context, max_model_turns=settings.max_model_turns)
     try:
         # The validated provider factory and SDK are used only after preflight.
         async with asyncio.timeout(settings.run_timeout_seconds):

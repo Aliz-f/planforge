@@ -24,6 +24,7 @@ def _safe_snapshot(settings, capacity, critic_enabled, history, mode):
             "interactive": history is not None, "capture_mode": mode,
             "run_timeout_seconds": settings.run_timeout_seconds,
             "max_tool_calls": settings.max_tool_calls, "max_revisions": settings.max_revisions,
+            "max_model_turns": settings.max_model_turns,
             "max_input_chars": settings.max_input_chars}
 
 

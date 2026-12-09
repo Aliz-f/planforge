@@ -40,7 +40,8 @@ def content_text(result) -> str:
 class RunState:
     """One state per run; synchronous admission is atomic on the event loop."""
     def __init__(self, *, max_tool_calls: int, max_revisions: int, timeout: float,
-                 critic_enabled=False, review_context=None, secret="", capture=None):
+                 critic_enabled=False, review_context=None, secret="", capture=None,
+                 max_model_turns=40):
         self.critic_enabled = critic_enabled
         self.capture = capture
         if capture is not None:
@@ -61,6 +62,10 @@ class RunState:
         self.deadline = monotonic() + timeout
         self.trace: list[TraceEvent] = []
         self.calls = 0
+        self.max_model_turns = max_model_turns
+        self.model_turns = 0
+        self.last_rejection_signature = None
+        self.repeated_rejections = 0
         self.delegations = Counter()
         self.started_agents = Counter()
         self.finished_delegates = Counter()
@@ -85,7 +90,7 @@ class RunState:
             "duration_ms": max(0, int((monotonic() - start) * 1000)) if start is not None else 0,
         })
 
-    def deny(self, reason, agent=SUPERVISOR, tool_name=None):
+    def stop(self, reason, agent=SUPERVISOR, tool_name=None):
         if self.blocked is None:
             self.blocked = reason
             self.event(agent, "limit", tool_name, "blocked")
@@ -93,7 +98,46 @@ class RunState:
                 self.capture.emit("limit", actor=agent, status="blocked",
                                   payload={"reason":reason,"tool_name":tool_name},
                                   metadata={"reason":reason,"tool_name":tool_name})
+    def deny(self, reason, agent=SUPERVISOR, tool_name=None):
+        self.stop(reason, agent, tool_name)
         raise MiddlewareTermination("Planning execution limit reached")
+
+    def admit_model(self):
+        self.check_deadline()
+        if self.model_turns >= self.max_model_turns:
+            self.deny("Model-turn budget exhausted")
+        self.model_turns += 1
+
+    def note_tool_result(self, name, arguments, *, accepted, errors=()):
+        """Compare rejected actions at the same accepted state; no raw signatures logged."""
+        if self.blocked:
+            return
+        if accepted:
+            self.last_rejection_signature = None
+            self.repeated_rejections = 0
+            return
+        try:
+            # Arguments are JSON-compatible at the native boundary. If the
+            # SDK supplies an unsupported value, keep the existing hard caps.
+            args = dict(arguments) if isinstance(arguments, Mapping) else arguments
+            if name in DELEGATES and isinstance(args, dict) and isinstance(args.get("task"), str):
+                args = {**args, "task": " ".join(args["task"].split())}
+            candidate = self.resolve_candidate(self.latest_planner_ref)
+            review = self.review_for(candidate) if candidate is not None else None
+            signature = fingerprint({"tool":name,"arguments":args,
+                "architecture":self.latest_architecture,"candidate":candidate,
+                "review":review,"errors":list(errors)})
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            self.last_rejection_signature = None
+            self.repeated_rejections = 0
+            return
+        if signature == self.last_rejection_signature:
+            self.repeated_rejections += 1
+        else:
+            self.last_rejection_signature = signature
+            self.repeated_rejections = 1
+        if self.repeated_rejections >= 2:
+            self.stop("Repeated unsuccessful action without progress", OWNERS[name], name)
 
     def check_deadline(self):
         if self.capture is not None:
@@ -378,7 +422,7 @@ class BoundModelTurns(ChatMiddleware):
         self.state = state
 
     async def process(self, context, call_next):
-        self.state.check_deadline()
+        self.state.admit_model()
         capture = self.state.capture
         if capture is None:
             await call_next()
@@ -449,6 +493,7 @@ class BoundTools(FunctionMiddleware):
             if capture is not None:
                 capture.mark_argument_rejected()
             self.state.event(owner, "tool_end", name, "error", start)
+            self.state.note_tool_result(name, arguments, accepted=False, errors=("invalid_tool_arguments",))
             return
         if not admitted and name == CRITIC_TOOL:
             self.state.diagnostic("Critic requires a published validated planner candidate")
@@ -456,6 +501,7 @@ class BoundTools(FunctionMiddleware):
                 ["Critic requires a published validated planner candidate"], prerequisite=True)
             )).contents
             self.state.event(owner, "tool_end", name, "error", start)
+            self.state.note_tool_result(name, arguments, accepted=False, errors=("missing_published_candidate",))
             return
         if not admitted:
             capped = name == ARCHITECT_TOOL
@@ -464,6 +510,8 @@ class BoundTools(FunctionMiddleware):
             context.result = Message(role="user", contents=json.dumps(
                 self.state.architecture_notice(capped=capped), ensure_ascii=True)).contents
             self.state.event(owner, "tool_end", name, "error", start)
+            self.state.note_tool_result(name, arguments, accepted=False,
+                                        errors=("architect_cap" if capped else "missing_architecture",))
             return
         dispatch = [False]
         delegation_token = (self.state.active_delegation.set((name, dispatch))
@@ -606,3 +654,9 @@ class BoundTools(FunctionMiddleware):
                                             reference=target[0] if target else None)
             capture.mark_tool(ok)
         self.state.event(owner, "tool_end", name, "ok" if ok else "error", start)
+        errors = (self.state.last_architecture_errors if name == ARCHITECT_TOOL else
+                  self.state.last_critic_errors if name == CRITIC_TOOL else
+                  self.state.last_validation_errors if name == VALIDATION_TOOL else
+                  ["planner_artifact_rejected"])
+        self.state.note_tool_result(name, arguments, accepted=ok,
+                                    errors=errors or ["native_tool_result_rejected"])

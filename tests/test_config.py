@@ -45,3 +45,10 @@ class ConfigTests(unittest.TestCase):
                            ("PLANFORGE_JOURNAL_RUN_MIB","65")):
             with self.subTest(name=name),self.assertRaises(ValueError):
                 Settings.from_env({name:value})
+
+    def test_model_turn_setting(self):
+        self.assertEqual(Settings.from_env({}).max_model_turns,40)
+        self.assertEqual(Settings.from_env({"PLANFORGE_MAX_MODEL_TURNS":"8"}).max_model_turns,8)
+        for value in ("3","129","x"):
+            with self.assertRaises(ValueError):
+                Settings.from_env({"PLANFORGE_MAX_MODEL_TURNS":value})
