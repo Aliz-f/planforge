@@ -69,7 +69,7 @@ class RunRecord(TypedDict):
     parent_run_id: str | None
     attempt: int
     created_at: str
-    started_at: str
+    started_at: str | None
     ended_at: str | None
     state: str
     outcome: str | None

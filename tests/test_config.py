@@ -65,3 +65,10 @@ class ConfigTests(unittest.TestCase):
                           ("PLANFORGE_MAX_PROVIDER_RETRIES","invalid")):
             with self.subTest(key=key,value=value),self.assertRaises(ValueError):
                 Settings.from_env({key:value})
+
+    def test_queue_setting(self):
+        self.assertEqual(Settings.from_env({}).max_queued_runs,3)
+        self.assertEqual(Settings.from_env({"PLANFORGE_MAX_QUEUED_RUNS":"0"}).max_queued_runs,0)
+        for value in ("-1","11","invalid"):
+            with self.assertRaises(ValueError):
+                Settings.from_env({"PLANFORGE_MAX_QUEUED_RUNS":value})

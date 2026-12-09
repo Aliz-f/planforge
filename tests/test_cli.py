@@ -13,6 +13,7 @@ from unittest.mock import ANY, AsyncMock, patch
 from planforge.cli import main, SAMPLE_REQUEST
 from planforge.config import Settings
 from planforge.orchestration import _result, run_plan
+from planforge.journal_store import JournalStore
 from planforge.rendering import render_markdown
 from test_schemas import sample
 from test_orchestration import local_gateway
@@ -201,3 +202,19 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code,0,result)
         self.assertEqual(result["critic_review"]["verdict"],"approve")
         self.assertEqual(gateway.requests["critic"],1)
+
+    def test_explicit_cli_retry_requires_new_input_and_links_session(self):
+        code,_,_,_ = self.call(["--sample"],result=_result("incomplete",30,"Not finished","Retry"))
+        self.assertEqual(code,2)
+        store = JournalStore.from_settings(self.settings)
+        old = store.list_runs()[0]
+        code,_,_,run = self.call(["--sample","--retry-run",old["run_id"]])
+        self.assertEqual(code,0)
+        run.assert_awaited_once()
+        new = next(row for row in store.list_runs() if row["run_id"]!=old["run_id"])
+        self.assertEqual(new["parent_run_id"],old["run_id"])
+        self.assertNotEqual(new["session_id"],old["session_id"])
+        self.assertEqual(new["attempt"],1)
+        code,_,_,run = self.call(["--journal-list","--retry-run",old["run_id"]])
+        self.assertEqual(code,2)
+        run.assert_not_called()

@@ -114,7 +114,7 @@ class ExecutionCapture:
     Writes occur before events become queryable. No message is sent back to an
     agent from the journal. A failed write is sticky; no silent fallback.
     """
-    def __init__(self, store, record):
+    def __init__(self, store, record, *, cancel_check=None):
         self.store = store
         self.record = record
         self.run_id = record["run_id"]
@@ -127,9 +127,15 @@ class ExecutionCapture:
         self.usage_coverage = Counter()
         self.failed = False
         self.runtime = None
+        self.cancel_check = cancel_check
 
     def elapsed(self):
         return max(0, int((monotonic() - self.started) * 1000))
+
+    def check_cancelled(self):
+        if self.cancel_check is not None and self.cancel_check():
+            import asyncio
+            raise asyncio.CancelledError
 
     def guard(self):
         if self.failed:

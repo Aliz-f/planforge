@@ -426,6 +426,11 @@ def local_gateway(scenario):
                 self.send_header("Content-Length", str(len(content)))
                 self.end_headers()
                 self.wfile.write(content)
+            except (BrokenPipeError,ConnectionResetError) as exc:
+                # The explicit cancellation fixture expects the peer to close
+                # its socket. Sending another response would fail again.
+                if not getattr(gateway,"expected_disconnect",False):
+                    gateway.failure = type(exc).__name__
             except Exception as exc:
                 gateway.failure = type(exc).__name__
                 self.send_error(500)

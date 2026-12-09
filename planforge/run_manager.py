@@ -1,0 +1,454 @@
+"""Local managed execution: one workspace owner, bounded queue and sessions.
+
+All mutations happen on one asyncio event loop. The journal stores durable
+control state and sanitized observations, never a resumable request queue.
+Pending requests/answers stay in memory; restart never replays a model call.
+"""
+from __future__ import annotations
+
+import asyncio
+from collections import deque
+from dataclasses import dataclass, field, replace
+import os
+from pathlib import Path
+import stat
+from time import monotonic
+
+from planforge.clarification import MAX_ROUNDS, validate_history
+from planforge.config import Settings
+from planforge.journal import JournalError, TERMINAL_STATES, new_id
+from planforge.journal_store import JournalStore
+from planforge.observed import ObservedRun, _safe_snapshot, run_observed_plan
+from planforge.orchestration import _result
+from planforge.validation import validate_plan
+
+
+class ManagerError(JournalError):
+    """Fixed local control errors, suitable for operator-facing display."""
+
+
+class WorkspaceLease:
+    """Exclusive POSIX advisory lock on a stable sibling of the journal DB.
+
+    Never unlink the lock file: another process could otherwise lock a new
+    inode while the old owner still holds the original. Kernel releases locks
+    on process death. This is a local filesystem, single-user contract.
+    """
+    def __init__(self,path):
+        self.path = Path(str(Path(path).resolve())+".manager.lock")
+        self.fd = None
+
+    def acquire(self):
+        try:
+            import fcntl
+        except ImportError:
+            raise ManagerError("Managed execution requires a POSIX local filesystem lock") from None
+        fd = None
+        try:
+            fd = os.open(self.path,os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW|os.O_CLOEXEC,0o600)
+            info = os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1:
+                raise ManagerError("Unsafe workspace lock path")
+            os.fchmod(fd,0o600)
+            fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            self.fd = fd
+        except BlockingIOError:
+            if fd is not None:
+                os.close(fd)
+            raise ManagerError("Workspace already has an active run manager") from None
+        except (OSError,ManagerError):
+            if fd is not None:
+                os.close(fd)
+            raise ManagerError("Cannot acquire safe local workspace ownership") from None
+
+    def release(self):
+        if self.fd is not None:
+            os.close(self.fd)
+            self.fd = None
+
+
+@dataclass(frozen=True)
+class RunOptions:
+    """Trusted local caller options; neither model text nor tool arguments."""
+    capacity_hours: float | None = None
+    critic_enabled: bool = False
+    interactive: bool = False
+    capture_mode: str | None = None
+
+
+@dataclass
+class Session:
+    session_id: str
+    request: str = field(repr=False)
+    options: RunOptions
+    settings: Settings = field(repr=False)
+    mode: str
+    history: list | None = field(repr=False)
+    parent_run_id: str | None = None
+    last_run_id: str | None = None
+    attempts: int = 0
+    active_ms: int = 0
+    usage: dict = field(default_factory=dict)
+    questions: list[str] = field(default_factory=list,repr=False)
+
+    @property
+    def max_runs(self):
+        return MAX_ROUNDS+1 if self.options.interactive else 1
+
+    def limits(self):
+        n = self.max_runs
+        s = self.settings
+        return {"runs":n,"answered_rounds":n-1,
+                "tool_calls":n*s.max_tool_calls,"model_turns":n*s.max_model_turns,
+                "transport_attempts":n*(s.max_model_turns+s.max_provider_retries),
+                "provider_retries":n*s.max_provider_retries,
+                "active_timeout_seconds":n*s.run_timeout_seconds}
+
+
+@dataclass
+class Job:
+    record: dict
+    session: Session | None = field(repr=False)
+    settings: Settings = field(repr=False)
+    future: asyncio.Future = field(repr=False)
+    task: asyncio.Task | None = field(default=None,repr=False)
+    started: float | None = None
+    cancel_requested: bool = False
+    cancel_write_failed: bool = False
+
+
+class RunManager:
+    """Shared asynchronous CLI/UI service.
+
+    start/answer/retry/cancel are atomic non-awaiting commands on the owner
+    loop; wait is shielded from caller cancellation. UI can marshal commands
+    onto its worker loop and read persisted events by cursor. Low-level
+    run_plan and run_observed_plan remain compatibility/test boundaries, not
+    alternate managed entry points. No cross-process remote job service.
+    """
+    def __init__(self,settings: Settings,*,store=None,runner=None):
+        self.settings = settings
+        self.store = store or JournalStore.from_settings(settings)
+        self.runner = runner
+        self.lease = WorkspaceLease(self.store.path)
+        self._loop = None
+        self._closing = False
+        self._failed = False
+        self._queue = deque()
+        self._jobs = {}
+        self._sessions = {}
+        self._active = None
+        self._worker = None
+        self.recovered = []
+
+    async def __aenter__(self):
+        if self._loop is not None or self._closing:
+            raise ManagerError("Run manager cannot be entered twice")
+        self.lease.acquire()
+        try:
+            self.recovered = self.store.recover_managed()
+            self._loop = asyncio.get_running_loop()
+        except BaseException:
+            self.lease.release()
+            raise
+        return self
+
+    async def __aexit__(self,typ,value,tb):
+        try:
+            await self.close()
+        finally:
+            self.lease.release()
+
+    def _owner(self,*,allow_closing=False):
+        if asyncio.get_running_loop() is not self._loop or (self._closing and not allow_closing):
+            raise ManagerError("Run manager is not accepting commands")
+
+    def _admission(self):
+        self._owner()
+        if self._failed:
+            raise ManagerError("Workspace journal failure; reopen and inspect before submitting")
+        if len(self._queue)+(self._active is not None)>=1+self.settings.max_queued_runs:
+            raise ManagerError("Local run queue is full")
+
+    def _duplicate(self,submission_id,*,parent=None,continuation=False):
+        row = self.store.lookup_submission(submission_id)
+        if row is not None:
+            if row["parent_run_id"]!=parent or (row["attempt"]>1)!=continuation:
+                raise ManagerError("Submission ID already belongs to another operation")
+            return row["run_id"]
+        return None
+
+    def _new_session(self,request,options,parent):
+        if not isinstance(options,RunOptions) or type(options.critic_enabled) is not bool or type(options.interactive) is not bool:
+            raise ManagerError("Invalid trusted run options")
+        if not isinstance(request,str) or len(request)>128000:
+            raise ManagerError("Request is not bounded text")
+        mode = options.capture_mode or self.settings.journal_mode
+        if mode not in ("detailed","metadata") or (self.settings.journal_mode=="metadata" and mode!="metadata"):
+            raise ManagerError("Operator policy restricts journal capture")
+        # Waiting sessions release the execution slot but still retain bounded
+        # input/history in memory. Cap all live sessions as well as FIFO jobs.
+        if len(self._sessions)>=1+self.settings.max_queued_runs:
+            raise ManagerError("Local live-session capacity is full")
+        return Session(new_id(),request,options,self.settings,mode,
+                       [] if options.interactive else None,parent)
+
+    def start(self,request,options: RunOptions,submission_id):
+        self._owner()
+        duplicate = self._duplicate(submission_id)
+        if duplicate is not None:
+            return duplicate
+        self._admission()
+        session = self._new_session(request,options,None)
+        return self._submit(session,submission_id)
+
+    def retry(self,run_id,request,options: RunOptions,submission_id):
+        """Explicit fresh session, linked to a retained non-successful run.
+
+        Caller supplies input again; do not load a prior diagnostic payload as
+        model instructions. Current trusted operator policy applies.
+        """
+        self._owner()
+        duplicate = self._duplicate(submission_id,parent=run_id)
+        if duplicate is not None:
+            return duplicate
+        self._admission()
+        previous = self.store.managed_status(run_id)
+        if (previous is None or previous["run"]["state"] not in TERMINAL_STATES-{"completed"}
+                or previous["run"]["session_id"] in self._sessions
+                or (previous["control"] or {}).get("session_state")=="waiting_for_input"):
+            raise ManagerError("Retry requires a retained finished unsuccessful session")
+        session = self._new_session(request,options,run_id)
+        return self._submit(session,submission_id)
+
+    def answer(self,run_id,answers,submission_id):
+        self._owner()
+        duplicate = self._duplicate(submission_id,parent=run_id,continuation=True)
+        if duplicate is not None:
+            return duplicate
+        self._admission()
+        previous = self.store.managed_status(run_id)
+        if previous is None:
+            raise ManagerError("Unknown clarification run")
+        sid = previous["run"]["session_id"]
+        session = self._sessions.get(sid)
+        if (session is None or session.last_run_id!=run_id or not session.questions
+                or (previous["control"] or {}).get("session_state")!="waiting_for_input"
+                or session.history is None or session.attempts>=session.max_runs):
+            raise ManagerError("Session is not waiting for these answers")
+        if not isinstance(answers,list) or len(answers)!=len(session.questions):
+            raise ManagerError("Answer every current clarification question")
+        history = [*session.history,[{"question":q,"answer":a} for q,a in zip(session.questions,answers)]]
+        if (not validate_history(history) or
+                (self.settings.api_key and any(self.settings.api_key in pair["answer"]
+                    for group in history for pair in group))):
+            raise ManagerError("Invalid or sensitive clarification answer")
+        return self._submit(session,submission_id,history=history,continuing=run_id)
+
+    def _submit(self,session,submission_id,*,history=None,continuing=None):
+        self._admission()
+        if session.attempts>=session.max_runs:
+            raise ManagerError("Session run budget exhausted")
+        remaining_ms = session.limits()["active_timeout_seconds"]*1000-session.active_ms
+        if remaining_ms<1000:
+            raise ManagerError("Session active execution deadline exhausted")
+        timeout = min(session.settings.run_timeout_seconds,remaining_ms//1000)
+        effective = (session.settings if timeout==session.settings.run_timeout_seconds else
+                     replace(session.settings,run_timeout_seconds=timeout))
+        history = session.history if continuing is None else history
+        ordinal = session.attempts+1
+        cap = validate_plan([],session.options.capacity_hours)["capacity_hours"]
+        snapshot = _safe_snapshot(effective,cap,session.options.critic_enabled,history,session.mode)
+        snapshot.update({"managed":True,"session_limits":session.limits(),
+                         "session_turn":ordinal,
+                         "session_reserved":{"runs":ordinal,
+                             "tool_calls":ordinal*session.settings.max_tool_calls,
+                             "model_turns":ordinal*session.settings.max_model_turns,
+                             "transport_attempts":ordinal*(session.settings.max_model_turns+session.settings.max_provider_retries),
+                             "provider_retries":ordinal*session.settings.max_provider_retries,
+                             "active_timeout_seconds":ordinal*session.settings.run_timeout_seconds},
+                         "session_active_wall_ms_before":session.active_ms})
+        record = self.store.create_run(session_id=session.session_id,
+                    parent_run_id=continuing or session.parent_run_id,attempt=ordinal,
+                    capture_mode=session.mode,settings_snapshot=snapshot,
+                    submission_id=submission_id,continue_run_id=continuing)
+        session.history = history
+        session.questions = []
+        session.attempts = ordinal
+        session.last_run_id = record["run_id"]
+        self._sessions[session.session_id] = session
+        job = Job(record,session,effective,self._loop.create_future())
+        self._jobs[record["run_id"]] = job
+        self._queue.append(job)
+        if self._worker is None or self._worker.done():
+            self._worker = self._loop.create_task(self._drain())
+        return record["run_id"]
+
+    def status(self,run_id):
+        return self.store.managed_status(run_id)
+
+    async def wait(self,run_id):
+        self._owner()
+        job = self._jobs.get(run_id)
+        if job is None:
+            raise ManagerError("Live result is unavailable; inspect the retained journal")
+        return await asyncio.shield(job.future)
+
+    def _terminal(self,job,state,*,journal_failed=False):
+        cap = job.record["settings_snapshot"].get("capacity_hours")
+        critic = job.record["settings_snapshot"].get("critic_enabled") is True
+        reason = "Execution cancelled." if state=="cancelled" else "Managed execution failed."
+        action = ("Start an explicit fresh retry if needed." if state=="cancelled" else
+                  "Inspect local journal storage before retrying.")
+        result = _result("error",cap,reason,action,critic_requested=critic)
+        meta = {"status":state,"reason_code":"cancel_requested" if state=="cancelled" else "managed_execution_failed",
+                "metrics":None}
+        try:
+            # Finalization is idempotent; preserve any observed cancellation
+            # metrics already committed by run_observed_plan.
+            row = self.store.finalize(job.record["run_id"],state=state,
+                outcome="error" if state=="failed" else None,summary=meta,metadata_summary=meta,
+                elapsed_ms=0 if job.started is None else max(0,int((monotonic()-job.started)*1000)),
+                journal_failed=journal_failed)
+        except JournalError:
+            self._failed = True
+            row = {**job.record,"state":state,"outcome":None,"journal_status":"failed",
+                   "terminal_persisted":False}
+        return ObservedRun(result,row)
+
+    def _retire(self,job,observed):
+        session = job.session
+        if session is None:
+            return
+        if job.started is not None:
+            session.active_ms += max(0,int((monotonic()-job.started)*1000))
+        summary = observed.run.get("summary") or {}
+        metrics = summary.get("metadata",summary).get("metrics") or {}
+        session.usage = metrics.get("session_usage",{
+            "active_wall_ms":None,"charged_tool_calls":None,"charged_model_turns":None,
+            "transport_attempts":None,"transport_retries":None})
+        questions = observed.result["clarification_questions"]
+        waiting = (observed.run["state"]=="incomplete" and questions and session.history is not None
+                   and session.attempts<session.max_runs and not self._closing and not self._failed)
+        if waiting:
+            session.questions = list(questions)
+        else:
+            # A just-finalized question may have raced orderly shutdown.
+            if questions and observed.run["state"]=="incomplete" and session.attempts<session.max_runs:
+                try:
+                    current = self.store.managed_status(job.record["run_id"])
+                    if current and (current["control"] or {}).get("session_state")=="waiting_for_input":
+                        self.store.close_waiting(job.record["run_id"],"incomplete")
+                except JournalError:
+                    self._failed = True
+            self._sessions.pop(session.session_id,None)
+        job.session = None  # drop original request/history for terminal jobs
+        job.task = None
+        if not job.future.done():
+            job.future.set_result(observed)
+        # Keep a bounded live-result cache, not a second persistent history.
+        # A waiting session's question turn is retained until it is answered.
+        protected = {s.last_run_id for s in self._sessions.values()}
+        done = [rid for rid,j in self._jobs.items() if j.future.done() and rid not in protected]
+        for rid in done[:-self.settings.journal_max_runs]:
+            self._jobs.pop(rid,None)
+
+    def _cancel_journal_failure(self,job):
+        job.cancel_write_failed = self._failed = True
+
+    async def _execute(self,job):
+        session = job.session
+        if session is None or job.cancel_requested:
+            raise asyncio.CancelledError
+        job.record = self.store.transition_managed(job.record["run_id"],"running")
+        job.started = monotonic()
+        return await run_observed_plan(session.request,None,False,job.settings,
+            capacity_hours=session.options.capacity_hours,
+            clarification_history=session.history,critic_enabled=session.options.critic_enabled,
+            store=self.store,capture_mode=session.mode,runner=self.runner,
+            _managed_record=job.record,cancel_check=lambda:job.cancel_requested,
+            cancel_write_failed=lambda:job.cancel_write_failed,
+            on_cancel_journal_failure=lambda:self._cancel_journal_failure(job),prior_usage=session.usage)
+
+    async def _drain(self):
+        while self._queue:
+            job = self._queue.popleft()
+            if job.future.done():
+                continue
+            self._active = job
+            if self._closing or self._failed:
+                self._retire(job,self._terminal(job,"cancelled" if self._closing else "failed",
+                                                journal_failed=self._failed))
+                self._active = None
+                continue
+            job.task = self._loop.create_task(self._execute(job))
+            try:
+                observed = await job.task
+            except asyncio.CancelledError:
+                observed = self._terminal(job,"cancelled",journal_failed=job.cancel_write_failed)
+            except Exception:
+                self._failed = True
+                observed = self._terminal(job,"failed",journal_failed=True)
+            if observed.run.get("terminal_persisted") is False or observed.run["journal_status"]=="failed":
+                self._failed = True
+            if not job.future.done():
+                self._retire(job,observed)
+            self._active = None
+
+    def cancel(self,run_id):
+        """Cooperative cancellation; remote provider processing may continue."""
+        self._owner(allow_closing=True)
+        job = self._jobs.get(run_id)
+        if job is None or job.future.done():
+            current = self.store.managed_status(run_id)
+            if current is None or current["control"] is None:
+                raise ManagerError("Unknown managed run")
+            sid = current["run"]["session_id"]
+            if (current["control"] or {}).get("session_state")=="waiting_for_input":
+                session = self._sessions.get(sid)
+                if session is None or session.last_run_id!=run_id:
+                    raise ManagerError("Waiting session is not owned by this manager")
+                self.store.close_waiting(run_id,"cancelled")
+                self._sessions.pop(sid,None)
+            return self.status(run_id)
+        if job.cancel_requested:
+            return self.status(run_id)
+        job.cancel_requested = True
+        if job.started is None:
+            if job in self._queue:
+                self._queue.remove(job)
+            task = job.task
+            self._retire(job,self._terminal(job,"cancelled"))
+            if task is not None:
+                task.cancel()
+        else:
+            try:
+                self.store.transition_managed(run_id,"cancelling",
+                    elapsed_ms=max(0,int((monotonic()-job.started)*1000)))
+            except JournalError:
+                # A failed lifecycle write must not permit more execution.
+                job.cancel_write_failed = self._failed = True
+            finally:
+                if job.task is not None:
+                    job.task.cancel()
+        return self.status(run_id)
+
+    async def close(self):
+        self._owner(allow_closing=True)
+        if self._closing:
+            return
+        self._closing = True
+        try:
+            for job in list(self._jobs.values()):
+                if not job.future.done():
+                    try:
+                        self.cancel(job.record["run_id"])
+                    except JournalError:
+                        self._failed = True
+            if self._worker is not None:
+                await self._worker
+            for session in list(self._sessions.values()):
+                if session.questions:
+                    self.store.close_waiting(session.last_run_id,"incomplete")
+        finally:
+            self._sessions.clear()
