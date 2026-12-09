@@ -21,7 +21,8 @@ OUTCOMES = frozenset(("complete", "incomplete", "infeasible", "error"))
 MODES = frozenset(("detailed", "metadata"))
 EVENT_KINDS = frozenset((
     "run_start", "run_end", "request", "clarification", "agent_start", "agent_end",
-    "model_request", "model_response", "model_error", "tool_requested", "tool_start",
+    "model_request", "model_response", "model_error", "provider_attempt",
+    "provider_attempt_end", "provider_retry", "tool_requested", "tool_start",
     "tool_result", "tool_end", "tool_blocked", "validation", "artifact", "limit",
     "error", "feedback", "metrics", "lifecycle",
 ))

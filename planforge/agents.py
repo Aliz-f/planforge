@@ -99,7 +99,8 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
                  architecture_provider: Callable[[], dict | None] | None = None,
                  clarification_enabled: bool = False,
                  critic_enabled: bool = False,
-                 proposal_observer: Callable[[dict], None] | None = None) -> AgentBundle:
+                 proposal_observer: Callable[[dict], None] | None = None,
+                 provider_policy: Any = None) -> AgentBundle:
     """Construct three native agents, optionally a fourth critic with least-privilege tool wiring.
 
     client injection permits offline tests; middleware is trusted application
@@ -109,7 +110,8 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
     if validate_plan([], capacity_hours)["capacity_hours"] is None:
         raise ValueError("Explicit positive finite capacity is required")
     if client is None:
-        client = create_client(settings)
+        client = (create_client(settings) if provider_policy is None else
+                  create_client(settings,provider_policy=provider_policy))
 
     @tool(name=VALIDATION_TOOL, approval_mode="never_require")
     def check_candidate(requirements: list[Requirement], assumptions: list[str],

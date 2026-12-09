@@ -73,4 +73,6 @@ Record actual date, tool/model if known, task, assistance, verification and PR. 
 
 | 2026-12-09 | ChatGPT | Analyzed second user-provided live journal; implemented invocation-bound candidate publication, fixed completion/selection signals, safe legacy echo recovery, structured rejections, metrics and native regression scenarios (#53C / ADR-039) | 232 tests passed (48267074434), #64 merged and main CI 48267283811 succeeded; no raw journal or provider credentials committed; no new campus run |
 
+| 2026-12-09 | ChatGPT | Recorded successful user-provided live functional report; implemented #53D bounded provider transport, classified retries, attempt deadlines, safe journal events and actual SDK wire tests (ADR-040) | PR #66 CI pending; no raw journal, secrets or campus execution; lifecycle remains planned |
+
 Each student adds their own factual record. The report requires an accurate AI declaration. The personal reflection must be written without AI, including no AI writing or polishing. Keep student IDs and personal reflections out of public repository.
