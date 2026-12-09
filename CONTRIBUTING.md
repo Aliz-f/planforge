@@ -1,6 +1,6 @@
 # Team workflow
 
-Three developers: A (Alireza, core/integration/01.7), B (proposed RAG/UI), C (proposed journal storage coordination/memory/MCP/Docker). Confirm B/C handles and roles privately; do not put student IDs in the repo. Coordinate work through issues and shared contracts. Peer review is welcome but entirely optional.
+Three developers: A (Alireza, core/integration/01.7), B (proposed RAG/UI), C (proposed journal storage coordination/memory/MCP/Docker). As confirmed 2026-12-09, Alireza implements all unclaimed work unless a teammate joins and ownership is explicitly delegated. Confirm B/C handles and roles privately; do not put student IDs in the repo. Coordinate work through issues and shared contracts. Peer review is welcome but entirely optional.
 
 ## GitHub Flow
 Main is the permanent integration branch. Use one scoped branch per work item and retain each source branch until its validated integration and ancestry are verified. Explicit owner-authorized pruning of fully integrated historical remote refs is permitted under ADR-047; preserve commit and PR evidence. Do not continue work on a merged branch; create a fresh branch from current main. Branch from up-to-date main, e.g. feat/p01-native-agents, feat/p02-rag, feat/p03-memory-mcp, fix/p01-timeout, docs/p07-report-guide. Add issue numbers when known. Coordinate changes to shared contracts and requirements first.

@@ -2,7 +2,7 @@
 
 A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current milestone:** Phase 01, 01.6 and 01.7 functionally accepted. The standard and targeted real Lehmus demonstrations passed; the targeted run executed all seven native tools and obtained exact-candidate Critic approval. RAG, MCP project memory, Streamlit and Docker are planned, not implemented. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
+**Current milestone:** Phase 01, 01.6 and 01.7 functionally accepted. The standard and targeted real Lehmus demonstrations passed; the targeted run executed all seven native tools and obtained exact-candidate Critic approval. Standalone technical retrieval (#6) is implemented; native Architect RAG (#7), MCP project memory, Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
 
 ## Implemented capabilities
 
@@ -58,4 +58,10 @@ Optional whole-workflow recovery is off by default. Enable with PLANFORGE_AUTO_R
 | Historical milestone design | [Phase 01](docs/PHASE_01.md), [01.6](docs/PHASE_01_6.md), [01.7](docs/PHASE_01_7.md), [Phase 04 target](docs/PHASE_04.md) |
 | Team workflow and cleanup | [AGENTS](AGENTS.md), [CONTRIBUTING](CONTRIBUTING.md), [REPOSITORY_AUDIT](docs/REPOSITORY_AUDIT.md), [BRANCH_HISTORY](docs/BRANCH_HISTORY.md) |
 
-Use scoped PRs with passing CI, standard merge commits and preserved original commit SHAs. Explicit verified cleanup of fully merged historical refs is allowed under ADR-047; never rewrite history or delete active work. Coordinate Phase 02 with the RAG owner. Three-person course project, no copied assignment code, no student IDs, credentials, raw private logs or personal reflections committed. Each student writes their own reflection without AI.
+Use scoped PRs with passing CI, standard merge commits and preserved original commit SHAs. Explicit verified cleanup of fully merged historical refs is allowed under ADR-047; never rewrite history or delete active work. Alireza owns unclaimed implementation work until explicitly delegated. Three-person course project, no copied assignment code, no student IDs, credentials, raw private logs or personal reflections committed. Each student writes their own reflection without AI.
+
+## Standalone knowledge retrieval
+
+    uv run --locked --offline python -c 'from planforge.rag import search_knowledge; print(search_knowledge("SQLite concurrent writes"))'
+
+Read [Phase 02 specification](docs/PHASE_02.md) and [corpus guide](knowledge_base/README.md). This search does not call a model or authorize citations in the existing planning workflow.

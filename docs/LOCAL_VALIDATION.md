@@ -58,4 +58,11 @@ Use synthetic answers, no credentials. Blank answer/EOF stops; up to two answere
 
 ## Later milestones
 
-RAG (#6/#7), MCP/project memory (#8–10), UI (#11/#55/#56), and Docker (#12) are planned. Use the actual implementation/acceptance commands after each is merged. Do not claim source retrieval, project persistence or UI tests before code and evidence exist. See ROADMAP, CONTRACTS and EVALUATION.
+Native RAG (#7), MCP/project memory (#8–10), UI (#11/#55/#56), and Docker (#12) are planned. Use the actual implementation/acceptance commands after each is merged. Do not claim source retrieval, project persistence or UI tests before code and evidence exist. See ROADMAP, CONTRACTS and EVALUATION.
+
+## Standalone retrieval (#6)
+
+    uv run --locked --offline python -m unittest discover -s tests -p test_rag.py -v
+    uv run --locked --offline python -c 'from planforge.rag import search_knowledge; import json; print(json.dumps(search_knowledge("SQLite concurrent writes"), indent=2))'
+
+No provider or credential required. Check result IDs, attribution and scores, then try an unrelated query. Native RAG journal acceptance is separate in #7.
