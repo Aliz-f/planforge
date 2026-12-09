@@ -1,107 +1,61 @@
 # PlanForge
 
-An agentic software project planning system that converts natural-language ideas into grounded requirements, software architectures and feasible development roadmaps.
+A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current status:** Phase 00, Phase 01 core, advanced planning (01.6.1–5), journal and managed operations (01.7.1–3F) are integrated. Phase 01.7.4 native planning tools were merged in PR #74 (290 tests, final/main CI passed). User-supplied normal live samples after #74 include one fail-closed incomplete run and one complete reviewed plan; neither invoked the three optional new tools. PR #75 / ADR-045 corrects lost original constraints, stale recovery diagnostics, stale candidate selection and strict validation boundaries; code CI passed 298 tests. Final corrected live acceptance remains open before RAG. See [Phase 01 audit](docs/PHASE_01_AUDIT.md), [STATUS](docs/STATUS.md) and [VERIFICATION](docs/VERIFICATION.md) for precise evidence and limitations. Broader reliability and semantic evaluation remain Phase 06.
+**Current milestone:** Phase 01, 01.6 and 01.7 functionally accepted. The standard and targeted real Lehmus demonstrations passed; the targeted run executed all seven native tools and obtained exact-candidate Critic approval. RAG, MCP project memory, Streamlit and Docker are planned, not implemented. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
 
-## Development policy
-Use issue-based feature branches and validated PRs. Merge commits only; preserve original commit SHAs in main and retain every development branch. No squash, rebase or automatic deletion. Peer approval optional. See [CONTRIBUTING](CONTRIBUTING.md) and ADR-015 for settings and verification.
+## Implemented capabilities
+
+- Three native Microsoft Agent Framework roles (Supervisor, Architect, Planner); optional fourth independent Critic role using the same model.
+- Dynamic native agent-as-tool orchestration, typed deterministic validation, effort/dependency analysis, optional capacity-based scope reduction and advisory risk register.
+- Optional bounded clarification and review/revision, architecture alternatives, read-only planning diagnostics.
+- Shared local managed run lifecycle, bounded transport/workflow recovery, model/tool limits, cancellation and redacted SQLite execution history with offline export.
+- CLI with deterministic Markdown/JSON, no autonomous implementation or external writes.
+
+## Quick start
+
+Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/getting-started/installation/), University of Oulu campus/VPN for real Lehmus calls. POSIX local filesystem required for the managed run lock.
+
+```bash
+uv python install 3.12
+uv sync --locked
+uv run --locked --offline python -m unittest discover -s tests -v
+test -f .env || cp .env.example .env
+```
+
+Set your course credential locally in .env; use LEHMUS_API_MODE=chat_completions. Never commit or paste secrets. Initial sync requires dependency access/cache; offline tests use synthetic loopback calls rather than the campus provider.
+
+```bash
+uv run --locked python -m planforge.cli --sample
+uv run --locked python -m planforge.cli --sample --critic
+uv run --locked python -m planforge.cli --request "Plan a Python task manager with login and CRUD" --capacity-hours 30
+uv run --locked python -m planforge.cli --interactive --critic --request "Plan an online store" --capacity-hours 60
+```
+
+The sample is a real provider request, not a canned response. Explicit capacity is required for complete custom plans. Optional Critic mode requires an actual approving review of the exact latest validated/published candidate. Interactive mode permits at most two answered clarification rounds.
+
+## Output and history
+
+```bash
+mkdir -p outputs
+uv run --locked python -m planforge.cli --sample --format json --output outputs/plan.json
+uv run --locked python -m planforge.cli --journal-list
+uv run --locked python -m planforge.cli --journal-show RUN_ID --output outputs/journal-RUN_ID.json
+```
+
+Choose new filenames. Existing files are never overwritten; new exports are owner-only on POSIX. Stdout is one final document and diagnostics/run IDs go to stderr. Exit codes: 0 complete, 2 incomplete/infeasible or invalid usage, 1 execution/export error, 130 interrupted. History reads do not call the model; list returns up to 100 latest runs. Detailed local capture is default; use --journal-mode metadata to omit message/artifact payloads. Treat all exports as private, even after redaction. Journal status describes capture, not plan validity.
+
+Optional whole-workflow recovery is off by default. Enable with PLANFORGE_AUTO_RETRY_RUN=true and PLANFORGE_MAX_RUN_RETRIES=1 for one eligible linked retry. Explicit unsuccessful-run retry requires a fresh request and --retry-run RUN_ID. Neither mode resumes a crashed model/tool execution from the journal.
 
 ## Documentation
-- [AGENTS.md](AGENTS.md): required session startup and handover instructions for all coding assistants.
-- [Specification](docs/SPECIFICATION.md), [architecture](docs/ARCHITECTURE.md), [contracts](docs/CONTRACTS.md), [decisions](docs/DECISIONS.md).
-- [Phase 01 implementation plan](docs/PHASE_01.md): original five subphases, scope and evidence.
-- [Phase 01.6 advanced planning](docs/PHASE_01_6.md): five additional capabilities.
-- [Phase 01.7 observability and operational controls](docs/PHASE_01_7.md): current implementation and remaining gate, issues #51–54.
-- [Phase 04 interactive workspace](docs/PHASE_04.md): expanded dashboard and run inspector, issues #11/#55/#56.
-- [Repository consistency audit](docs/REPOSITORY_AUDIT.md): current code impact map and plan boundaries.
-- [Roadmap](docs/ROADMAP.md), [backlog](docs/BACKLOG.md), [team workflow](CONTRIBUTING.md).
-- [Configuration](docs/CONFIGURATION.md), [verification](docs/VERIFICATION.md), [evaluation](docs/EVALUATION.md), [AI usage](docs/AI_USAGE.md).
-- [Development environment](docs/DEVELOPMENT.md): uv dependency policy and commands.
-- [Local validation](docs/LOCAL_VALIDATION.md): copy-paste commands and validation gates.
 
-## Setup (uv)
-Install uv using https://docs.astral.sh/uv/getting-started/installation/ (Manjaro: `sudo pacman -S uv`). Python 3.12 is selected by .python-version; pyproject.toml restricts the supported minor version. Live tests require University of Oulu campus network or VPN.
+| Purpose | Reference |
+|---|---|
+| Current project state and next work | [STATUS](docs/STATUS.md), [ROADMAP](docs/ROADMAP.md), [BACKLOG](docs/BACKLOG.md) |
+| Course report evidence and actual results | [VERIFICATION](docs/VERIFICATION.md), [PHASE_01_AUDIT](docs/PHASE_01_AUDIT.md), [AI_USAGE](docs/AI_USAGE.md), [EVALUATION](docs/EVALUATION.md) |
+| Current architecture and interfaces | [ARCHITECTURE](docs/ARCHITECTURE.md), [CONTRACTS](docs/CONTRACTS.md), [SPECIFICATION](docs/SPECIFICATION.md), [DECISIONS](docs/DECISIONS.md) |
+| Development and validation | [DEVELOPMENT](docs/DEVELOPMENT.md), [CONFIGURATION](docs/CONFIGURATION.md), [LOCAL_VALIDATION](docs/LOCAL_VALIDATION.md), [examples](examples/README.md) |
+| Historical milestone design | [Phase 01](docs/PHASE_01.md), [01.6](docs/PHASE_01_6.md), [01.7](docs/PHASE_01_7.md), [Phase 04 target](docs/PHASE_04.md) |
+| Team workflow and cleanup | [AGENTS](AGENTS.md), [CONTRIBUTING](CONTRIBUTING.md), [REPOSITORY_AUDIT](docs/REPOSITORY_AUDIT.md), [BRANCH_HISTORY](docs/BRANCH_HISTORY.md) |
 
-    uv --version
-    uv python install 3.12
-    uv sync --locked
-    uv run --locked python -m unittest discover -s tests -v
-    uv run --locked python -m compileall -q planforge scripts
-    test -f .env || cp .env.example .env
-    # Edit .env locally with the course credential; set LEHMUS_API_MODE=chat_completions.
-    uv run --locked python -m scripts.smoke_test
-
-The initial sync needs access to package repositories (or a populated uv cache). After syncing, offline tests need no LLM, VPN or credentials. `uv run --locked --offline python -m unittest discover -s tests -v` checks without external network access; orchestration tests use a synthetic loopback HTTP server. The live smoke test must verify text, an actual function invocation and nested native agent delegation. UI, RAG, MCP, memory and Docker are planned, not yet implemented.
-
-## Run the planner
-Connect to campus/VPN with your local .env configured. The sample flag runs the actual native workflow, not a canned response.
-
-    uv run --locked python -m planforge.cli --sample
-    uv run --locked python -m planforge.cli --request "Plan a Python task manager with login and CRUD" --capacity-hours 30
-
-For human-in-the-loop clarification, enable the optional mode. The supervisor may ask focused questions before calling specialists; answer in the terminal, or submit a blank answer to stop.
-
-    uv run --locked python -m planforge.cli --interactive --request "Plan an online store" --capacity-hours 60
-
-At most two answered rounds, 1–3 questions per round. Capacity must still be provided explicitly. The standard sample and noninteractive command are unchanged. Questions and prompts go to stderr; stdout/export contain one final result. See PHASE_01_6 for scope and evidence.
-
-For an explicit new file export:
-
-    mkdir -p outputs
-    uv run --locked python -m planforge.cli --sample --format json --output outputs/task-manager.json
-
-JSON includes the rendered Markdown and observed trace. Exit codes: 0 complete, 2 incomplete/infeasible or invalid CLI usage, 1 execution/export error, 130 interrupted. Existing files are never overwritten by --output. Choose a new filename per run. See [sample requests](examples/README.md) and [LOCAL_VALIDATION](docs/LOCAL_VALIDATION.md). Core live acceptance passed in Phase 01.5; new extension live scenarios tracked separately; no RAG or persistence yet. Do not include secrets in request arguments or commit generated outputs.
-
-Three-person team; no code reused from assignments 2 and 3. Final submission includes code or public repository link, report and agent table. Never commit credentials, student IDs, private course material or reflections. The personal reflection must be written without AI assistance.
-
-### Architecture decisions
-Every new complete plan includes one selected architecture (concrete stack, components, rationale and tradeoffs) and two or three distinct considered alternatives, with advantages, disadvantages and rejection reasons. The planner schedules only the selected design. Comparisons are qualitative and advisory, not independently measured benchmarks. See ADR-024 and PHASE_01_6.
-
-### Planning analysis and capacity optimization
-Every new complete plan includes computed total effort, remaining capacity, dependency-only ideal parallel duration, a representative critical path, tied-path count, all zero-slack tasks and earliest/latest timing. The ideal duration assumes unlimited resources, not calendar time or solo delivery duration. If capacity is the only validation failure, the native check_candidate tool conservatively selects optional feature bundles within capacity, retaining mandatory work and prerequisites. It does not change estimates or dependencies; all selected plans are revalidated. See ADR-026. A feasible proposal is unchanged; scope_optimization is null unless a capacity reduction was recorded for the accepted candidate. No extra CLI option, dependency or .env change.
-
-### Risk register
-Every accepted complete plan includes rule-based risk screening with qualitative likelihood, impact, evidence, assumptions, concrete mitigation and accepted task/requirement references. No new required model calls. Screening is advisory, not a vulnerability assessment or exhaustive review. Mitigations do not silently add work; review capacity if adopting them. See ADR-029.
-
-### Optional independent Critic
-
-    uv run --locked python -m planforge.cli --sample --critic
-
-Use --critic to require an approving native semantic review of the exact accepted candidate. The supervisor can revise and revalidate within existing bounds; without approval, the run is incomplete. Default --sample still uses three agents. --interactive and --critic can be combined. No new .env variables or dependencies. Approval is advisory, not proof of correctness. See ADR-030.
-
-## Approved next milestones (not implemented)
-Phase 01.7 adds durable redacted execution journal, visible agent conversations/tool inputs/outputs, rejected and revised artifacts, usage metrics when available, live ordered events, cancellation, bounded retry/model/session controls and three optional deterministic native tools. Phase 01.7.4 registers 6 tools by default/7 with Critic; calls are optional except the original required workflow gates. Phase 04 becomes a full interactive Streamlit workspace with Activity, Conversations, Feedback, Plan, Metrics, run history, project management and exports. Journal v1 storage, native capture, shared managed run controls, bounded recovery and the three advisory tools are implemented. Compact PlanResult trace remains compatible. Phase 01.7 functional live acceptance passed; Phase 02 integrated RAG may proceed with owner coordination. See ADR-033/034.
-
-### Execution journal (Phase 01.7.2)
-Normal CLI runs persist a redacted local execution journal; detailed mode is default. Run ID appears at start and capture status at completion on stderr; stdout remains the plan. To omit message/tool payloads, use --journal-mode metadata (or set PLANFORGE_JOURNAL_MODE=metadata). Never enter secrets; redaction is best-effort and project text remains private. Inspect stored runs without VPN or LLM:
-
-    uv run --locked python -m planforge.cli --journal-list
-    uv run --locked python -m planforge.cli --journal-show RUN_ID
-    mkdir -p outputs
-    uv run --locked python -m planforge.cli --journal-show RUN_ID --output outputs/journal-RUN_ID.json
-
-Replace RUN_ID with actual ID. Export is JSON, never raw provider data; output must be a new file. Usage not exposed by provider is null, with observed coverage and subtotal; hidden reasoning excluded. Shared lifecycle and interruption reconciliation integrated in #53E (PR #68; 264 tests passed, live managed path verified); UI remains Phase 04. See PHASE_01_7.md.
-
-### Current operational safeguards (Phase 01.7.3A/B)
-Native delegation argument preflight and narrow review whitespace canonicalization are integrated. Default 16 charged tool calls, three specialist attempts per role, 180-second wall deadline and new 40 logical model turns; two identical rejected actions at the same accepted state stop the run. Malformed delegation attempts consume aggregate budget, not specialist budget. Journal differentiates observed dispatch/return/acceptance and invalid arguments. Provider attempt timeout/retry, managed queue/session lifecycle and restart reconciliation are implemented; see the sections below. Existing caps are unchanged.
-
-### Candidate publication reliability (Phase 01.7.3C)
-The Planner uses a fixed publish=true JSON signal after a successful check; the supervisor selects the latest application-published candidate using a fixed selection signal. Python binds publication to the exact native invocation and its successful validation receipt. Unknown/stale references cannot themselves become accepted candidates; a well-shaped legacy echo error is recoverable only for a single eligible current-invocation candidate. Independent Critic approval remains mandatory in --critic mode. No new settings; #64 merged, 232 offline tests passed and main CI succeeded. Later managed live evidence is recorded in VERIFICATION; the corrected #54 functional live gate passed.
-
-### Provider execution safeguards (Phase 01.7.3D)
-Managed native Chat Completions has a single application-owned retry policy (SDK/HTTPX retries disabled): 45-second per-attempt deadline, at most one retry per logical model call and two per run, 42 transport attempts at default model-turn limit. Only classified transient inference failures are retried before successful response headers. Retry-After and deadline honored; no retry for partial response, auth/schema/quota/cancellation or project writes. Journal records actual local dispatch counts and safe error classifications, not remote execution or billing. Default settings apply automatically. No provider fallback. Shared lifecycle is next. PR #66 merged; 247 offline tests passed; no live retry claim.
-
-### Shared lifecycle manager (Phase 01.7.3E)
-Ordinary and interactive CLI use the same local RunManager intended for the future UI. One active run, default queue 3, durable queued/running/cancelling/terminal states, clarification session status, duplicate-submission protection, explicit fresh retry and interrupted restart recovery. Use `uv run --locked python -m planforge.cli --sample --critic --retry-run RUN_ID` to explicitly retry a retained unsuccessful run (resupply custom request and capacity for a custom project). `--journal-show RUN_ID` includes session control metadata. Pending request content lives only in memory, never automatically resumed. Manager uses a POSIX local filesystem lock next to the execution DB; concurrent CLI writers rejected, offline journal reads allowed. No remote cancellation guarantee. PR #68 merged; 264 tests and merged-main CI passed. Real managed CLI check passed; see docs/VERIFICATION.md. Phase 01.7.3F (#71, ADR-042) is integrated; Phase 01.7.4 (#54) implementation is merged in PR #74; audit corrections in PR #75 and final live gate remain tracked.
-
-### Optional automatic recovery (Phase 01.7.3F)
-Set `PLANFORGE_AUTO_RETRY_RUN=true` and `PLANFORGE_MAX_RUN_RETRIES=1` to opt into at most one additional linked managed run for classified failures. Default is off. CLI returns the final run result and prints both IDs when recovery occurs. No automatic replay after restart or retries for permanent, unsafe, cancelled or ambiguous operations. PR #72 merged; final and merged-main CI passed 278 tests. No live recovery claim.
-
-### Native planning advice (Phase 01.7.4)
-Supervisor get_run_status(), Architect check_architecture_coverage(requirements, architecture), Planner analyze_task_schedule(tasks) are optional deterministic read-only tools. Each allows two attempts within existing global limits. No extra mandatory model calls, no candidate reference or approval from advisory tools. The independent Critic remains tool-free. Critic-driven revisions require a new task-specific explanation decision for any retained task estimate decrease (Estimate revision ID: explanation). Final plan quality remains advisory. See ADR-043/044 and the live gate in docs/LOCAL_VALIDATION.md.
-
-### Phase 01 live audit (ADR-045)
-Original request/clarification context is delivered to both native specialists. Current validation errors are cleared after actual matching native return; a stale historical rejection does not prevent classified bounded recovery. Final selection must match the latest accepted planner artifact and exact review when enabled. Closed native schemas guard check_candidate and all three advisory tools; unknown source IDs and configured credential content cannot become accepted architecture artifacts. The report displays computed unallocated reserve percentage. Journal agent_errors means SDK agent execution errors; specialist_artifact_rejections counts rejected raw specialist artifacts separately. Actual semantic correctness is not guaranteed. See docs/PHASE_01_AUDIT.md and docs/LOCAL_VALIDATION.md.
-
-**Latest live handover (ADR-046):** standard and corrected targeted live runs passed. The targeted c71ade10... run invoked all three advisory tools and all required acceptance tools, 35.421s, 41,345 tokens, 96 journal events, no failures or retries; exact Critic approval. PR #76 merged, 302 tests passed. Phase 01.7 functional gate satisfied. Coordinate Phase 02; broader semantic and operational evaluation remains Phase 06. See docs/PHASE_01_AUDIT.md.
+Use scoped PRs with passing CI, standard merge commits and preserved original commit SHAs. Explicit verified cleanup of fully merged historical refs is allowed under ADR-047; never rewrite history or delete active work. Coordinate Phase 02 with the RAG owner. Three-person course project, no copied assignment code, no student IDs, credentials, raw private logs or personal reflections committed. Each student writes their own reflection without AI.
