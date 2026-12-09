@@ -221,6 +221,8 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(len({a["payload"]["reviewed_candidate_ref"] for a in reviews}),1)
         self.assertIn("private-format-marker",json.dumps(reviews[0]))
         self.assertEqual(data["run"]["summary"]["metrics"]["tool_error"],2)
+        self.assertEqual(data["run"]["summary"]["metrics"]["specialist_artifact_rejections"],2)
+        self.assertEqual(data["run"]["summary"]["metrics"]["agent_errors"],0)
         self.assertEqual(gateway.requests["critic"],3)
 
     def test_active_run_query_and_cursor_before_terminal(self):
@@ -320,3 +322,41 @@ class CaptureTests(unittest.TestCase):
         blocked = next(e for e in data["events"] if e["kind"]=="tool_blocked" and
                        e["payload"].get("tool_name")=="consult_critic")
         self.assertEqual(blocked["payload"]["reason_code"],"missing_published_candidate")
+
+
+    def test_strict_validation_rejects_extra_fields_and_never_uses_stale_receipt(self):
+        for scenario,expected in (("validation_extra_repair","complete"),
+                                  ("validation_extra_after_success","incomplete")):
+            with self.subTest(scenario=scenario):
+                observed,data,_ = self.invoke(scenario,critic=False)
+                self.assertEqual(observed.result["status"],expected,observed.result)
+                metrics = data["run"]["summary"]["metrics"]
+                self.assertEqual(metrics["runtime_counters"]["validation_attempts"],2)
+                self.assertEqual(metrics["validation_callbacks"],1)
+                self.assertEqual(metrics["tool_argument_rejected"],1)
+                refused = [e for e in data["events"] if e["kind"]=="tool_end"
+                           and e["payload"]["tool_name"]=="check_candidate"
+                           and e["payload"]["reason_code"]=="invalid_tool_arguments"]
+                self.assertEqual(len(refused),1)
+                self.assertFalse(refused[0]["payload"]["dispatched"])
+                self.assertEqual(metrics["planner_publications"],int(expected=="complete"))
+                if expected=="complete":
+                    self.assertEqual(observed.result["validation"]["capacity_hours"],10)
+                    self.assertIn("Unallocated effort reserve: 20.00%",observed.result["markdown"])
+                else:
+                    self.assertEqual(observed.result["tasks"],[])
+
+    def test_phase01_rejects_invented_architect_source_before_planning(self):
+        observed,data,gateway = self.invoke("invented_architecture_source",critic=False)
+        self.assertEqual(observed.result["status"],"incomplete")
+        self.assertIn("Unobserved knowledge source",observed.result["validation"]["errors"])
+        self.assertEqual(gateway.requests["planner"],0)
+        self.assertEqual([a["validation_status"] for a in data["artifacts"] if a["kind"]=="architecture"],["rejected"])
+
+    def test_unsafe_delegation_not_dispatched_or_retried(self):
+        observed,data,gateway = self.invoke("unsafe_delegation",critic=False)
+        self.assertNotEqual(observed.result["status"],"complete")
+        self.assertIsNone(observed.recovery_code)
+        self.assertEqual(gateway.requests["architect"],0)
+        self.assertNotIn("synthetic-key",json.dumps(data))
+        self.assertEqual(data["run"]["summary"]["metrics"]["tool_argument_rejected"],1)

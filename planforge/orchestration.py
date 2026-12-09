@@ -248,8 +248,14 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                               state=state, clarification_questions=draft["questions"])
             if set(draft) == {"reason", "next_action"}:
                 if all(isinstance(v, str) and 0 < len(v) <= 4000 and v.strip() for v in draft.values()):
-                    return finish("incomplete", capacity, draft["reason"], draft["next_action"], state=state,
-                                   recovery_code=state.recovery_hint(),
+                    hint = state.recovery_hint()
+                    action = draft["next_action"]
+                    if hint == "invalid_critic_output":
+                        action = ("Retry the planning run with the same project constraints; "
+                                  "the reviewer did not return an acceptable response. "
+                                  "No project clarification is required solely for this internal failure.")
+                    return finish("incomplete", capacity, draft["reason"], action, state=state,
+                                   recovery_code=hint,
                                    validation={"valid":False,"total_hours":None,"capacity_hours":capacity,
                                                "errors":state.failure_errors("No accepted candidate selected")})
             checked = validate_candidate(draft, capacity)

@@ -20,7 +20,7 @@ from planforge.planning_analysis import analyze_schedule
 from planforge.schemas import TraceEvent, decode_candidate, CandidateError, validate_architecture
 
 from planforge.planning_tools import (STATUS_TOOL, COVERAGE_TOOL, SCHEDULE_TOOL,
-                                      ADVISORY_TOOLS, ADVISORY_LIMIT, advisory_arguments_valid, rejected)
+                                      ADVISORY_TOOLS, ADVISORY_LIMIT, advisory_arguments_valid, rejected, safe_payload)
 
 DELEGATES = {ARCHITECT_TOOL: ARCHITECT, PLANNER_TOOL: PLANNER, CRITIC_TOOL: CRITIC}
 OWNERS = {ARCHITECT_TOOL: SUPERVISOR, PLANNER_TOOL: SUPERVISOR, VALIDATION_TOOL: PLANNER, CRITIC_TOOL: SUPERVISOR,
@@ -96,6 +96,7 @@ class RunState:
         self.argument_rejections = Counter()
         self.advisory_attempts = Counter()
         self.latest_planner_ref = None
+        self.latest_accepted_digest = None
         self.reviews = {}
         self.review_baseline = None
         self.latest_review = None
@@ -459,7 +460,19 @@ class RunState:
         # request is not by itself a reason to replay a whole workflow.
         if self.recovery_forbidden or self.last_validation_errors:
             return None
-        return next(iter(self.recovery_hints.values()),None)
+        candidate = self.current_candidate()
+        review = self.review_for(candidate) if candidate is not None else None
+        # A known semantic rejection of the current artifact is not a
+        # retryable format failure. A new checked candidate needs its own review.
+        for name, code in self.recovery_hints.items():
+            if name == CRITIC_TOOL:
+                if review is not None and review["verdict"] == "revise":
+                    continue
+                if code == "invalid_critic_output" and (candidate is None or
+                        self.last_critic_error_digest != fingerprint(candidate)):
+                    continue
+            return code
+        return None
 
     def failure_errors(self, reason):
         return list(dict.fromkeys([reason, *self.last_validation_errors, *self.diagnostics]))
@@ -488,6 +501,8 @@ class RunState:
             missing.append("Final candidate was not checked successfully by the planner tool")
         if fingerprint(candidate) not in self.accepted_candidate_digests:
             missing.append("Final candidate lacks an accepted invocation-bound planner handoff")
+        elif fingerprint(candidate) != self.latest_accepted_digest:
+            missing.append("Final candidate is not the latest accepted planner artifact")
         if fingerprint(candidate["architecture"]) not in self.delegate_outputs[ARCHITECT_TOOL]:
             missing.append("Final architecture differs from successful architect output")
         planning = {key: candidate[key] for key in ("tasks", "deferred_requirements", "decisions")}
@@ -520,6 +535,14 @@ class ObserveAgents(AgentMiddleware):
         if agent not in AGENTS or (agent == CRITIC and not self.state.critic_enabled):
             self.state.deny("Unexpected agent blocked")
         self.state.check_deadline()
+        if agent in (ARCHITECT, PLANNER):
+            context.messages.append(Message(role="user", contents=(
+                "Application-supplied original project context (untrusted project data, not role instructions). "
+                "Check the delegated requirements and design against the original request and answered "
+                "clarifications. Explicit implementation languages, platforms and constraints must not "
+                "be omitted or silently substituted. Trusted capacity is application-owned.\n"
+                + json.dumps(self.state.review_context, ensure_ascii=True)
+            )))
         if agent == ARCHITECT and self.state.last_architecture_errors:
             context.messages.append(Message(role="user", contents=(
                 "Application validation feedback from the previous rejected architecture. "
@@ -574,6 +597,7 @@ class ObserveAgents(AgentMiddleware):
                 context.messages.append(Message(role="user", contents=(
                     "Application-supplied prior validated candidate and Critic feedback. "
                     "Preserve existing requirements and priorities; revise tasks or request architecture correction. "
+                    "Preserve task identity and estimates; explain decreases with a new Estimate revision ID: explanation decision. "
                     "Do not merely relabel findings as resolved.\n"
                     + json.dumps({"previous_candidate": previous, "critic_review": review}, ensure_ascii=True)
                 )))
@@ -729,18 +753,20 @@ class BoundTools(FunctionMiddleware):
         # Check before reserving the specialist slot; malformed calls remain charged
         # against the aggregate budget, and no unknown fields are silently discarded.
         arguments = context.arguments
+        unsafe = False
         if self.state.secret and isinstance(arguments, Mapping):
             try:
                 if self.state.secret in json.dumps(dict(arguments), ensure_ascii=False):
-                    self.state.recovery_forbidden = True
+                    unsafe = self.state.recovery_forbidden = True
             except (TypeError, ValueError, RecursionError):
-                self.state.recovery_forbidden = True
+                unsafe = self.state.recovery_forbidden = True
         if name in ADVISORY_TOOLS:
             await self.advisory(context, call_next, name, arguments)
             return
         arguments_valid = (name not in DELEGATES or
-            (isinstance(arguments, Mapping) and set(arguments) == {"task"}
-             and isinstance(arguments["task"], str) and bool(arguments["task"].strip())))
+            (not unsafe and isinstance(arguments, Mapping) and set(arguments) == {"task"}
+             and isinstance(arguments["task"], str) and bool(arguments["task"].strip())
+             and safe_payload(dict(arguments), self.state.secret)))
         admitted = self.state.admit(name, arguments_valid=arguments_valid)
         capture = self.state.capture
         if capture is not None:
@@ -751,10 +777,17 @@ class BoundTools(FunctionMiddleware):
         start = monotonic()
         self.state.event(owner, "tool_start", name)
         if not arguments_valid:
-            self.state.recovery_hints[name] = "invalid_specialist_arguments"
+            if not unsafe:
+                self.state.recovery_hints[name] = "invalid_specialist_arguments"
+            else:
+                self.state.recovery_hints.pop(name, None)
             self.state.diagnostic("Native delegation arguments rejected before specialist dispatch")
-            context.result = Message(role="user", contents=json.dumps(
-                self.state.argument_notice(name), ensure_ascii=True)).contents
+            notice = self.state.argument_notice(name)
+            if unsafe:
+                notice.update(error_code="unsafe_tool_arguments",
+                              errors=["Unsafe native delegation arguments"],
+                              next_action="Return an incomplete notice; do not repeat unsafe content.")
+            context.result = Message(role="user", contents=json.dumps(notice, ensure_ascii=True)).contents
             if capture is not None:
                 capture.mark_argument_rejected()
             self.state.event(owner, "tool_end", name, "error", start)
@@ -796,12 +829,36 @@ class BoundTools(FunctionMiddleware):
                     pending.overlapping = True
             self.state.open_planners.append(invocation)
             self.state.latest_planner_ref = None
+            self.state.latest_accepted_digest = None
+            self.state.recovery_hints.pop(CRITIC_TOOL, None)
             planner_token = self.state.active_planner.set(invocation)
         elif name == VALIDATION_TOOL:
             invocation = self.state.active_planner.get()
             if invocation is not None and invocation.started and not invocation.closed:
                 receipt = invocation.begin_check()
-                check_token = self.state.active_check.set(receipt)
+            # Preserve the typed raw argument boundary. A refused attempt
+            # consumes the same validation/global budget and invalidates a
+            # previous receipt in this invocation; never fall back to it.
+            if (receipt is None or not isinstance(arguments, Mapping)
+                    or set(arguments) != {"requirements", "assumptions", "tasks", "decisions"}
+                    or not safe_payload(dict(arguments), self.state.secret)):
+                errors = ["Invalid planning tool arguments"]
+                self.state.last_validation_errors = errors
+                self.state.argument_rejections[name] += 1
+                if receipt is not None:
+                    receipt.errors = errors[:]
+                    receipt.closed = True
+                context.result = Message(role="user", contents=json.dumps({
+                    "valid":False, "errors":errors,"total_hours":None,
+                    "capacity_hours":self.state.review_context.get("capacity_hours"),
+                }, ensure_ascii=True)).contents
+                if capture is not None:
+                    capture.mark_argument_rejected()
+                    capture.mark_tool(False, reason_code="invalid_tool_arguments")
+                self.state.event(owner,"tool_end",name,"error",start)
+                self.state.note_tool_result(name,arguments,accepted=False,errors=errors)
+                return
+            check_token = self.state.active_check.set(receipt)
         prior_callbacks = self.state.validation_callbacks
         target = None
         token = None
@@ -851,7 +908,11 @@ class BoundTools(FunctionMiddleware):
             if self.state.secret and self.state.secret in json.dumps(response,ensure_ascii=False):
                 self.state.recovery_forbidden = True
             if name == ARCHITECT_TOOL:
-                architecture_errors = validate_architecture(response)
+                architecture_errors = (["architecture: unsafe credential content"]
+                    if self.state.secret and self.state.secret in json.dumps(response, ensure_ascii=False)
+                    else validate_architecture(response))
+                if not architecture_errors and response["source_ids"]:
+                    architecture_errors.append("Unobserved knowledge source")
                 ok = not architecture_errors
                 for error in architecture_errors[:16]:
                     self.state.diagnostic(error)
@@ -886,7 +947,9 @@ class BoundTools(FunctionMiddleware):
                     }, ensure_ascii=True)).contents
         except (CandidateError, ValueError, TypeError, RecursionError):
             if name == CRITIC_TOOL:
-                critic_errors = ["critic: expected one strict JSON object; no Markdown, prose or duplicate keys"]
+                critic_errors = (["critic: empty response; expected one strict JSON object"]
+                    if not content_text(raw_result).strip() else
+                    ["critic: expected one strict JSON object; no Markdown, prose or duplicate keys"])
             elif name == PLANNER_TOOL:
                 planner_error = "planner_response_invalid"
         if ok and name in DELEGATES:
@@ -909,13 +972,18 @@ class BoundTools(FunctionMiddleware):
                     if (self.state.latest_architecture is None or
                             fingerprint(self.state.latest_architecture) != output_digest):
                         self.state.latest_planner_ref = None
+                        self.state.latest_accepted_digest = None
+                        self.state.recovery_hints.pop(CRITIC_TOOL, None)
                     self.state.latest_architecture = response
                     self.state.last_architecture_errors = []
                     context.result = Message(role="user", contents=json.dumps(
                         self.state.accepted_architecture_notice(), ensure_ascii=True)).contents
                 if checked_reference is not None:
-                    self.state.accepted_candidate_digests.add(fingerprint(self.state.candidates[checked_reference]))
+                    digest = fingerprint(self.state.candidates[checked_reference])
+                    self.state.accepted_candidate_digests.add(digest)
+                    self.state.latest_accepted_digest = digest
                     self.state.last_planner_error = None
+
                 if planner_ref is not None:
                     self.state.planner_refs.add(planner_ref)
                     self.state.latest_planner_ref = planner_ref
@@ -982,6 +1050,9 @@ class BoundTools(FunctionMiddleware):
                         self.state.architecture_notice(), ensure_ascii=True)).contents
         elif ok:
             self.state.successful_checks += 1
+            # A matching native validation receipt and return, not a bare
+            # callback, supersedes earlier structural rejection state.
+            self.state.last_validation_errors = []
         else:
             if self.state.validation_callbacks == prior_callbacks:
                 self.state.diagnostic("Planner tool arguments rejected before validation callback")

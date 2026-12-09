@@ -117,3 +117,6 @@ Phase 01.6.5 functional live acceptance passed; all five advanced capabilities i
 
 ## Subsequent roadmap decision
 Next implementation is Phase 01.7.1 (#51) execution journal schema, redaction and SQLite storage. Phase 01.7.2–4 (#52–54) implement native capture, operational lifecycle and optional planning tools. Integrated Phase 02 waits for accepted 01.7; coordinate independent knowledge curation and storage design. Phase 04 expands to interactive workspace (#11/#55/#56). See PHASE_01_7.md, PHASE_04.md and ADR-033/034. All new capabilities remain planned.
+
+## Phase 01 integration audit follow-up (ADR-045)
+Historical 01.6 acceptance remains intact; PR #75 addresses current post-#74 loss of explicit implementation language, stale validation state suppressing malformed-review recovery, and old candidate selection after later publication. Original user request and clarification context reach native architect/planner; existing exact Critic and deterministic acceptance unchanged. Actual unallocated reserve shown numerically, not a claimed target percentage; semantic review and estimate realism remain advisory. See PHASE_01_AUDIT.md, DECISIONS and LOCAL_VALIDATION. No new required calls, budget increase or dependency.

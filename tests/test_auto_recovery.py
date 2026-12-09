@@ -11,7 +11,7 @@ from planforge.journal import JournalError, new_id
 from planforge.journal_store import JournalStore
 from planforge.run_manager import ManagerError, RunManager, RunOptions
 from planforge.observed import run_observed_plan
-from test_orchestration import local_gateway
+from test_orchestration import local_gateway, SyntheticGateway
 
 
 class AutomaticRecoveryTests(unittest.IsolatedAsyncioTestCase):
@@ -201,3 +201,54 @@ class AutomaticRecoveryTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(manager.status(child["run_id"])["run"]["state"], "interrupted")
             self.assertEqual(manager.status(rid)["run"]["state"], "failed")
         self.assertEqual(len(self.store.list_runs()), 2)
+
+
+    async def test_empty_critic_after_repaired_validation_restarts_once(self):
+        with local_gateway("critic_empty_after_repair") as (gateway,_):
+            successful = SyntheticGateway("critic_fixed")
+            initial_reply = gateway.reply
+            def reply(body):
+                # The first native execution follows the same failure ordering
+                # as the supplied live journal. Only the linked fresh run changes
+                # the fixture; the application does not inject synthetic evidence.
+                if gateway.requests["supervisor"] >= 8:
+                    return successful.reply(body)
+                return initial_reply(body)
+            gateway.reply = reply
+            first, final = await self.execute(gateway)
+            self.assertEqual(gateway.wire_requests,26)
+            self.assertEqual(successful.requests,{"supervisor":4,"architect":1,"planner":2,"critic":1})
+        self.assertNotEqual(first,final.run["run_id"])
+        self.assertEqual(final.result["status"],"complete",final.result)
+        old = self.store.export_run(first)
+        new = self.store.export_run(final.run["run_id"])
+        self.assertEqual(old["run"]["state"],"incomplete")
+        self.assertEqual(old["run"]["summary"]["metrics"]["workflow_recovery_code"],"invalid_critic_output")
+        self.assertEqual(old["control"]["session_state"],"recovery_continued")
+        self.assertEqual(new["run"]["session_id"],old["run"]["session_id"])
+        self.assertEqual(new["run"]["parent_run_id"],first)
+        self.assertEqual(new["run"]["attempt"],2)
+        self.assertEqual(new["run"]["settings_snapshot"]["automatic_retries_used"],1)
+        self.assertEqual(new["run"]["settings_snapshot"]["recovery_code"],"invalid_critic_output")
+        metrics = old["run"]["summary"]["metrics"]
+        self.assertEqual(metrics["validations_error"],1)
+        self.assertEqual(metrics["validations_ok"],2)
+        self.assertEqual(metrics["planner_publications"],2)
+        self.assertEqual(metrics["specialist_artifact_rejections"],2)
+        self.assertEqual(metrics["agent_errors"],0)
+        self.assertEqual(metrics["transport_errors"],0)
+        self.assertEqual(metrics["runtime_counters"]["specialist_attempts"]["consult_critic"],3)
+        rejected = [a for a in old["artifacts"] if a["kind"]=="review" and a["validation_status"]=="rejected"]
+        self.assertEqual(len(rejected),2)
+        self.assertNotEqual(rejected[0]["payload"]["reviewed_candidate_ref"],rejected[1]["payload"]["reviewed_candidate_ref"])
+        self.assertEqual(final.result["critic_review"]["verdict"],"approve")
+        self.assertEqual(new["run"]["summary"]["metrics"]["session_usage"]["charged_model_turns"],26)
+
+    async def test_known_semantic_rejection_not_retried_after_empty_review(self):
+        with local_gateway("critic_same_revise_empty") as (gateway,_):
+            first, final = await self.execute(gateway)
+        self.assertEqual(first,final.run["run_id"])
+        self.assertEqual(final.result["status"],"incomplete")
+        self.assertIsNone(final.recovery_code)
+        self.assertEqual(len(self.store.list_runs()),1)
+        self.assertIn("critic: empty response",str(final.result["validation"]["errors"]))

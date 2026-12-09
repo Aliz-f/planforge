@@ -1,6 +1,6 @@
 # Phase 01.7 — Execution observability, operational reliability and planning tools
 
-**Status: 01.7.1/2 integrated, 01.7.3A–D integrated and normal live provider path verified; 01.7.3E accepted (PR #68, 264 tests and managed live gate passed); 01.7.4 next, final Phase 01.7 live gate pending.** Phase 01.6 is functionally accepted (187 offline tests, third live Critic sample passed). User requests additional useful tools, business-style operational controls, all observable execution data, and a full interactive dashboard. ADR-033 and ADR-034 govern this scope. Do not claim a new feature passes until actual implementation and evidence land. Keep current provider, Microsoft Agent Framework 1.26.0, Python 3.12/uv, single local-user modular monolith, accepted candidate fingerprint and native review gates; no copied assignment code.
+**Status: 01.7.1–3F integrated; 01.7.4 #54 merged in PR #74 (290 tests, final/main CI passed), with PR #75 / ADR-045 corrective audit (298-test code CI). User-supplied live results include one complete and one fail-closed incomplete run; no new optional tool invocation was observed. Final corrected live acceptance remains pending before integrated Phase 02.** Phase 01.6 is functionally accepted; see PHASE_01_AUDIT.md for current evidence and VERIFICATION for historical results. Preserve Microsoft Agent Framework 1.26.0, Python 3.12/uv, single local-user modular monolith, existing limits and exact native validation/review gates. No copied assignment code.
 
 ## Work sequence
 
@@ -58,7 +58,7 @@ All new values are planned, subject to acceptance testing against locked SDK and
 
 ## 01.7.4 — Native tool expansion
 
-Implemented in PR #74 (ADR-044), planforge/planning_tools.py; reuses existing pure validators and scheduling functions. Live observable acceptance remains pending. Register via actual native @tool in agents.py, extend OWNERS/admission, prompt instructions and journal in coordinated PR. No new agents, no unrestricted file/network/code tools. Default full planning still needs the original three actual tools; Critic mode needs original four. New tools optional, maximum two attempts per new tool per run within existing aggregate budget. No tool can write settings, start another run, choose capacity, publish a candidate reference, approve a review or accept a plan.
+Implemented in PR #74 (ADR-044), planforge/planning_tools.py; reuses existing pure validators and scheduling functions. Live observable acceptance remains pending. Registered via actual native @tool in agents.py with OWNERS/admission, prompt instructions and journal wiring. No new agents, no unrestricted file/network/code tools. Default full planning still needs the original three actual tools; Critic mode needs original four. New tools optional, maximum two attempts per new tool per run within existing aggregate budget. No tool can write settings, start another run, choose capacity, publish a candidate reference, approve a review or accept a plan.
 
 | Owner | Tool / typed input | Output and boundary |
 |---|---|---|
@@ -138,3 +138,6 @@ User-approved before #54. Opt-in, default off; at most one fresh native executio
 
 ## 01.7.4 implementation and verification handover
 PR #74 includes ADR-043 planning-quality corrections and ADR-044 native advisory tools. Initial CI 48311914697 passed 286 tests; follow-up 48312409641 failed one of 289 tests because SDK silently normalized extra arguments. Corrected with explicit closed schemas; final CI evidence recorded on PR. Native regression tests cover ordinary/Critic execution, malformed and unsafe inputs, shared budget and two-attempt cap, no false acceptance, draft schedule and actual audited revision. No live execution performed by assistant. Run a fresh normal or targeted live sample and reopen the detailed journal without provider before accepting #54 and starting RAG.
+
+## Corrective live audit after #74 (PR #75 / ADR-045)
+User supplied two complete journal exports, one incomplete and one complete. See PHASE_01_AUDIT.md. Initial code CI 48316561579 passed 295 tests; expanded code CI 48317433567 passed 298 tests, including native empty-review after repaired-validation linked recovery with unchanged limits, known-current semantic rejection non-recovery, stale candidate selection, original specialist context, closed check_candidate schema, unsafe/unknown-source rejection and additive specialist rejection count. Final PR CI/merge evidence on PR #75. Live corrected execution and actual optional tool use remain pending; do not claim #54 or integrated RAG accepted. No live fault induction or raw journal commits.

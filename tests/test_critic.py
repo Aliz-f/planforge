@@ -332,3 +332,30 @@ class CriticTests(unittest.TestCase):
         result,gateway = self.run_review("critic_fixed_recover")
         self.assertEqual(result["status"],"complete",result)
         self.assertEqual(gateway.requests["critic"],1)
+
+
+    def test_original_request_is_supplied_to_both_native_specialists(self):
+        result,gateway = self.run_review("critic_approve")
+        self.assertEqual(result["status"],"complete")
+        for messages in (gateway.architect_messages[0],gateway.planner_messages[0]):
+            original = next(m["content"] for m in messages if
+                            "Application-supplied original project context" in str(m.get("content")))
+            data = json.loads(original.split("\n",1)[1])
+            self.assertEqual(data["request"],"Build a task manager")
+            self.assertEqual(data["capacity_hours"],10)
+            self.assertEqual(data["clarification_history"],[])
+
+    def test_old_approved_candidate_cannot_be_selected_after_new_publication(self):
+        result,gateway = self.run_review("critic_stale_approved")
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertEqual(gateway.requests["critic"],1)
+        self.assertEqual(len(gateway.received_refs),2)
+        self.assertIn("Final candidate is not the latest accepted planner artifact",result["validation"]["errors"])
+        self.assertEqual(result["tasks"],[])
+
+    def test_unsafe_architecture_never_forwarded_to_supervisor(self):
+        result,gateway = self.run_review("unsafe_architecture")
+        self.assertNotEqual(result["status"],"complete")
+        self.assertNotIn("synthetic-key",json.dumps(gateway.supervisor_messages))
+        self.assertNotIn("synthetic-key",json.dumps(result))
+        self.assertIn("architecture: unsafe credential content",result["validation"]["errors"])

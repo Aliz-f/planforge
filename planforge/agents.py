@@ -32,7 +32,7 @@ CRITIC = "PlanCritic"
 CRITIC_TOOL = "consult_critic"
 
 
-def _strict_advisory_tool(name):
+def _strict_native_tool(name):
     """Preserve raw JSON for application validation, not SDK coercion.
 
     The SDK inferred Pydantic input model ignores extra fields before the
@@ -144,7 +144,7 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
         client = (create_client(settings) if provider_policy is None else
                   create_client(settings,provider_policy=provider_policy))
 
-    @tool(name=VALIDATION_TOOL, approval_mode="never_require")
+    @_strict_native_tool(VALIDATION_TOOL)
     def check_candidate(requirements: list[Requirement], assumptions: list[str],
                         tasks: list[Task], decisions: list[str]) -> str:
         """Check the proposed requirements and tasks against observed architecture and fixed capacity.
@@ -222,19 +222,19 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
             payload["candidate_ref"] = reference
         return json.dumps(payload, allow_nan=False, ensure_ascii=True)
 
-    @_strict_advisory_tool(STATUS_TOOL)
+    @_strict_native_tool(STATUS_TOOL)
     async def get_run_status() -> str:
         """Read trusted current run budgets and artifact availability. No arguments or writes."""
         result = status_provider() if status_provider is not None else rejected("run_status_unavailable")
         return json.dumps(result, allow_nan=False, ensure_ascii=True)
 
-    @_strict_advisory_tool(COVERAGE_TOOL)
+    @_strict_native_tool(COVERAGE_TOOL)
     def check_architecture_coverage(requirements: list[Requirement], architecture: Architecture) -> str:
         """Check draft requirement mappings before returning architecture. Advice only; no publication."""
         return json.dumps(architecture_coverage(requirements, architecture, secret=settings.api_key),
                           allow_nan=False, ensure_ascii=True)
 
-    @_strict_advisory_tool(SCHEDULE_TOOL)
+    @_strict_native_tool(SCHEDULE_TOOL)
     def analyze_task_schedule(tasks: list[Task]) -> str:
         """Analyze draft task graph and effort against trusted capacity. Advice only; still call check_candidate."""
         return json.dumps(task_schedule(tasks, capacity_hours, secret=settings.api_key),

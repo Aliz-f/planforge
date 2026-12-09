@@ -47,7 +47,7 @@ def render_markdown(result: PlanResult) -> str:
         lines += [f"{i}. {plain(q)}" for i, q in enumerate(result["clarification_questions"], 1)]
         lines += [""]
     if validation["errors"]:
-        lines += ["- Findings:"] + [f"  - {plain(e)}" for e in validation["errors"]]
+        lines += ["- Findings (current blockers and earlier rejected attempts):"] + [f"  - {plain(e)}" for e in validation["errors"]]
     if status == "complete" and validation["valid"] and result["architecture"] is not None:
         arch = result["architecture"]
         lines += ["", "## Requirements", ""]
@@ -94,6 +94,7 @@ def render_markdown(result: PlanResult) -> str:
             lines += ["## Critical path and dependency analysis", "",
                       f"- Total estimated effort: {hours(analysis['total_effort_hours'])}",
                       f"- Remaining effort capacity: {hours(analysis['remaining_capacity_hours'])}",
+                      f"- Unallocated effort reserve: {analysis['remaining_capacity_hours'] / validation['capacity_hours'] * 100:.2f}% of capacity",
                       f"- Ideal parallel duration (unlimited resources): {hours(analysis['ideal_parallel_hours'])}",
                       f"- One critical path: {' → '.join(plain(t) for t in analysis['critical_path'])}",
                       f"- Number of tied critical paths: {analysis['critical_path_count']}",
