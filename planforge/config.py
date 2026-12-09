@@ -26,6 +26,12 @@ def _path(env, name, default, folder):
         raise ValueError(f"{name} must stay inside {folder}/")
     return path
 
+def _bool(env,name,default=False):
+    value = env.get(name,"true" if default else "false")
+    if value not in ("true","false"):
+        raise ValueError(f"{name} must be true or false")
+    return value == "true"
+
 @dataclass(frozen=True, repr=False)
 class Settings:
     api_key: str
@@ -51,6 +57,8 @@ class Settings:
     provider_attempt_timeout_seconds: int
     max_provider_retries: int
     max_queued_runs: int
+    auto_retry_run: bool
+    max_run_retries: int
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None):
@@ -105,7 +113,9 @@ class Settings:
             _int(e,"PLANFORGE_MAX_MODEL_TURNS",40,4,128),
             _int(e,"PLANFORGE_PROVIDER_ATTEMPT_TIMEOUT_SECONDS",45,5,180),
             _int(e,"PLANFORGE_MAX_PROVIDER_RETRIES",2,0,3),
-            _int(e,"PLANFORGE_MAX_QUEUED_RUNS",3,0,10))
+            _int(e,"PLANFORGE_MAX_QUEUED_RUNS",3,0,10),
+            _bool(e,"PLANFORGE_AUTO_RETRY_RUN"),
+            _int(e,"PLANFORGE_MAX_RUN_RETRIES",1,0,1))
 
     def require_key(self):
         if not self.api_key:

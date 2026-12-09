@@ -17,6 +17,7 @@ from planforge.validation import validate_plan
 class ObservedRun:
     result: PlanResult
     run: dict
+    recovery_code: str | None = None
 
 
 def _safe_snapshot(settings, capacity, critic_enabled, history, mode):
@@ -29,7 +30,8 @@ def _safe_snapshot(settings, capacity, critic_enabled, history, mode):
             "provider_attempt_timeout_seconds":settings.provider_attempt_timeout_seconds,
             "max_provider_retries":settings.max_provider_retries,
             "max_input_chars": settings.max_input_chars,
-            "max_queued_runs": settings.max_queued_runs}
+            "max_queued_runs": settings.max_queued_runs,
+            "auto_retry_run":settings.auto_retry_run,"max_run_retries":settings.max_run_retries}
 
 
 def _journal_failure(capacity, critic_enabled):
@@ -114,6 +116,11 @@ async def run_observed_plan(request, project_id, allow_save, settings, *,
         metrics = capture.metrics()
         if prior_usage is not None:
             metrics["session_usage"] = session_usage(prior_usage,metrics)
+        code = (capture.runtime.recovery_code if capture.runtime is not None
+                and result["status"] in ("error", "incomplete")
+                and not result["clarification_questions"]
+                and "Execution deadline exceeded" not in result["reason"] else None)
+        metrics["workflow_recovery_code"] = code
         capture.emit("metrics", payload=metrics, metadata=metrics)
         status = result["status"]
         state = ("completed" if status == "complete" else "timed_out" if "Execution deadline exceeded" in result["reason"]
@@ -131,7 +138,7 @@ async def run_observed_plan(request, project_id, allow_save, settings, *,
                                   "metrics": metrics, "validation_valid": result["validation"]["valid"]})
         if final['state'] == 'cancelled':
             raise asyncio.CancelledError
-        return ObservedRun(result, final)
+        return ObservedRun(result, final, code)
     except asyncio.CancelledError:
         # CLI Ctrl-C and external cancellation preserve a truthful terminal row
         # where storage is healthy. In-flight upstream processing may continue.

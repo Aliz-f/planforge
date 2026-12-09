@@ -218,3 +218,22 @@ class CliTests(unittest.TestCase):
         code,_,_,run = self.call(["--journal-list","--retry-run",old["run_id"]])
         self.assertEqual(code,2)
         run.assert_not_called()
+
+
+    def test_native_cli_automatic_recovery_reports_both_ids(self):
+        output,error = io.StringIO(),io.StringIO()
+        with local_gateway("critic_fixed") as (gateway,_):
+            gateway.faults = {1:(503,{},{}),2:(503,{},{})}
+            settings = replace(self.settings,base_url=gateway.base_url,auto_retry_run=True)
+            with patch("planforge.cli.load_settings",return_value=settings), \
+                 contextlib.redirect_stdout(output),contextlib.redirect_stderr(error):
+                code = main(["--sample","--critic","--format","json","--capacity-hours","10"])
+            self.assertEqual(gateway.wire_requests,10)
+            self.assertIsNone(gateway.failure)
+        self.assertEqual(code,0)
+        self.assertEqual(json.loads(output.getvalue())["critic_review"]["verdict"],"approve")
+        rows = JournalStore.from_settings(settings).list_runs()
+        self.assertEqual(len(rows),2)
+        for row in rows:
+            self.assertIn(row["run_id"],error.getvalue())
+        self.assertIn("Automatic recovery completed in linked run",error.getvalue())

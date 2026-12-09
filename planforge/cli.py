@@ -68,6 +68,9 @@ async def _managed_plan(request,capacity,settings,*,critic_enabled=False,
             _journal_notice(manager.status(run_id)["run"])
             observed = await manager.wait(run_id)
             result = observed.result
+            if observed.run["run_id"] != run_id:
+                print("Automatic recovery completed in linked run: "+observed.run["run_id"],file=sys.stderr)
+                run_id = observed.run["run_id"]
             _journal_notice(observed.run)
             current = manager.status(run_id)
             if current is None or (current["control"] or {}).get("session_state")!="waiting_for_input":

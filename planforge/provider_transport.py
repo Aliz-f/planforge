@@ -126,6 +126,7 @@ class ProviderPolicy:
         self.attempts = self.retries = self.failures = 0
         self.enabled = False
         self.failure = None
+        self.workflow_retryable = False
         self.client = None
 
     @contextmanager
@@ -182,9 +183,10 @@ class ProviderPolicy:
         if attempt.span is not None:
             self.state.capture.close(attempt.span)
 
-    def fail(self,code):
+    def fail(self,code,*,workflow_retryable=False):
         if self.failure is None:
             self.failure = code
+            self.workflow_retryable = workflow_retryable
         raise ProviderFailure(self.failure) from None
 
     def summary(self):
@@ -194,7 +196,8 @@ class ProviderPolicy:
                 "transport_attempt_budget":self.max_attempts,
                 "transport_retry_budget":self.max_retries,
                 "transport_observed":self.enabled,
-                "provider_failure_code":self.failure}
+                "provider_failure_code":self.failure,
+                "provider_workflow_retryable":self.workflow_retryable if self.enabled else None}
 
     def action(self):
         return _ERROR_ACTIONS.get(self.failure,_ERROR_ACTIONS["provider_unavailable"])
@@ -203,10 +206,13 @@ class ProviderPolicy:
         if self.client is not None:
             await self.client.close()
 
+    def retry_budget_exhausted(self,attempt):
+        return attempt.number>=2 or self.retries>=self.max_retries or self.attempts>=self.max_attempts
+
     async def backoff(self,attempt,code,after):
         # At most one retry per turn, exponential base (0.25s first retry)
         # with bounded positive jitter; respect valid Retry-After or decline.
-        if attempt.number>=2 or self.retries>=self.max_retries or self.attempts>=self.max_attempts:
+        if self.retry_budget_exhausted(attempt):
             return False
         delay = max(0.25 * 2**(attempt.number-1)+self.jitter(0.0,0.25),after or 0.0)
         if delay>=self.remaining():
@@ -303,7 +309,8 @@ class BoundedTransport(httpx.AsyncBaseTransport):
                 policy.end(attempt,code=code)
                 if retry and await policy.backoff(attempt,code,None):
                     continue
-                policy.fail(code)
+                policy.fail(code,workflow_retryable=retry and policy.retry_budget_exhausted(attempt)
+                            and policy.remaining()>0)
             if 200<=response.status_code<300:
                 response.stream = DeadlineStream(response.stream,policy,attempt)
                 return response
@@ -342,5 +349,8 @@ class BoundedTransport(httpx.AsyncBaseTransport):
             policy.end(attempt,code=code)
             if retry and await policy.backoff(attempt,code,after):
                 continue
-            policy.fail(code)
+            # Do not bypass Retry-After (including unparseable header values)
+            # or provider opt-out by starting a fresh workflow.
+            policy.fail(code,workflow_retryable=retry and policy.retry_budget_exhausted(attempt)
+                        and policy.remaining()>0 and response.headers.get('retry-after') is None)
         policy.fail("provider_policy_violation")

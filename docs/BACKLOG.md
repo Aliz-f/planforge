@@ -19,6 +19,7 @@ GitHub Issues are live ownership and discussion records; IDs below are stable de
 | [P01-07-01](https://github.com/Aliz-f/planforge/issues/51) | Journal schema + durable storage | A/C | P01-06-05 | Redaction, persistence, retention and export |
 | [P01-07-02](https://github.com/Aliz-f/planforge/issues/52) | Observable native execution + metrics | A | P01-07-01 | Actual messages, tool I/O, artifacts, replay and metrics |
 | [P01-07-03](https://github.com/Aliz-f/planforge/issues/53) | Operational lifecycle and safeguards | A/C | P01-07-02 | Cancellation, retries, model/session caps, recovery |
+| [P01-07-03F](https://github.com/Aliz-f/planforge/issues/71) | Bounded automatic workflow recovery (ADR-042) | A/C | P01-07-03 | Opt-in linked retry; one extra session turn; offline acceptance before #54 |
 | [P01-07-04](https://github.com/Aliz-f/planforge/issues/54) | Native planning tools | A | P01-07-03 | 3 optional deterministic tools, native tests and live journal |
 | [P02-01](https://github.com/Aliz-f/planforge/issues/6) | Knowledge base + retriever | B | P01-07-04 (independent curation coordinated) | offline retrieval tests, source IDs |
 | [P02-02](https://github.com/Aliz-f/planforge/issues/7) | RAG integration | B/A | P01-07-04,P02-01 | journaled native retrieval, grounded answer |
