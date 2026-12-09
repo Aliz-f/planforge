@@ -351,6 +351,8 @@ class ExecutionCapture:
         handle = self.parent_tool()
         # reference is mapped at storage boundary. A review links to the
         # exact candidate artifact; it does not become an approval by logging.
+        if not accepted:
+            self.counts["specialist_artifact_rejections"] += 1
         self.artifact(kind, "accepted" if accepted else "rejected",
                       {"response": visible_value(raw), "reviewed_candidate_ref": reference},
                       actor={"architecture": "SoftwareArchitect", "review": "PlanCritic",
@@ -383,7 +385,8 @@ class ExecutionCapture:
             "model_errors", "tool_requests", "tool_admitted", "tool_ok", "tool_error",
             "tool_blocked", "tool_dispatched", "tool_native_returned", "tool_accepted",
             "tool_argument_rejected", "planner_publications", "planner_publication_rejections",
-            "planner_reference_recoveries", "validation_callbacks", "validations_ok", "validations_error")}
+            "planner_reference_recoveries", "validation_callbacks", "validations_ok", "validations_error",
+            "specialist_artifact_rejections")}
         result.update({"wall_duration_ms": self.elapsed(), "token_usage": totals,
                        "usage_observed_subtotal": {key: self.usage_sums[key] if self.usage_coverage[key] else None
                                                   for key in _USAGE_KEYS},
