@@ -4,6 +4,8 @@ from __future__ import annotations
 from contextlib import contextmanager, closing
 from datetime import datetime, timedelta, timezone
 import json
+import hashlib
+import re
 import os
 from pathlib import Path
 import sqlite3
@@ -47,6 +49,22 @@ _SCHEMA = (
 _TERMINAL_SQL = ",".join("?" for _ in TERMINAL_STATES)
 _TERMINAL = tuple(sorted(TERMINAL_STATES))
 _ROW_OVERHEAD = 512
+# Additive control index. Existing version-1 journal records stay readable.
+_CONTROL_SCHEMA = """CREATE TABLE IF NOT EXISTS managed_runs (
+    run_id TEXT PRIMARY KEY REFERENCES runs(run_id) ON DELETE CASCADE,
+    submission_key TEXT NOT NULL UNIQUE,
+    session_state TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+)"""
+_UNPROTECTED = ("NOT EXISTS (SELECT 1 FROM managed_runs m "
+                "WHERE m.run_id=runs.run_id AND m.session_state='waiting_for_input')")
+
+
+def _submission_key(value):
+    # Trusted callers generate opaque IDs; never persist the original token.
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{32}", value):
+        raise JournalError("Submission ID must be an application-generated 32-character hex ID")
+    return hashlib.sha256(("planforge-submission:" + value).encode()).hexdigest()
 
 
 def _row(row, *, remove=()):
@@ -63,7 +81,10 @@ def _row(row, *, remove=()):
 
 
 def _run(row):
-    return _row(row, remove=("reserved_bytes", "next_seq"))
+    record = _row(row, remove=("reserved_bytes", "next_seq"))
+    if record is not None and record["started_at"] == "":
+        record["started_at"] = None  # legacy NOT NULL column; queued run has not started
+    return record
 
 
 class JournalStore:
@@ -106,6 +127,7 @@ class JournalStore:
             elif not {"runs", "events", "artifacts"}.issubset(
                     {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}):
                 raise JournalError("Journal schema is incomplete")
+            db.execute(_CONTROL_SCHEMA)
 
     @classmethod
     def from_settings(cls, settings):
@@ -157,7 +179,7 @@ class JournalStore:
 
     def _purge(self, db, *, reserve=0, max_terminal=None):
         cutoff = (datetime.now(timezone.utc) - timedelta(days=self.policy.retention_days)).isoformat(timespec="milliseconds")
-        rows = db.execute(f"SELECT run_id, ended_at FROM runs WHERE state IN ({_TERMINAL_SQL}) "
+        rows = db.execute(f"SELECT run_id, ended_at FROM runs WHERE state IN ({_TERMINAL_SQL}) AND {_UNPROTECTED} "
                           "ORDER BY ended_at, run_id", _TERMINAL).fetchall()
         max_terminal = self.policy.max_runs if max_terminal is None else max_terminal
         removed = 0
@@ -172,7 +194,7 @@ class JournalStore:
             return db.execute("SELECT COALESCE(SUM(MAX(used_bytes,reserved_bytes)),0) FROM runs").fetchone()[0]
         if reserve:
             while charged() + reserve > self.policy.max_bytes:
-                oldest = db.execute(f"SELECT run_id FROM runs WHERE state IN ({_TERMINAL_SQL}) "
+                oldest = db.execute(f"SELECT run_id FROM runs WHERE state IN ({_TERMINAL_SQL}) AND {_UNPROTECTED} "
                                     "ORDER BY ended_at, run_id LIMIT 1", _TERMINAL).fetchone()
                 if oldest is None:
                     raise JournalLimitError("Journal quota cannot reserve a new run")
@@ -181,13 +203,18 @@ class JournalStore:
         return removed
 
     def create_run(self, *, session_id=None, project_id=None, parent_run_id=None,
-                   attempt=1, capture_mode="detailed", settings_snapshot=None) -> RunRecord:
+                   attempt=1, capture_mode="detailed", settings_snapshot=None,
+                   submission_id=None, continue_run_id=None) -> RunRecord:
         if capture_mode not in MODES:
             raise JournalError("Invalid journal capture mode")
         session_id = check_id(session_id) if session_id is not None else new_id()
         project_id = check_id(project_id) if project_id is not None else None
         parent_run_id = check_id(parent_run_id) if parent_run_id is not None else None
         check_int(attempt, 1, 1000)
+        managed = submission_id is not None
+        key = _submission_key(submission_id) if managed else None
+        if continue_run_id is not None and not managed:
+            raise JournalError("Continuation requires managed execution")
         run_id, now = new_id(), utc_now()
         # Settings are trusted operator metadata, but never exempt from redaction.
         clean = Redactor(self._secret).clean(settings_snapshot or {},
@@ -197,13 +224,103 @@ class JournalStore:
         if initial + self.policy.terminal_reserve > self.policy.run_bytes:
             raise JournalLimitError("Journal settings exceed run budget")
         with self._transaction() as db:
+            if managed and db.execute("SELECT 1 FROM managed_runs WHERE submission_key=?", (key,)).fetchone():
+                raise JournalError("Submission already exists")
+            if continue_run_id is not None:
+                previous = db.execute(
+                    "SELECT r.*,m.session_state FROM runs r JOIN managed_runs m USING(run_id) WHERE run_id=?",
+                    (check_id(continue_run_id),)).fetchone()
+                if (previous is None or previous["session_state"] != "waiting_for_input"
+                        or previous["session_id"] != session_id or previous["attempt"]+1 != attempt
+                        or previous["project_id"] != project_id or parent_run_id != continue_run_id):
+                    raise JournalError("Clarification continuation is not eligible")
+                db.execute("UPDATE managed_runs SET session_state='continued',updated_at=? WHERE run_id=?",
+                           (now, continue_run_id))
             self._purge(db, reserve=self.policy.run_bytes)
+            state = "queued" if managed else "running"
             db.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
-                run_id, session_id, project_id, parent_run_id, attempt, now, now, None, "running",
+                run_id, session_id, project_id, parent_run_id, attempt, now, "" if managed else now, None, state,
                 None, snapshot, capture_mode, "partial" if clean.omissions else "recording",
                 None, initial, self.policy.run_bytes, 1))
             row = db.execute("SELECT * FROM runs WHERE run_id=?", (run_id,)).fetchone()
+            if managed:
+                db.execute("INSERT INTO managed_runs VALUES (?,?,?,?)", (run_id,key,"queued",now))
+                self._lifecycle_event(db,row,"queued")
+                row = db.execute("SELECT * FROM runs WHERE run_id=?", (run_id,)).fetchone()
         return _run(row)
+
+    def lookup_submission(self, submission_id):
+        with self._transaction(write=False) as db:
+            return _run(db.execute(
+                "SELECT r.* FROM runs r JOIN managed_runs m USING(run_id) WHERE m.submission_key=?",
+                (_submission_key(submission_id),)).fetchone())
+
+    def managed_status(self, run_id):
+        with self._transaction(write=False) as db:
+            row = db.execute("SELECT * FROM runs WHERE run_id=?", (check_id(run_id),)).fetchone()
+            control = db.execute("SELECT session_state,updated_at FROM managed_runs WHERE run_id=?",
+                                 (run_id,)).fetchone()
+            if row is None:
+                return None
+            return {"run":_run(row),"control":dict(control) if control is not None else None}
+
+    def _lifecycle_event(self, db, row, state, elapsed_ms=0):
+        meta = {"state":state}
+        return self._insert_event(db,row,kind="lifecycle",actor="application",status="info",
+            elapsed_ms=elapsed_ms,span_id=None,parent_span_id=None,
+            clean=self._clean(row["run_id"],meta,row["capture_mode"],metadata=meta))
+
+    def transition_managed(self, run_id, state, *, elapsed_ms=0):
+        """Atomic managed transition, never revive a terminal row."""
+        expected = {"running":"queued","cancelling":"running"}.get(state)
+        if expected is None:
+            raise JournalError("Invalid lifecycle transition")
+        with self._lock, self._transaction() as db:
+            row = self._active(db,run_id)
+            control = db.execute("SELECT session_state FROM managed_runs WHERE run_id=?",
+                                 (run_id,)).fetchone()
+            if row["state"] != expected or control is None or control["session_state"] != expected:
+                raise JournalError("Managed lifecycle transition refused")
+            self._lifecycle_event(db,row,state,elapsed_ms)
+            now = utc_now()
+            db.execute("UPDATE runs SET state=?,started_at=? WHERE run_id=?",
+                       (state,now if state=="running" else row["started_at"],run_id))
+            db.execute("UPDATE managed_runs SET session_state=?,updated_at=? WHERE run_id=?",
+                       (state,now,run_id))
+            return _run(db.execute("SELECT * FROM runs WHERE run_id=?",(run_id,)).fetchone())
+
+    def close_waiting(self, run_id, state):
+        """Close a human-wait session without rewriting its terminal provider run."""
+        if state not in ("incomplete","cancelled","interrupted"):
+            raise JournalError("Invalid session closure")
+        with self._transaction() as db:
+            result = db.execute("UPDATE managed_runs SET session_state=?,updated_at=? "
+                "WHERE run_id=? AND session_state='waiting_for_input'",(state,utc_now(),check_id(run_id)))
+            if result.rowcount != 1:
+                raise JournalError("Session is not waiting for input")
+
+    def recover_managed(self):
+        """Call only after exclusive local workspace ownership is established."""
+        with self._transaction(write=False) as db:
+            rows = db.execute("SELECT r.run_id,r.state,m.session_state FROM runs r "
+                "JOIN managed_runs m USING(run_id) WHERE r.state IN ('queued','running','cancelling') "
+                "OR m.session_state='waiting_for_input'").fetchall()
+        recovered = []
+        for row in rows:
+            rid = row["run_id"]
+            if row["session_state"]=="waiting_for_input":
+                self.close_waiting(rid,"interrupted")
+            else:
+                meta = {"status":"interrupted","reason_code":"workspace_restarted",
+                        "prior_state":row["state"],"metrics":None}
+                # Last elapsed observation is a lower bound, never fabricate
+                # missing provider completion, tokens or elapsed crash time.
+                events = self.events(rid,limit=MAX_EVENTS)
+                elapsed = max((event["elapsed_ms"] for event in events),default=0)
+                self.finalize(rid,state="interrupted",summary=meta,
+                              metadata_summary=meta,elapsed_ms=elapsed)
+            recovered.append(rid)
+        return recovered
 
     def get_run(self, run_id) -> RunRecord | None:
         with self._transaction(write=False) as db:
@@ -307,7 +424,8 @@ class JournalStore:
                                    (check_id(run_id), check_id(artifact_id))).fetchone())
 
     def finalize(self, run_id, *, state, outcome=None, summary=None,
-                 elapsed_ms=0, journal_failed=False, metadata_summary=None) -> RunRecord:
+                 elapsed_ms=0, journal_failed=False, metadata_summary=None,
+                 session_state=None) -> RunRecord:
         if state not in TERMINAL_STATES or (outcome is not None and outcome not in OUTCOMES):
             raise JournalError("Invalid terminal journal state")
         check_id(run_id)
@@ -317,6 +435,13 @@ class JournalStore:
                 raise JournalError("Journal run not found")
             if row["state"] in TERMINAL_STATES:
                 return _run(row)
+            control = db.execute("SELECT session_state FROM managed_runs WHERE run_id=?",(run_id,)).fetchone()
+            if row["state"] == "cancelling" and state not in ("cancelled","interrupted"):
+                # Cancellation wins over late model completion.
+                state,outcome,session_state = "cancelled",None,None
+                summary = metadata_summary = {"status":"cancelled","reason_code":"cancel_requested"}
+            if session_state is not None and (control is None or session_state!="waiting_for_input" or state!="incomplete"):
+                raise JournalError("Invalid terminal session state")
             # Metadata mode keeps only trusted summary counters/labels, no user/model text.
             clean = self._clean(run_id, summary or {}, row["capture_mode"], metadata=metadata_summary)
             serialized = encode(clean.value)
@@ -329,13 +454,16 @@ class JournalStore:
                 span_id=None, parent_span_id=None, clean=terminal_meta, terminal=True)
             latest = db.execute("SELECT * FROM runs WHERE run_id=?", (run_id,)).fetchone()
             status = ("failed" if journal_failed else "metadata" if row["capture_mode"] == "metadata"
-                      else "partial" if clean.omissions or latest["journal_status"] == "partial"
+                      else "partial" if state=="interrupted" or clean.omissions or latest["journal_status"] == "partial"
                       else "complete")
             if latest["used_bytes"] + summary_size > row["reserved_bytes"]:
                 raise JournalLimitError("Journal terminal reserve exhausted")
             db.execute("UPDATE runs SET ended_at=?,state=?,outcome=?,summary=?,journal_status=?,"
                        "used_bytes=used_bytes+?,reserved_bytes=0 WHERE run_id=?",
                        (utc_now(), state, outcome, serialized, status, summary_size, run_id))
+            if control is not None:
+                db.execute("UPDATE managed_runs SET session_state=?,updated_at=? WHERE run_id=?",
+                           (session_state or state,utc_now(),run_id))
             finished = _run(db.execute("SELECT * FROM runs WHERE run_id=?", (run_id,)).fetchone())
             self._purge(db)
         with self._lock:
@@ -348,7 +476,9 @@ class JournalStore:
             run = _run(db.execute("SELECT * FROM runs WHERE run_id=?", (run_id,)).fetchone())
             if run is None:
                 raise JournalError("Journal run not found")
+            control = db.execute("SELECT session_state,updated_at FROM managed_runs WHERE run_id=?",(run_id,)).fetchone()
             return {"schema_version": VERSION, "run": run,
+                    **({"control":dict(control)} if control is not None else {}),
                     "events": [_row(row) for row in db.execute(
                         "SELECT * FROM events WHERE run_id=? ORDER BY seq", (run_id,))],
                     "artifacts": [_row(row) for row in db.execute(
@@ -363,7 +493,7 @@ class JournalStore:
         if confirm is not True:
             raise JournalError("Explicit confirmation required to delete journal run")
         with self._transaction() as db:
-            result = db.execute(f"DELETE FROM runs WHERE run_id=? AND state IN ({_TERMINAL_SQL})",
+            result = db.execute(f"DELETE FROM runs WHERE run_id=? AND state IN ({_TERMINAL_SQL}) AND {_UNPROTECTED}",
                                 (run_id, *_TERMINAL))
             return bool(result.rowcount)
 
