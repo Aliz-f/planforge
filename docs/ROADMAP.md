@@ -6,7 +6,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 |---|---|---|---|
 | 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Integrated; separate smoke tracked for Phase 06 |
 | 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 live verified; 01.6.3 live critical path verified; 01.6.4 integrated/live verified; 01.6.5 integrated/live functional demonstration passed |
-| 01.7 | In progress | Execution journal, run controls, native tools | 01.7.1–3F integrated; #74 merged (290 tests); PR #75 live audit correction (298-test code CI); corrected live gate pending |
+| 01.7 | Accepted | Execution journal, run controls, native tools | #51–54 and #71 integrated; PR #76 302 tests; standard and targeted live gates passed |
 | 02 | After 01.7 | RAG knowledge and retrieval | Not started |
 | 03 | Coordinated after journal boundary | MCP + SQLite durable project memory | Not started |
 | 04 | After 01.7/02/03 | Interactive Streamlit workspace and inspector | Not started |
@@ -42,14 +42,14 @@ User approved all five enhancements on 2026-12-08. Implement sequentially before
 - [x] 01.6.4 Risk register and mitigation (#27 / PR #41): integrated, 169 tests, final/main CI and ancestry verified; live sample complete with seven risks, 28/30h, 21.423s.
 - [x] 01.6.5 Native Critic agent, opt-in review (#28 / PR #43): integrated at 634aa286, 182 offline tests passed; final CI 48177893076 and main CI 48178039515 passed; source ancestry/retention verified. First live demonstration failed closed (no Critic call); #45 / PR #46 correction merged, CI passed 184 tests, second live test reached all four agents but both Critic reviews rejected; #48 / PR #49 correction merged, 187 tests passed, third live sample COMPLETE with approving native review (28/30h, 38.463s). Live revision and semantic quality evaluation remain Phase 06.
 
-## Phase 01.7 — Observable and reliable operations (in progress)
+## Phase 01.7 — Observable and reliable operations (accepted)
 See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 - [x] 01.7.1 #51 journal schema, redaction, durable SQLite storage, retention/export; PR #58 merged, 199 tests passed.
-- [x] 01.7.2 #52 actual native messages, tool I/O, candidate/review history, metrics, ordered live events and replay; PR #59 merged; 212 tests, final/main CI passed. Normal real provider capture demonstrated; final corrected Phase 01.7 gate remains.
+- [x] 01.7.2 #52 actual native messages, tool I/O, candidate/review history, metrics, ordered live events and replay; PR #59 merged; 212 tests, final/main CI passed. Normal real provider capture and final corrected Phase 01.7 gate demonstrated.
 - [x] 01.7.3 #53 business-grade execution controls (accepted): native admission, review whitespace normalization and separated metrics integrated (#61); model-turn cap and repeated rejection guard integrated (#62; 220 tests); application-managed candidate publication integrated (#64; 232 tests; successful live functional report); provider controls integrated (#66; 247 tests; normal live verified); shared manager, session caps, cancellation and recovery integrated (#68; 264 tests), real managed CLI gate passed (43.527s, 29/30h, actual revise/re-review and recovery).
 - [x] 01.7.3F #71 opt-in bounded automatic workflow recovery (ADR-042); PR #72 merged, 278 tests passed on final PR and merged main. No live fault induction.
-- [ ] 01.7.4 #54 three optional deterministic native tools merged in PR #74 (290 tests). PR #75 / ADR-045 live audit corrective work, 298-test code CI. User supplied one incomplete and one complete post-#74 run, neither invoked new tools. Corrected standard live sample passed (87836a0a...). Targeted 8109f1d3... confirmed get_run_status but malformed coverage stopped before planner. ADR-046 / PR #76 merged, 302 tests passed; targeted live coverage/schedule and replay evidence remain required. Keep unchecked until acceptance.
-Integrated RAG waits until 01.7 accepted. Independent work only with owner coordination.
+- [x] 01.7.4 #54 three optional native tools integrated (#74), live corrections (#75/#76), 302 tests passed. Standard 87836a0a... and targeted c71ade10... both COMPLETE; all three advisory tools observed, exact approving Critic, final gates pass and exported journal reconciled.
+01.7 functional gate satisfied. Coordinate integrated RAG with B/A (#6/#7); Phase 06 broader evaluation remains open.
 
 ## Phase 02
 - [ ] Attributed knowledge docs, TF-IDF, retrieval tests.
