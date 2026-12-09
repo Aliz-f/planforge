@@ -27,7 +27,7 @@ No new environment variables. --interactive is an explicit CLI option, not model
 No additional environment variables. CLI --critic explicitly requests review; shared run_plan keyword critic_enabled=True. Uses same provider/model and existing per-run timeout, tool budget, specialist revision allowance and planner validation cap. Critic has its own specialist counter (1 + max_revisions), shares aggregate tool budget; premature review calls count toward aggregate but not specialist cap. Default mode unchanged. No model-controlled setting.
 
 ## Phase 01.7 settings — journal, provider and lifecycle controls
-#51 adds the six PLANFORGE_JOURNAL_* Settings fields and example with validation. #52 consumes them in managed CLI capture (default detailed, --journal-mode metadata can downgrade; operator metadata cannot be overridden); #53B implements the model-turn limit; #53D implements provider attempt timeout and retry settings; queue/session lifecycle integrated in #53E (PR #68, 264 offline tests passed; real managed CLI verification pending). Operator-only, no model overrides; effective safe snapshot per run. Names/defaults/ranges:
+#51 adds the six PLANFORGE_JOURNAL_* Settings fields and example with validation. #52 consumes them in managed CLI capture (default detailed, --journal-mode metadata can downgrade; operator metadata cannot be overridden); #53B implements the model-turn limit; #53D implements provider attempt timeout and retry settings; queue/session lifecycle integrated in #53E (PR #68, 264 offline tests passed; real managed CLI verification passed). Operator-only, no model overrides; effective safe snapshot per run. Names/defaults/ranges:
 
 | Variable | Default (proposed for lifecycle settings) | Range / policy |
 |---|---:|---|
