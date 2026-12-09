@@ -122,6 +122,9 @@ class RunState:
         self.delegate_outputs = {name: set() for name in DELEGATES}
         self.successful_checks = 0
         self.blocked = None
+        self.recovery_code = None
+        self.recovery_hints = {}
+        self.recovery_forbidden = False
 
     def event(self, agent, event, tool_name=None, status="started", start=None):
         self.trace.append({
@@ -415,6 +418,14 @@ class RunState:
     def scope_for(self, candidate):
         return self.scope_by_digest.get(fingerprint(candidate))
 
+    def recovery_hint(self):
+        # Only application-observed format/handoff failures qualify. A
+        # structurally rejected plan, unsafe payload or semantic revise
+        # request is not by itself a reason to replay a whole workflow.
+        if self.recovery_forbidden or self.last_validation_errors:
+            return None
+        return next(iter(self.recovery_hints.values()),None)
+
     def failure_errors(self, reason):
         return list(dict.fromkeys([reason, *self.last_validation_errors, *self.diagnostics]))
 
@@ -644,6 +655,7 @@ class BoundTools(FunctionMiddleware):
         start = monotonic()
         self.state.event(owner, "tool_start", name)
         if not arguments_valid:
+            self.state.recovery_hints[name] = "invalid_specialist_arguments"
             self.state.diagnostic("Native delegation arguments rejected before specialist dispatch")
             context.result = Message(role="user", contents=json.dumps(
                 self.state.argument_notice(name), ensure_ascii=True)).contents
@@ -723,6 +735,8 @@ class BoundTools(FunctionMiddleware):
                 if not dispatch[0]:
                     self.state.delegations[name] -= 1
         raw_result = context.result
+        if self.state.secret and self.state.secret in content_text(raw_result):
+            self.state.recovery_forbidden = True
         if capture is not None:
             capture.raw_tool_result(raw_result)
         # Successful SDK dispatch alone is insufficient if the returned tool
@@ -736,6 +750,8 @@ class BoundTools(FunctionMiddleware):
         critic_errors = []
         try:
             response = decode_candidate(content_text(context.result))
+            if self.state.secret and self.state.secret in json.dumps(response,ensure_ascii=False):
+                self.state.recovery_forbidden = True
             if name == ARCHITECT_TOOL:
                 architecture_errors = validate_architecture(response)
                 ok = not architecture_errors
@@ -787,6 +803,7 @@ class BoundTools(FunctionMiddleware):
             if observed:
                 self.state.event(agent, "agent_end", status="ok" if ok else "error", start=start)
             if ok:
+                self.state.recovery_hints.pop(name,None)
                 self.state.finished_delegates[name] += 1
                 self.state.delegate_outputs[name].add(output_digest)
                 if name == ARCHITECT_TOOL:
@@ -827,6 +844,16 @@ class BoundTools(FunctionMiddleware):
                     }, ensure_ascii=True)).contents
             else:
                 self.state.diagnostic(f"{name} returned no accepted specialist artifact")
+                if name==ARCHITECT_TOOL:
+                    self.state.recovery_hints[name] = "invalid_architect_output"
+                elif name==CRITIC_TOOL:
+                    self.state.recovery_hints[name] = "invalid_critic_output"
+                elif planner_error in ("planner_response_invalid","planner_reference_invalid_or_stale",
+                                       "planner_candidate_ambiguous","planner_validation_missing",
+                                       "planner_artifact_mismatch"):
+                    self.state.recovery_hints[name] = "candidate_publication_failed"
+                else:
+                    self.state.recovery_hints.pop(name,None)
                 if name == CRITIC_TOOL:
                     if not observed:
                         critic_errors = ["critic: native review execution not observed"]
@@ -868,6 +895,8 @@ class BoundTools(FunctionMiddleware):
                     capture.candidate_publication(ok, publication_mode if ok else self.state.last_planner_error,
                                                   checked_reference if ok else None)
             capture.mark_tool(ok, reason_code=self.state.last_planner_error if name == PLANNER_TOOL and not ok
+                              else "invalid_critic_output" if name==CRITIC_TOOL and not ok
+                              else "invalid_architect_output" if name==ARCHITECT_TOOL and not ok
                               else "recovered_reference_echo" if publication_mode == "recovered_reference_echo" else None)
         self.state.event(owner, "tool_end", name, "ok" if ok else "error", start)
         errors = (self.state.last_architecture_errors if name == ARCHITECT_TOOL else

@@ -24,7 +24,11 @@ from planforge.provider_transport import ProviderPolicy
 
 def _result(status: Status, capacity, reason, next_action, *, state=None, validation=None,
             candidate: PlanCandidate | None = None, clarification_questions: list[str] | None = None,
-            clarification_rounds: int = 0, critic_requested: bool = False) -> PlanResult:
+            clarification_rounds: int = 0, critic_requested: bool = False,
+            recovery_code: str | None = None) -> PlanResult:
+    if state is not None:
+        state.recovery_code = (recovery_code if status in ("incomplete","error")
+                               and not clarification_questions and not state.recovery_forbidden else None)
     # Failed/unverified model payloads are not exposed as accepted artifacts.
     result: PlanResult = {
         "status": status, "project_id": None,
@@ -191,10 +195,11 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                 )
             if policy.failure:
                 return finish("error",capacity,"Provider execution stopped: "+policy.failure+".",
-                              policy.action(),state=state)
+                              policy.action(),state=state,recovery_code="transient_provider_exhausted" if policy.workflow_retryable else None)
             if state.blocked:
                 return finish("error" if state.blocked == "Execution deadline exceeded" else "incomplete", capacity, state.blocked,
-                               _limit_action(state), state=state)
+                               _limit_action(state), state=state,
+                               recovery_code=state.recovery_hint() if state.blocked!="Execution deadline exceeded" else None)
             text = response.text
             if not isinstance(text, str) or _contains_key(text, settings):
                 return finish("error", capacity, "Unsafe or missing model response.",
@@ -203,7 +208,8 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                 draft = decode_candidate(text)
             except CandidateError:
                 return finish("incomplete", capacity, "Model did not return valid candidate JSON.",
-                               "Retry or clarify the project request.", state=state)
+                               "Retry or clarify the project request.", state=state,
+                               recovery_code="invalid_supervisor_json" if not state.last_validation_errors else None)
             # A credential could be hidden in escaped JSON text; inspect the
             # decoded representation before exposing it through either format.
             if _contains_key(json.dumps(draft, ensure_ascii=False), settings):
@@ -214,7 +220,8 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                             else state.resolve_candidate(draft["candidate_ref"]))
                 if resolved is None:
                     return finish("incomplete", capacity, "Supervisor selected an unverified candidate reference.",
-                                   "Use an application-published candidate; retry only if planning can be corrected.", state=state)
+                                   "Use an application-published candidate; retry only if planning can be corrected.", state=state,
+                                   recovery_code=state.recovery_hint() or ("invalid_final_selection" if state.current_candidate() is not None and not state.last_validation_errors else None))
                 draft = resolved
                 if _contains_key(json.dumps(draft, ensure_ascii=False), settings):
                     return finish("error", capacity, "Unsafe model response.",
@@ -239,6 +246,7 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
             if set(draft) == {"reason", "next_action"}:
                 if all(isinstance(v, str) and 0 < len(v) <= 4000 and v.strip() for v in draft.values()):
                     return finish("incomplete", capacity, draft["reason"], draft["next_action"], state=state,
+                                   recovery_code=state.recovery_hint(),
                                    validation={"valid":False,"total_hours":None,"capacity_hours":capacity,
                                                "errors":state.failure_errors("No accepted candidate selected")})
             checked = validate_candidate(draft, capacity)
@@ -259,7 +267,8 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                 failed: ValidationResult = {**checked, "valid": False, "errors": list(dict.fromkeys(
                     [*missing, *state.last_validation_errors, *state.diagnostics]))}
                 return finish("incomplete", capacity, "Required native execution evidence is missing.",
-                               "Retry the planning run.", state=state, validation=failed)
+                               "Retry the planning run.", state=state, validation=failed,
+                               recovery_code=state.recovery_hint())
             state.check_deadline()
             return finish("complete", capacity, "Plan passed structural and execution checks.",
                            "Review assumptions and estimates before implementation.",
@@ -277,10 +286,11 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
     except Exception:
         if policy.failure:
             return finish("error",capacity,"Provider execution stopped: "+policy.failure+".",
-                          policy.action(),state=state)
+                          policy.action(),state=state,recovery_code="transient_provider_exhausted" if policy.workflow_retryable else None)
         if state.blocked:
             return finish("incomplete", capacity, state.blocked,
-                           _limit_action(state), state=state)
+                           _limit_action(state), state=state,
+                           recovery_code=state.recovery_hint() if state.blocked!="Execution deadline exceeded" else None)
         # Do not expose provider exceptions, request bodies, headers or keys.
         return finish("error", capacity, "Planning execution failed.",
                        "Check provider access and configuration, then retry.", state=state)
