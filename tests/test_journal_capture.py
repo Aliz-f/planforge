@@ -221,6 +221,8 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(len({a["payload"]["reviewed_candidate_ref"] for a in reviews}),1)
         self.assertIn("private-format-marker",json.dumps(reviews[0]))
         self.assertEqual(data["run"]["summary"]["metrics"]["tool_error"],2)
+        self.assertEqual(data["run"]["summary"]["metrics"]["specialist_artifact_rejections"],2)
+        self.assertEqual(data["run"]["summary"]["metrics"]["agent_errors"],0)
         self.assertEqual(gateway.requests["critic"],3)
 
     def test_active_run_query_and_cursor_before_terminal(self):

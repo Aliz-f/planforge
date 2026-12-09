@@ -151,6 +151,11 @@ class SyntheticGateway:
                 architecture["components"][0]["requirement_ids"].remove("R2")
             elif self.scenario == "different_architecture":
                 architecture["rationale"] = "Different specialist architecture"
+            elif self.scenario == "unsafe_architecture":
+                architecture["rationale"] = "synthetic-key"
+            elif self.scenario == "critic_empty_after_repair" and n == 2:
+                architecture["rationale"] = "Corrected selected architecture"
+                c["architecture"] = architecture
             elif self.scenario == "missing_comparison" or (self.scenario == "repair_comparison" and n == 1):
                 architecture.pop("alternatives")
             elif self.scenario == "duplicate_comparison":
@@ -159,7 +164,9 @@ class SyntheticGateway:
             text = json.dumps(architecture)
         elif role == "critic":
             review = {"verdict":"approve","summary":"The proposed scope is suitable for human review.","findings":[]}
-            if self.scenario in ("critic_revise","critic_changed","critic_downgrade","critic_major") and n == 1:
+            if ((self.scenario in ("critic_revise","critic_changed","critic_downgrade","critic_major",
+                                  "critic_same_revise_empty") and n == 1)
+                    or (self.scenario == "critic_empty_after_repair" and n == 2)):
                 review = {"verdict":"revise","summary":"One material acceptance gap.","findings":[{
                     "severity":"major","issue":"Access checks not explicit",
                     "recommendation":"Add unauthorized access tests within existing task",
@@ -176,9 +183,21 @@ class SyntheticGateway:
                 review["findings"] = [{"severity":"minor","issue":"Gap","recommendation":"Fix",
                                        "task_ids":["private-unknown-marker"],"requirement_ids":["R1"]}]
             text = ("private-format-marker" if self.scenario == "critic_format_repair" and n == 1
+                    else "" if ((self.scenario == "critic_empty_after_repair" and n in (1,3))
+                                or (self.scenario == "critic_same_revise_empty" and n == 2))
                     else json.dumps(review))
         elif role == "planner":
-            if self.scenario in ("critic_fixed","critic_echo","critic_echo_scope","critic_echo_bad_review",
+            if self.scenario == "critic_empty_after_repair":
+                if n in (1,3,4):
+                    draft = json.loads(json.dumps(c))
+                    if n > 1:
+                        draft["tasks"][0]["acceptance_criteria"].append("Corrected implementation")
+                    if n == 3:
+                        draft["tasks"][0]["estimated_hours"] -= 1
+                    call = (VALIDATION_TOOL,self.tool_args(draft))
+                else:
+                    text = json.dumps({"publish":True})
+            elif self.scenario in ("critic_fixed","critic_echo","critic_echo_scope","critic_echo_bad_review",
                                  "critic_echo_skip","critic_ambiguous","critic_latest_failed","critic_stale_ref",
                                  "critic_declined","critic_no_validation","critic_malformed_echo","critic_multi_exact",
                                  "critic_duplicate_same","critic_forged_supervisor","critic_fixed_recover"):
@@ -294,6 +313,9 @@ class SyntheticGateway:
             orders = {
                 "critic_approve":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
                 "critic_revise":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,PLANNER_TOOL,CRITIC_TOOL],
+                "critic_empty_after_repair":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,CRITIC_TOOL,ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
+                "critic_same_revise_empty":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,CRITIC_TOOL],
+                "critic_stale_approved":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,PLANNER_TOOL],
                 "critic_changed":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,PLANNER_TOOL],
                 "critic_downgrade":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,PLANNER_TOOL,CRITIC_TOOL],
                 "critic_major":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
@@ -332,7 +354,12 @@ class SyntheticGateway:
                         args = {"task":42}
                 call = (order[n-1],args)
             else:
-                if self.scenario == "critic_forged_supervisor":
+                if self.scenario in ("critic_empty_after_repair","critic_same_revise_empty"):
+                    text = json.dumps({"reason":"Critic review attempts exhausted without approval.",
+                                       "next_action":"Request clarification or adjustment."})
+                elif self.scenario == "critic_stale_approved":
+                    text = json.dumps({"candidate_ref":self.received_refs[0]})
+                elif self.scenario == "critic_forged_supervisor":
                     text = json.dumps({"candidate_ref":"CAND-" + "e"*24})
                 elif self.scenario in ("critic_fixed","critic_echo","critic_echo_scope","critic_echo_bad_review",
                                        "critic_echo_skip","critic_ambiguous","critic_latest_failed","critic_stale_ref",
