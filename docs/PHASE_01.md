@@ -40,3 +40,6 @@ Original core is integrated and functionally complete. User approved all five ad
 ## Approved Phase 01.7 follow-up
 Next implementation is Phase 01.7.1 (#51) execution journal schema, redaction and SQLite storage. Phase 01.7.2–4 (#52–54) implement native capture, operational lifecycle and optional planning tools. Integrated Phase 02 waits for accepted 01.7; coordinate independent knowledge curation and storage design. Phase 04 expands to interactive workspace (#11/#55/#56). See PHASE_01_7.md, PHASE_04.md and ADR-033/034. All new capabilities remain planned.
 Historical Phase 01 descriptions remain evidence of the original implementation, not a claim that the new journal or runtime controls already exist.
+
+## Current Phase 01 integration note (2026-12-09)
+The core subphases above are historical; 01.6 and 01.7.1–3F are integrated, 01.7.4 merged in #74 and corrected live audit PR #75 / ADR-045 is tracked in PHASE_01_AUDIT.md. Native tool inventory now six default/seven Critic mode, original three/four actual gates remain. Original request and clarified constraints delivered to both specialists; check_candidate closed exact schema and latest candidate selection enforced. Structural/native acceptance does not prove semantic completeness. Current acceptance and outstanding cases in STATUS, ROADMAP and LOCAL_VALIDATION.
