@@ -153,6 +153,8 @@ class SyntheticGateway:
                 architecture["rationale"] = "Different specialist architecture"
             elif self.scenario == "unsafe_architecture":
                 architecture["rationale"] = "synthetic-key"
+            elif self.scenario == "invented_architecture_source":
+                architecture["source_ids"] = ["unobserved-source"]
             elif self.scenario == "critic_empty_after_repair" and n == 2:
                 architecture["rationale"] = "Corrected selected architecture"
                 c["architecture"] = architecture
@@ -187,7 +189,15 @@ class SyntheticGateway:
                                 or (self.scenario == "critic_same_revise_empty" and n == 2))
                     else json.dumps(review))
         elif role == "planner":
-            if self.scenario == "critic_empty_after_repair":
+            if self.scenario in ("validation_extra_repair","validation_extra_after_success"):
+                if n == 1 or n == 2:
+                    args = self.tool_args(c)
+                    if n == (1 if self.scenario=="validation_extra_repair" else 2):
+                        args["capacity_hours"] = 100
+                    call = (VALIDATION_TOOL,args)
+                else:
+                    text = json.dumps({"publish":True})
+            elif self.scenario == "critic_empty_after_repair":
                 if n in (1,3,4):
                     draft = json.loads(json.dumps(c))
                     if n > 1:
@@ -404,6 +414,8 @@ class SyntheticGateway:
                 call = (PLANNER_TOOL, {"task":"Plan and validate the selected architecture."})
             else:
                 text = json.dumps(c)
+        elif self.scenario == "unsafe_delegation" and n == 1:
+            call = (ARCHITECT_TOOL,{"task":"synthetic-key"})
         elif n == 1 or (self.scenario == "revision_limit" and n == 2):
             call = (ARCHITECT_TOOL, {"task":"Design the supplied requirements."})
         elif n == 2:
@@ -411,7 +423,7 @@ class SyntheticGateway:
         elif self.scenario == "scope_blocked":
             text = json.dumps({"reason":"Protected work exceeds capacity.",
                                "next_action":"Revise scope or increase capacity."})
-        elif self.scenario == "fixed_selection":
+        elif self.scenario in ("fixed_selection","validation_extra_repair","validation_extra_after_success"):
             text = json.dumps({"select":"latest_published_candidate"})
         elif self.scenario in ("reference","repair_mapping","forged_ref","unpublished_ref","structured","coverage_optional","scope_reduce"):
             text = json.dumps({"candidate_ref": self.reference or "CAND-invented"})
@@ -698,6 +710,7 @@ class OrchestrationTests(unittest.TestCase):
         schema = gateway.validation_schema
         self.assertEqual(set(schema["properties"]),{"requirements","assumptions","tasks","decisions"})
         self.assertEqual(set(schema["required"]),set(schema["properties"]))
+        self.assertFalse(schema["additionalProperties"])
         def resolve(node):
             while "$ref" in node:
                 reference = node["$ref"]
@@ -709,6 +722,8 @@ class OrchestrationTests(unittest.TestCase):
         req = resolve(resolve(schema["properties"]["requirements"])["items"])
         task = resolve(resolve(schema["properties"]["tasks"])["items"])
         self.assertEqual(set(req["required"]),{"id","description","priority"})
+        self.assertFalse(req["additionalProperties"])
+        self.assertFalse(task["additionalProperties"])
         self.assertEqual(set(task["required"]),{"id","title","estimated_hours","priority","depends_on","requirement_ids","acceptance_criteria"})
         self.assertEqual(resolve(task["properties"]["requirement_ids"])["type"],"array")
         self.assertEqual(result["deferred_requirements"],[{"requirement_id":"R2","reason":"Not scheduled in the proposed tasks; review before implementation."}])
