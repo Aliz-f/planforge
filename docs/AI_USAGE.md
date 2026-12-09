@@ -102,3 +102,7 @@ Each student adds their own factual record. The report requires an accurate AI d
 | 2026-12-09 | ChatGPT | Reviewed baseline and #6, drafted specification and tests before implementation, checked primary source locations and authored original corpus summaries, implemented bounded deterministic retrieval, updated contracts and handover | Source branch changes; actual CI evidence on PR; no local authenticated clone, local Python 3.12 or live provider execution. Human source review remains pending. |
 
 | 2026-12-09 | ChatGPT | Verified exact-head CI and test-specific limit diagnostics, merged #81, checked source ancestry and post-merge CI, closed #6, reconciled acceptance docs | 328 tests on final PR and main; no new model call or local full test execution. |
+
+| 2026-12-09 | ChatGPT | Inspected #7 and native runtime/validation boundaries; wrote spec and tests before implementation, implemented role-scoped retrieval, callback receipt, immutable observed evidence propagation, attributed output, journal and docs | PR CI pending at implementation; no local authenticated clone or campus invocation. Human semantic review remains pending. |
+
+| 2026-12-09 | ChatGPT | Inspected actual #83 initial CI log, corrected metadata-only test lookup without changing privacy policy, added retrieval revision, global budget and middleware receipt/role regressions | 338 tests attempted, one test error; new exact-head CI required. |

@@ -12,14 +12,14 @@ from planforge.planning_analysis import analyze_schedule
 from planforge.schemas import Number, PlanCandidate, RiskEntry, validate_candidate
 
 
-def analyze_risks(candidate: PlanCandidate, capacity_hours: Number) -> list[RiskEntry]:
+def analyze_risks(candidate: PlanCandidate, capacity_hours: Number, *, known_source_ids=frozenset()) -> list[RiskEntry]:
     """Generate bounded, stable findings on a structurally valid accepted plan.
 
     References refer only to retained tasks and scheduled requirements.
     Rejected alternatives and deferred-only requirements are not scanned.
     No task, architecture, estimate or validation result is changed.
     """
-    if not validate_candidate(candidate, capacity_hours)["valid"]:
+    if not validate_candidate(candidate, capacity_hours, known_source_ids=known_source_ids)["valid"]:
         raise ValueError("Risk screening requires a valid accepted candidate")
     tasks = sorted(candidate["tasks"], key=lambda task: task["id"])
     by_id = {task["id"]: task for task in tasks}

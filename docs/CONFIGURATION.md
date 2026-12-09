@@ -12,8 +12,8 @@ Copy .env.example to .env; OS environment overrides dotenv. Run from the reposit
 | PLANFORGE_MAX_INPUT_CHARS | integer | 8000 | 256–32000 characters | core runtime |
 | PLANFORGE_MAX_TOOL_CALLS | integer | 16 | 3–64 actual native tool invocations/run including nested agent-as-tool calls | core runtime |
 | PLANFORGE_MAX_REVISIONS | integer | 2 | 0–5 additional delegations per specialist beyond the first; also 0–5 additional validation attempts per run beyond the first | core runtime |
-| PLANFORGE_RAG_TOP_K | integer | 3 | 1–10 chunks | Standalone retriever available; native consumer pending |
-| PLANFORGE_KNOWLEDGE_DIR | path | knowledge_base | resolves inside repo knowledge_base | Standalone retriever available; native consumer pending |
+| PLANFORGE_RAG_TOP_K | integer | 3 | 1–10 chunks | Native Architect retrieval |
+| PLANFORGE_KNOWLEDGE_DIR | path | knowledge_base | resolves inside repo knowledge_base | Native Architect retrieval |
 | PLANFORGE_DB_PATH | path | data/planforge.sqlite3 | inside repo data directory; .db or .sqlite3 | MCP planned |
 | PLANFORGE_LOG_LEVEL | enum | INFO | DEBUG, INFO, WARNING, ERROR; redact even DEBUG | planned |
 | PLANFORGE_UI_PORT | integer | 8501 | 1024–65535; local binding | planned |
@@ -68,3 +68,5 @@ No environment-variable or default changes. MAX_REVISIONS=2 still allows three a
 ADR-048: no setting, dependency or limit changes. Advisory envelopes report both current-tool scalar and full map; explicit output exports use owner-only POSIX creation. See CONTRACTS and LOCAL_VALIDATION.
 
 P02-01: KnowledgeRetriever.from_settings(settings) consumes the existing trusted knowledge_dir; the standalone module function uses the bundled default index. The native integration must explicitly apply settings.rag_top_k when top_k is omitted. No new environment variables. Agent runtime does not call retrieval until #7.
+
+P02-02 native tool uses existing PLANFORGE_KNOWLEDGE_DIR (lazy per-bundle index) and PLANFORGE_RAG_TOP_K (omitted top_k). Fixed three retrieval attempts within shared aggregate limits; no added setting. Missing/invalid corpus is a controlled optional-tool error, not a provider fallback or new workflow recovery trigger.

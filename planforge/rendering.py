@@ -74,9 +74,17 @@ def render_markdown(result: PlanResult) -> str:
                       f"- Reason not selected: {plain(option['reason_not_selected'])}"]
         lines += ["", "Comparisons are qualitative proposals, not measured benchmarks or cost estimates."]
         lines += ["", "### Knowledge sources", ""]
-        lines += [f"- {plain(s)}" for s in arch["source_ids"]] or [
-            "No retrieved knowledge sources. This plan is not externally grounded by RAG."
-        ]
+        resolved = {row["id"]:row for row in result.get("knowledge_sources",[])}
+        for source_id in arch["source_ids"]:
+            row = resolved.get(source_id)
+            if row:
+                lines += [f"- {plain(source_id)} — {plain(row['source'])} (retrieval score {row['score']:.3f})"]
+            else:
+                lines += [f"- {plain(source_id)} (attribution unavailable in this record)"]
+        if not arch["source_ids"]:
+            lines += ["No retrieved knowledge sources. This plan is not externally grounded by RAG."]
+        else:
+            lines += ["Retrieved sources are untrusted technical context; citation membership is not proof of semantic correctness."]
         lines += ["", "## Development tasks", ""]
         for task in result["tasks"]:
             lines += [

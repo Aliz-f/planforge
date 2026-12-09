@@ -41,7 +41,7 @@ class AgentTests(unittest.TestCase):
         self.assertEqual([t.name for t in bundle.supervisor.default_options["tools"]],
                          [ARCHITECT_TOOL, PLANNER_TOOL, "get_run_status"])
         self.assertEqual([t.name for t in bundle.planner.default_options["tools"]], [VALIDATION_TOOL, "analyze_task_schedule"])
-        self.assertEqual([t.name for t in bundle.architect.default_options["tools"]], ["check_architecture_coverage"])
+        self.assertEqual([t.name for t in bundle.architect.default_options["tools"]], ["check_architecture_coverage", "search_knowledge"])
         self.assertIs(bundle.supervisor.default_options["tools"][0], bundle.architect_tool)
         self.assertIs(bundle.supervisor.default_options["tools"][1], bundle.planner_tool)
         self.assertIs(bundle.planner.default_options["tools"][0], bundle.validation_tool)

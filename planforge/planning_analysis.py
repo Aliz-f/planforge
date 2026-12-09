@@ -75,7 +75,7 @@ def analyze_schedule(tasks: list[Task], capacity_hours: int | float, *, allow_ov
         }
 
 
-def fit_scope(candidate: PlanCandidate, capacity_hours: int | float) -> tuple[PlanCandidate, ScopeOptimization | None]:
+def fit_scope(candidate: PlanCandidate, capacity_hours: int | float, *, known_source_ids=frozenset()) -> tuple[PlanCandidate, ScopeOptimization | None]:
     """Only repair a capacity-only failure; never alter estimates or dependency edges.
 
     Protect all must tasks, tasks mapped to must requirements, and transitive
@@ -84,7 +84,7 @@ def fit_scope(candidate: PlanCandidate, capacity_hours: int | float) -> tuple[Pl
     protected work. Greedily add remaining bundles, prioritizing should over
     could, with stable IDs for ties. Not a global optimum or semantic proof.
     """
-    checked = validate_candidate(candidate, capacity_hours)
+    checked = validate_candidate(candidate, capacity_hours, known_source_ids=known_source_ids)
     if checked["errors"] != ["Estimated effort exceeds capacity"]:
         return candidate, None
     with localcontext() as ctx:
@@ -149,7 +149,7 @@ def fit_scope(candidate: PlanCandidate, capacity_hours: int | float) -> tuple[Pl
             for req in candidate["requirements"] if req["id"] not in scheduled]
         fitted = {**candidate,"tasks":selected,"deferred_requirements":deferred}
         # Fail closed if selection introduces any invalid structure or coverage.
-        if not validate_candidate(fitted,capacity_hours)["valid"]:
+        if not validate_candidate(fitted,capacity_hours,known_source_ids=known_source_ids)["valid"]:
             return candidate, None
         return fitted, {"status":"reduced","original_effort_hours":float(original),
                         "protected_effort_hours":float(protected_effort),

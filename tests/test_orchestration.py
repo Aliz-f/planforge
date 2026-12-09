@@ -42,6 +42,9 @@ class SyntheticGateway:
         self.wire_requests = 0
         self.faults = {}
         self.advisory = False
+        self.rag_queries = []
+        self.rag_cite = False
+        self.rag_tool_schemas = []
         self.advisory_status_calls = 1
         self.advisory_malformed = False
         self.advisory_coverage_sequence = []
@@ -86,6 +89,7 @@ class SyntheticGateway:
             self.critic_tool_names.append(names)
         if role == "architect":
             self.architect_messages.append(messages)
+            self.rag_tool_schemas.append(body.get("tools", []))
         if role == "planner":
             self.planner_messages.append(messages)
         if role == "supervisor":
@@ -108,12 +112,28 @@ class SyntheticGateway:
         c = self.candidate
         call = None
         text = None
+        if role == "architect" and self.rag_queries:
+            if self.rag_cite:
+                for message in messages:
+                    if message["role"] == "tool" and isinstance(message.get("content"), str):
+                        try:
+                            result = json.loads(message["content"])
+                            if isinstance(result, dict) and result.get("ok") is True and "chunks" in result:
+                                c["architecture"]["source_ids"] = [row["id"] for row in result["chunks"][:1]]
+                        except (ValueError, KeyError, TypeError):
+                            pass
+            if n <= len(self.rag_queries):
+                call = ("search_knowledge", self.rag_queries[n-1])
+            else:
+                n -= len(self.rag_queries)
         # Optional native calls are inserted before the existing role-specific
         # fixture sequence; keep the original scenarios unchanged by default.
         advice_count = (self.advisory_status_calls if role=="supervisor" else
                         len(self.advisory_coverage_sequence) if role=="architect" and self.advisory_coverage_sequence
                         else 1 if role in ("architect","planner") else 0) if self.advisory else 0
-        if n <= advice_count:
+        if call is not None:
+            pass
+        elif n <= advice_count:
             if role == "supervisor":
                 call = ("get_run_status",{"capacity_hours":100} if self.advisory_malformed else {})
             elif role == "architect":
