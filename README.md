@@ -65,3 +65,14 @@ Use scoped PRs with passing CI, standard merge commits and preserved original co
     uv run --locked --offline python -c 'from planforge.rag import search_knowledge; print(search_knowledge("SQLite concurrent writes"))'
 
 Read [Phase 02 specification](docs/PHASE_02.md) and [corpus guide](knowledge_base/README.md). Standalone search does not call a model or itself authorize citations; only actual native Architect retrieval during a planning run grants eligible source evidence.
+
+## Large local RAG corpus (Phase 02.3)
+
+The bundled 15 curated documents are a fallback/demo. Phase 02.3 adds a pinned inventory of 733 documentation files from 10 licensed upstream collections. Download the actual source text explicitly to local knowledge_base/imported/ before using the expanded corpus:
+
+    uv sync --locked
+    uv run --locked --offline python -m scripts.import_knowledge
+    uv run --locked --offline python -m scripts.import_knowledge --check
+    uv run --locked --offline python -m scripts.evaluate_retrieval --top-k 5
+
+The importer alone uses HTTPS; normal retrieval is local and offline. No API key, embedding service or new dependency. See [source guide](knowledge_sources/README.md) for licensing, limits and benchmark interpretation. Full corpus and benchmark acceptance pending actual operator evidence.

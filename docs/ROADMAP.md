@@ -7,7 +7,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Integrated; separate smoke tracked for Phase 06 |
 | 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 live verified; 01.6.3 live critical path verified; 01.6.4 integrated/live verified; 01.6.5 integrated/live functional demonstration passed |
 | 01.7 | Accepted | Execution journal, run controls, native tools | #51–54 and #71 integrated; PR #76 302 tests; standard and targeted live gates passed |
-| 02 | Accepted | RAG knowledge and retrieval | #6 / PR #81, #7 / PR #83, 343 tests; targeted live grounded plan passed |
+| 02 | 02.1/02.2 accepted; 02.3 in progress | RAG knowledge and retrieval | #6/#7 accepted, #85 substantial upstream corpus and retrieval evaluation |
 | 03 | Coordinated after journal boundary | MCP + SQLite durable project memory | Not started |
 | 04 | After 01.7/02/03 | Interactive Streamlit workspace and inspector | Not started |
 | 05 | After 04 | Docker and both databases volume | Not started |
@@ -54,6 +54,7 @@ See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 ## Phase 02 — retrieval and native integration
 - [x] #6: attributed knowledge docs (15/45 sections), bounded TF-IDF, 18 retrieval test methods; PR #81, final/main CI 328 tests; source SHA retained.
 - [x] #7 native Architect RAG: actual search and observed source membership through planner/optimization/risk/Critic/final gates, shared journal and limits; PR #83, exact PR/main CI 343 tests; campus run 39f8c6e6... COMPLETE with 3 retrieved/2 exact cited, exact approval; see PHASE_02.md. Broader semantic/corpus review #13.
+- [ ] #85: import 733 pinned real technical documents, verify actual size/count, benchmark and native retrieval using imported evidence; preserve existing #6/#7 acceptance.
 ## Phase 03
 - [ ] SQLite + MCP stdio tools, selected-project authorization.
 - [ ] Save and retrieve plan/decisions after restart.

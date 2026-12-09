@@ -1,0 +1,485 @@
+{
+  "version": 1,
+  "description": "Hand-labelled topical document anchors, not exhaustive relevance judgments. Corpus inventory and topic names checked; independent human content-level labeling pending. Positive cases may have other relevant hits not in anchors.",
+  "cases": [
+    {
+      "id": "Q01",
+      "query": "SQLite concurrency serialized writes and short transactions",
+      "curated": [
+        "database-sqlite"
+      ],
+      "upstream": [
+        {
+          "collection": "python",
+          "path": "Doc/library/sqlite3.rst"
+        },
+        {
+          "collection": "flask",
+          "path": "docs/patterns/sqlite3.rst"
+        }
+      ]
+    },
+    {
+      "id": "Q02",
+      "query": "password hashing Argon2id salt work factor",
+      "curated": [
+        "security-passwords"
+      ],
+      "upstream": [
+        {
+          "collection": "owasp",
+          "path": "cheatsheets/Password_Storage_Cheat_Sheet.md"
+        }
+      ]
+    },
+    {
+      "id": "Q03",
+      "query": "object level authorization per-user access control",
+      "curated": [
+        "security-authorization"
+      ],
+      "upstream": [
+        {
+          "collection": "owasp",
+          "path": "cheatsheets/Authorization_Cheat_Sheet.md"
+        }
+      ]
+    },
+    {
+      "id": "Q04",
+      "query": "Docker volumes persist data when containers are removed",
+      "curated": [
+        "deployment-containers"
+      ],
+      "upstream": [
+        {
+          "collection": "docker",
+          "path": "content/manuals/engine/storage/volumes.md"
+        }
+      ]
+    },
+    {
+      "id": "Q05",
+      "query": "microservices independent deployment and service boundaries",
+      "curated": [
+        "architecture-microservices"
+      ],
+      "upstream": []
+    },
+    {
+      "id": "Q06",
+      "query": "server side input validation allowlist syntax semantic",
+      "curated": [
+        "security-validation"
+      ],
+      "upstream": [
+        {
+          "collection": "owasp",
+          "path": "cheatsheets/Input_Validation_Cheat_Sheet.md"
+        }
+      ]
+    },
+    {
+      "id": "Q07",
+      "query": "SQL injection prevention parameterized queries",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "owasp",
+          "path": "cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.md"
+        }
+      ]
+    },
+    {
+      "id": "Q08",
+      "query": "secure cookie session lifecycle session fixation",
+      "curated": [
+        "security-authentication"
+      ],
+      "upstream": [
+        {
+          "collection": "owasp",
+          "path": "cheatsheets/Session_Management_Cheat_Sheet.md"
+        }
+      ]
+    },
+    {
+      "id": "Q09",
+      "query": "CSRF token cross site request forgery cookie authentication",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "owasp",
+          "path": "cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.md"
+        }
+      ]
+    },
+    {
+      "id": "Q10",
+      "query": "validate file uploads extensions content type size storage",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "owasp",
+          "path": "cheatsheets/File_Upload_Cheat_Sheet.md"
+        }
+      ]
+    },
+    {
+      "id": "Q11",
+      "query": "prompt injection and AI agent security least privilege",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "owasp",
+          "path": "cheatsheets/AI_Agent_Security_Cheat_Sheet.md"
+        }
+      ]
+    },
+    {
+      "id": "Q12",
+      "query": "REST API security access control HTTPS status codes",
+      "curated": [
+        "backend-rest"
+      ],
+      "upstream": [
+        {
+          "collection": "owasp",
+          "path": "cheatsheets/REST_Security_Cheat_Sheet.md"
+        }
+      ]
+    },
+    {
+      "id": "Q13",
+      "query": "Kubernetes liveness readiness startup probes",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "k8s",
+          "path": "content/en/docs/concepts/workloads/pods/probes.md"
+        }
+      ]
+    },
+    {
+      "id": "Q14",
+      "query": "Kubernetes persistent volume claims storage class",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "k8s",
+          "path": "content/en/docs/concepts/storage/persistent-volumes.md"
+        }
+      ]
+    },
+    {
+      "id": "Q15",
+      "query": "Kubernetes Deployment rolling update replica controller",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "k8s",
+          "path": "content/en/docs/concepts/workloads/controllers/deployment.md"
+        }
+      ]
+    },
+    {
+      "id": "Q16",
+      "query": "Kubernetes StatefulSet stable network identity persistent storage",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "k8s",
+          "path": "content/en/docs/concepts/workloads/controllers/statefulset.md"
+        }
+      ]
+    },
+    {
+      "id": "Q17",
+      "query": "Kubernetes NetworkPolicy pod ingress egress isolation",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "k8s",
+          "path": "content/en/docs/concepts/services-networking/network-policies.md"
+        }
+      ]
+    },
+    {
+      "id": "Q18",
+      "query": "Kubernetes Service cluster IP load balancing endpoints",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "k8s",
+          "path": "content/en/docs/concepts/services-networking/service.md"
+        }
+      ]
+    },
+    {
+      "id": "Q19",
+      "query": "Docker Compose startup order depends_on service_healthy",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "docker",
+          "path": "content/manuals/compose/how-tos/startup-order.md"
+        }
+      ]
+    },
+    {
+      "id": "Q20",
+      "query": "Docker build multi-stage small base image layers cache",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "docker",
+          "path": "content/manuals/build/building/best-practices.md"
+        }
+      ]
+    },
+    {
+      "id": "Q21",
+      "query": "Docker bind mount host filesystem write permissions",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "docker",
+          "path": "content/manuals/engine/storage/bind-mounts.md"
+        }
+      ]
+    },
+    {
+      "id": "Q22",
+      "query": "FastAPI OAuth2 JWT bearer token password authentication",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "fastapi",
+          "path": "docs/en/docs/tutorial/security/oauth2-jwt.md"
+        }
+      ]
+    },
+    {
+      "id": "Q23",
+      "query": "FastAPI dependency override tests dependency injection",
+      "curated": [
+        "testing-api"
+      ],
+      "upstream": [
+        {
+          "collection": "fastapi",
+          "path": "docs/en/docs/advanced/testing-dependencies.md"
+        }
+      ]
+    },
+    {
+      "id": "Q24",
+      "query": "FastAPI background tasks after response",
+      "curated": [
+        "backend-async"
+      ],
+      "upstream": [
+        {
+          "collection": "fastapi",
+          "path": "docs/en/docs/tutorial/background-tasks.md"
+        }
+      ]
+    },
+    {
+      "id": "Q25",
+      "query": "FastAPI TestClient endpoint integration testing",
+      "curated": [
+        "testing-api"
+      ],
+      "upstream": [
+        {
+          "collection": "fastapi",
+          "path": "docs/en/docs/tutorial/testing.md"
+        }
+      ]
+    },
+    {
+      "id": "Q26",
+      "query": "Flask blueprints modular application register blueprint",
+      "curated": [
+        "architecture-monolith"
+      ],
+      "upstream": [
+        {
+          "collection": "flask",
+          "path": "docs/blueprints.rst"
+        }
+      ]
+    },
+    {
+      "id": "Q27",
+      "query": "Flask application context current_app g lifecycle",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "flask",
+          "path": "docs/appcontext.rst"
+        }
+      ]
+    },
+    {
+      "id": "Q28",
+      "query": "SQLAlchemy ORM Session transaction commit rollback",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "sqlalchemy",
+          "path": "doc/build/orm/session_basics.rst"
+        }
+      ]
+    },
+    {
+      "id": "Q29",
+      "query": "SQLAlchemy database connection pool sizing overflow",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "sqlalchemy",
+          "path": "doc/build/core/pooling.rst"
+        }
+      ]
+    },
+    {
+      "id": "Q30",
+      "query": "SQLAlchemy foreign key unique constraint schema",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "sqlalchemy",
+          "path": "doc/build/core/constraints.rst"
+        }
+      ]
+    },
+    {
+      "id": "Q31",
+      "query": "Python asyncio TaskGroup cancellation structured concurrency",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "python",
+          "path": "Doc/library/asyncio-task.rst"
+        }
+      ]
+    },
+    {
+      "id": "Q32",
+      "query": "Python unittest fixtures TestCase setUp tearDown",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "python",
+          "path": "Doc/library/unittest.rst"
+        }
+      ]
+    },
+    {
+      "id": "Q33",
+      "query": "Python logging rotating handler contextual information",
+      "curated": [
+        "reliability-telemetry"
+      ],
+      "upstream": [
+        {
+          "collection": "python",
+          "path": "Doc/howto/logging-cookbook.rst"
+        }
+      ]
+    },
+    {
+      "id": "Q34",
+      "query": "code review small change lists easier to review",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "review",
+          "path": "review/developer/small-cls.md"
+        }
+      ]
+    },
+    {
+      "id": "Q35",
+      "query": "code reviewer design functionality complexity tests",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "review",
+          "path": "review/reviewer/looking-for.md"
+        }
+      ]
+    },
+    {
+      "id": "Q36",
+      "query": "OpenTelemetry distributed trace span parent context",
+      "curated": [
+        "reliability-telemetry"
+      ],
+      "upstream": [
+        {
+          "collection": "otel",
+          "path": "content/en/docs/concepts/signals/traces.md"
+        }
+      ]
+    },
+    {
+      "id": "Q37",
+      "query": "OpenTelemetry metrics counters measurements instruments",
+      "curated": [
+        "reliability-telemetry"
+      ],
+      "upstream": [
+        {
+          "collection": "otel",
+          "path": "content/en/docs/concepts/signals/metrics.md"
+        }
+      ]
+    },
+    {
+      "id": "Q38",
+      "query": "OpenTelemetry Collector receiver processor exporter pipeline",
+      "curated": [],
+      "upstream": [
+        {
+          "collection": "otel",
+          "path": "content/en/docs/collector/architecture.md"
+        }
+      ]
+    },
+    {
+      "id": "Q39",
+      "query": "REST API versioning backward compatibility breaking changes",
+      "curated": [
+        "backend-rest"
+      ],
+      "upstream": [
+        {
+          "collection": "api",
+          "path": "azure/VersioningGuidelines.md"
+        }
+      ]
+    },
+    {
+      "id": "Q40",
+      "query": "REST API resource HTTP response pagination operation guidelines",
+      "curated": [
+        "backend-rest"
+      ],
+      "upstream": [
+        {
+          "collection": "api",
+          "path": "azure/Guidelines.md"
+        }
+      ]
+    }
+  ],
+  "negative_queries": [
+    "qzxvzzplmqq",
+    "the and of",
+    "   ",
+    "chocolate cake recipe"
+  ]
+}

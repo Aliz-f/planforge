@@ -82,3 +82,18 @@ After CI passes and exact branch checked out, use university network/VPN and exi
     uv run --locked --offline python -m planforge.cli --journal-show RUN_ID --output "$out/journal.json" >/dev/null
 
 Inspect exit code, exact HEAD, COMPLETE/structural/native validation, actual retrieval events and returned rows/scores, final source IDs and resolved records, actual approval and exact candidate alias, omissions/redactions, duration and counts. No requirement to rerun prior Phase 01 demonstrations. Share only inspected redacted synthetic evidence; never real credentials or raw sensitive content. If no retrieval/empty/failure occurs, retain evidence and investigate; do not claim successful live acceptance.
+
+## Large corpus import and retrieval evaluation (#85)
+
+Run against exact passing PR head from repository root; no campus/provider access for the first two steps. Existing local changes must be preserved.
+
+    uv lock --check
+    uv sync --locked
+    uv run --locked --offline python -m unittest discover -s tests -p test_corpus_import.py -v
+    uv run --locked --offline python -m scripts.import_knowledge
+    uv run --locked --offline python -m scripts.import_knowledge --check
+    umask 077
+    out=$(mktemp -d)
+    uv run --locked --offline python -m scripts.evaluate_retrieval --top-k 5 > "$out/retrieval-benchmark.json"
+
+The explicit importer requires public HTTPS, not a key/VPN. Expected 733 imported plus 15 bundled documents, actual chunks and latency must be reported. If installed import already exists, --check it first; do not delete or overwrite data automatically. Share the actual import/check JSON, benchmark JSON and exact HEAD, not raw source files or credentials. Evaluate result/misses before choosing a targeted campus run with imported citations. Keep all existing execution limits.

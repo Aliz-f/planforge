@@ -1,5 +1,5 @@
 """Bounded local Markdown retrieval; no model, writes, or network access."""
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
@@ -18,11 +18,13 @@ from planforge.config import ROOT, Settings
 MAX_QUERY = 1000
 MAX_TOP_K = 10
 MAX_CHUNK = 2000
-MAX_FILE = 64 * 1024
-MAX_BYTES = 1024 * 1024
-MAX_FILES = 64
-MAX_CHUNKS = 256
-MAX_ENTRIES = 256
+MAX_FILE = 256 * 1024
+MAX_BYTES = 32 * 1024 * 1024
+MAX_FILES = 1024
+MAX_CHUNKS = 32768
+MAX_ENTRIES = 2048
+MAX_VOCAB = 250000
+MAX_POSTINGS = 4000000
 MAX_DEPTH = 4
 MIN_SCORE = 0.15
 _STOP = frozenset("a an and are as at be been but by can could do for from had has have how i in is it its may of on or our should so that the their them then there these they this to use was we were what when where which who will with would you your".split())
@@ -46,12 +48,6 @@ class _Chunk:
     text: str
     source: str
     digest: str
-
-
-@dataclass(frozen=True)
-class _Indexed:
-    chunk: _Chunk
-    vector: Mapping[str, float]
 
 
 def _arguments(query, top_k):
@@ -102,7 +98,7 @@ def _directory(path):
     return path
 
 
-def _documents(root):
+def _documents(root, *, include_imported=True):
     paths = []
     entries = 0
 
@@ -115,6 +111,8 @@ def _documents(root):
                     raise KnowledgeCorpusError("knowledge_entry_limit")
                 mode = entry.stat(follow_symlinks=False).st_mode
                 if stat.S_ISDIR(mode):
+                    if depth == 0 and entry.name == "imported" and not include_imported:
+                        continue
                     if depth >= MAX_DEPTH:
                         raise KnowledgeCorpusError("knowledge_depth_limit")
                     visit(Path(entry.path), depth + 1)
@@ -241,12 +239,12 @@ def _parse(text):
     return doc_id, chunks
 
 
-def _load(root):
+def _load(root, *, include_imported=True):
     chunks = []
     docs = set()
     ids = set()
     size = 0
-    for path in _documents(root):
+    for path in _documents(root, include_imported=include_imported):
         text, count = _read(path)
         size += count
         if size > MAX_BYTES:
@@ -262,7 +260,7 @@ def _load(root):
             chunks.append(chunk)
             if len(chunks) > MAX_CHUNKS:
                 raise KnowledgeCorpusError("knowledge_chunk_limit")
-    return sorted(chunks, key=lambda chunk: chunk.id)
+    return sorted(chunks, key=lambda chunk: chunk.id), len(docs), size
 
 
 def _vector(counts, idf):
@@ -275,19 +273,42 @@ def _vector(counts, idf):
 class KnowledgeRetriever:
     """Immutable indexed snapshot; filesystem I/O occurs only at construction."""
     _idf: Mapping[str, float]
-    _rows: tuple[_Indexed, ...]
+    _rows: tuple[_Chunk, ...]
+    _postings: Mapping[str, tuple[tuple[int, float], ...]]
+    document_count: int
+    indexed_bytes: int
+
+    @property
+    def statistics(self):
+        return {"documents": self.document_count, "chunks": len(self._rows),
+                "indexed_bytes": self.indexed_bytes, "vocabulary": len(self._idf),
+                "postings": sum(len(rows) for rows in self._postings.values())}
 
     @classmethod
-    def from_directory(cls, directory: Path):
+    def from_directory(cls, directory: Path, *, include_imported=True):
         """For trusted callers and isolated offline fixtures, never model input."""
-        chunks = _load(_directory(directory))
-        counts = [_counts(c.text) for c in chunks]
-        frequency = Counter(t for count in counts for t in count)
+        chunks, document_count, size = _load(_directory(directory), include_imported=include_imported)
+        counts = []
+        frequency = Counter()
+        posting_count = 0
+        for chunk in chunks:
+            count = _counts(chunk.text)
+            posting_count += len(count)
+            if posting_count > MAX_POSTINGS:
+                raise KnowledgeCorpusError("knowledge_posting_limit")
+            frequency.update(count.keys())
+            if len(frequency) > MAX_VOCAB:
+                raise KnowledgeCorpusError("knowledge_vocabulary_limit")
+            counts.append(count)
         idf = {t: math.log((len(chunks)+1)/(frequency[t]+1))+1
                for t in sorted(frequency)}
-        rows = tuple(_Indexed(c, MappingProxyType(_vector(count, idf)))
-                     for c, count in zip(chunks, counts))
-        return cls(MappingProxyType(idf), rows)
+        postings = defaultdict(list)
+        for i, count in enumerate(counts):
+            for term, weight in _vector(count, idf).items():
+                postings[term].append((i, weight))
+        return cls(MappingProxyType(idf), tuple(chunks),
+                   MappingProxyType({term: tuple(rows) for term, rows in postings.items()}),
+                   document_count, size)
 
     @classmethod
     def from_settings(cls, settings: Settings):
@@ -302,12 +323,17 @@ class KnowledgeRetriever:
         vector = _vector(_counts(query), self._idf)
         if not vector:
             return []
+        # Only visit postings sharing a term with the query; retain exact
+        # normalized TF-IDF weights, summation order, floor and ID tie break.
+        contributions = defaultdict(list)
+        for term, weight in vector.items():
+            for i, row_weight in self._postings[term]:
+                contributions[i].append(weight * row_weight)
         hits = []
-        for row in self._rows:
-            score = min(1.0, max(0.0, math.fsum(
-                weight * row.vector.get(term, 0.0) for term, weight in vector.items())))
+        for i, values in contributions.items():
+            score = min(1.0, max(0.0, math.fsum(values)))
             if score >= MIN_SCORE:
-                c = row.chunk
+                c = self._rows[i]
                 hits.append({"id": c.id, "text": c.text, "source": c.source, "score": score})
         hits.sort(key=lambda hit: (-hit["score"], hit["id"]))
         return hits[:top_k]

@@ -70,3 +70,5 @@ ADR-048: no setting, dependency or limit changes. Advisory envelopes report both
 P02-01: KnowledgeRetriever.from_settings(settings) consumes the existing trusted knowledge_dir; the standalone module function uses the bundled default index. The native integration must explicitly apply settings.rag_top_k when top_k is omitted. No new environment variables. Agent runtime does not call retrieval until #7.
 
 P02-02 native tool uses existing PLANFORGE_KNOWLEDGE_DIR (lazy per-bundle index) and PLANFORGE_RAG_TOP_K (omitted top_k). Fixed three retrieval attempts within shared aggregate limits; no added setting. Missing/invalid corpus is a controlled optional-tool error, not a provider fallback or new workflow recovery trigger.
+
+P02-03: no new environment settings. Existing knowledge_dir default includes knowledge_base/imported when explicitly installed; standalone and native searches remain local, no auto-download. Expanded corpus resource ceilings are fixed as documented in CONTRACTS.md. Importer downloads only the checked manifest from pinned raw GitHub URLs and has separate download limits. Restart/new run after installing because index snapshots are immutable.

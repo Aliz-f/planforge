@@ -8,6 +8,8 @@ from planforge.config import Settings
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+from planforge.config import ROOT
 
 from planforge.rag import (KnowledgeRetriever, KnowledgeCorpusError,
                            KnowledgeUnavailableError, search_knowledge)
@@ -118,7 +120,7 @@ class RagTests(unittest.TestCase):
         with self.assertRaises(KnowledgeCorpusError):
             self.index()
         path.write_bytes(b"x"*65537)
-        with self.assertRaises(KnowledgeCorpusError):
+        with patch("planforge.rag.MAX_FILE",65536), self.assertRaisesRegex(KnowledgeCorpusError, "^knowledge_file_limit$"):
             self.index()
 
     def test_symlink(self):
@@ -139,7 +141,7 @@ class RagTests(unittest.TestCase):
         shutil.rmtree(self.root / "a")
         for i in range(257):
             self.put(f"x{i}.txt", "")
-        with self.assertRaisesRegex(KnowledgeCorpusError, "^knowledge_entry_limit$"):
+        with patch("planforge.rag.MAX_ENTRIES",256), self.assertRaisesRegex(KnowledgeCorpusError, "^knowledge_entry_limit$"):
             self.index()
 
     def test_chunking_and_inert_text(self):
@@ -160,16 +162,17 @@ class RagTests(unittest.TestCase):
         self.assertAlmostEqual(score, 2/math.sqrt(7), places=12)
 
     def test_real_corpus(self):
+        index = KnowledgeRetriever.from_directory(ROOT/"knowledge_base",include_imported=False)
         for query, expected in (("SQLite concurrent writes", "database-sqlite"),
                                 ("password hashing", "security-passwords"),
                                 ("Docker volume persistent storage", "deployment-containers"),
                                 ("microservices independent deployment", "architecture-microservices"),
                                 ("authorization object ownership", "security-authorization")):
             with self.subTest(query=query):
-                hits = search_knowledge(query)
+                hits = index.search_knowledge(query)
                 self.assertTrue(any(h["id"].startswith(expected+"-") for h in hits), hits)
-                self.assertEqual(hits, search_knowledge(query))
-        self.assertEqual(search_knowledge("chocolate cake recipe"), [])
+                self.assertEqual(hits, index.search_knowledge(query))
+        self.assertEqual(index.search_knowledge("chocolate cake recipe"), [])
 
     def test_settings_and_default_snapshot(self):
         settings = Settings.from_env({})
@@ -195,13 +198,13 @@ class RagTests(unittest.TestCase):
     def test_document_and_total_byte_limits(self):
         for i in range(65):
             self.put(f"{i}.md", document(f"doc-{i}"))
-        with self.assertRaisesRegex(KnowledgeCorpusError, "^knowledge_document_limit$"):
+        with patch("planforge.rag.MAX_FILES",64), self.assertRaisesRegex(KnowledgeCorpusError, "^knowledge_document_limit$"):
             self.index()
         for path in self.root.glob("*.md"):
             path.unlink()
         for i in range(17):
             self.put(f"{i}.md", document(f"doc-{i}", body="Text" + "\n"*63000))
-        with self.assertRaisesRegex(KnowledgeCorpusError, "^knowledge_byte_limit$"):
+        with patch("planforge.rag.MAX_BYTES",1024*1024), self.assertRaisesRegex(KnowledgeCorpusError, "^knowledge_byte_limit$"):
             self.index()
 
     def test_weak_match_excluded(self):
@@ -211,5 +214,5 @@ class RagTests(unittest.TestCase):
     def test_chunk_count_limit(self):
         body = "\n".join(f"## Section {i} {{#s{i}}}\nText" for i in range(257))
         self.put("a.md", document(body="Text\n" + body))
-        with self.assertRaisesRegex(KnowledgeCorpusError, "^knowledge_chunk_limit$"):
+        with patch("planforge.rag.MAX_CHUNKS",256), self.assertRaisesRegex(KnowledgeCorpusError, "^knowledge_chunk_limit$"):
             self.index()
