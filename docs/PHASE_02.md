@@ -29,3 +29,7 @@ Specification and tests first; implementation, actual test results and final int
 ## Initial implementation
 
 15 attributed documents, three sections each (45 initial chunks); original AI-assisted summaries based on checked primary source locations, pending human content review. Standard-library immutable index, exact four-key search output and explicit safe loader failures. Specification and test definitions committed before implementation; failing pre-implementation test run was not executed. No runtime/agent/prompt, dependency or lock changes. CI/merge evidence is tracked in the scoped PR; this record does not claim successful validation before actual results. Next: verify offline tests, then #7 native integration with observed-source snapshots, journal and all deterministic validation boundaries.
+
+## P02-01 acceptance (2026-12-09)
+
+PR #81 merged at ea3d1cf863d227255d17d48cb029fa1dab9143b1; exact source tip 774da40ccce9df0240a446a43b045582d9f56a39 is retained and is the second merge parent. Final PR CI [48362315486](https://github.com/Aliz-f/planforge/actions/runs/48362315486) and post-merge main CI [48362580129](https://github.com/Aliz-f/planforge/actions/runs/48362580129) passed 328 tests (310 baseline + 18 new retrieval methods), locked Python 3.12, compilation, SDK imports and unchanged lock. Issue #6 closed. No local authenticated clone or campus execution; human corpus review and semantic evaluation remain pending. Native tool integration, observed source membership and journal capture remain #7.

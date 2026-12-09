@@ -13,7 +13,7 @@ This is the current handover, not a chronological development diary. For complet
 
 | Phase | Current state | Work items |
 |---|---|---|
-| 02 | Standalone implementation; acceptance via #6 PR, native #7 pending | [#6](https://github.com/Aliz-f/planforge/issues/6) knowledge/retriever (B); [#7](https://github.com/Aliz-f/planforge/issues/7) native RAG (B/A) |
+| 02 | 02.1 accepted; 02.2 next | [#6](https://github.com/Aliz-f/planforge/issues/6) closed, PR #81, 328 tests; [#7](https://github.com/Aliz-f/planforge/issues/7) native RAG (A) |
 | 03 | Planned | [#8](https://github.com/Aliz-f/planforge/issues/8), [#9](https://github.com/Aliz-f/planforge/issues/9), [#10](https://github.com/Aliz-f/planforge/issues/10) memory/MCP (C/A) |
 | 04 | Planned | #11, #55, #56 shared interactive workspace (B/A/C) |
 | 05 | Planned | #12 Docker and persistence (C) |
