@@ -16,6 +16,7 @@ from planforge.provider import create_client
 from planforge.planning_analysis import analyze_schedule, fit_scope
 from planforge.schemas import CandidateError, Number, Requirement, Task, decode_candidate, validate_candidate
 from planforge.validation import validate_plan
+from planforge.revision_quality import estimate_revision_errors
 
 PROMPT_DIR = Path(__file__).resolve().parents[1] / "prompts"
 SUPERVISOR = "RequirementsEngineer"
@@ -100,7 +101,8 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
                  clarification_enabled: bool = False,
                  critic_enabled: bool = False,
                  proposal_observer: Callable[[dict], None] | None = None,
-                 provider_policy: Any = None) -> AgentBundle:
+                 provider_policy: Any = None,
+                 revision_provider: Callable[[], dict | None] | None = None) -> AgentBundle:
     """Construct three native agents, optionally a fourth critic with least-privilege tool wiring.
 
     client injection permits offline tests; middleware is trusted application
@@ -164,6 +166,12 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
                     fitted, optimization = fit_scope(original, capacity_hours)
                     candidate_json = json.dumps(fitted, allow_nan=False, ensure_ascii=True)
                     result = evaluate_candidate_json(candidate_json, capacity_hours)
+                    checked = json.loads(result)
+                    if checked['valid'] and revision_provider is not None:
+                        errors = estimate_revision_errors(revision_provider(), fitted)
+                        if errors:
+                            checked.update(valid=False, errors=errors)
+                            result = json.dumps(checked, allow_nan=False, ensure_ascii=True)
         # The observer stores only validated candidate data and trusted scope
         # metadata; coverage feedback remains model-facing only. No extra call.
         payload = json.loads(result)

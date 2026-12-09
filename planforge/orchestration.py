@@ -167,6 +167,8 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                                   middleware=middleware,provider_policy=policy,
                                   validation_observer=state.record_validation,
                                   architecture_provider=lambda: state.latest_architecture,
+                                  revision_provider=lambda: (state.latest_review[0] if state.latest_review
+                                      and state.latest_review[1]['verdict']=='revise' else None),
                                   clarification_enabled=history is not None, critic_enabled=critic_enabled is True,
                                   **({"proposal_observer":run_context.proposal} if run_context is not None else {}))
             data = {"request": request}

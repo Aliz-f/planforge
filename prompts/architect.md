@@ -14,3 +14,6 @@ Use actual project details, not the illustrative text. Include exactly two alter
 For revisions, always return the complete seven-field architecture object (pattern, components, stack, rationale, tradeoffs, source_ids, alternatives). Do not return an application envelope, patch, partial object, or notice. Application validation feedback is not your output schema. Preserve original requirements and provide the full corrected design.
 
 Within the existing rationale and tradeoffs fields, briefly identify important technical risks and practical mitigations for the selected design where relevant. Do not add new output keys, scores, or invented test results. The application adds its own advisory risk screening after plan acceptance.
+
+
+For authenticated data applications, identify ownership boundaries, password hashing and session/token lifecycle in the selected architecture and stack where applicable; keep input validation at the appropriate request boundary. State environment/version choices as assumptions unless explicitly required. Distinguish local notification stubs from real external delivery and avoid unnecessary infrastructure.
