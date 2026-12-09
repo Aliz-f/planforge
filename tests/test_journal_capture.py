@@ -266,3 +266,19 @@ class CaptureTests(unittest.TestCase):
         review = next(a for a in data["artifacts"] if a["kind"]=="review")
         self.assertIn("29\u202fh",review["payload"]["response"][0]["text"]["summary"])
         self.assertEqual(observed.result["critic_review"]["summary"],"The plan fits 29 h of 30 h.")
+
+    def test_model_turn_limit_records_actual_usage_and_charged_budget(self):
+        settings = replace(self.settings,max_model_turns=4)
+        with local_gateway("critic_approve") as (gateway,client), patch("planforge.agents.create_client",return_value=client):
+            observed = asyncio.run(run_observed_plan("Plan",None,False,settings,
+                capacity_hours=10,critic_enabled=True,store=self.store))
+            self.assertIsNone(gateway.failure)
+        data = self.store.export_run(observed.run["run_id"])
+        self.assertEqual(observed.result["reason"],"Model-turn budget exhausted")
+        self.assertEqual(data["run"]["settings_snapshot"]["max_model_turns"],4)
+        metrics = data["run"]["summary"]["metrics"]
+        self.assertEqual(metrics["model_turns"],sum(gateway.requests.values()))
+        self.assertEqual(metrics["model_turns"],4)
+        self.assertEqual(metrics["runtime_counters"]["charged_model_turns"],4)
+        self.assertEqual(metrics["runtime_counters"]["model_turn_budget"],4)
+        self.assertTrue(any(e["kind"]=="limit" for e in data["events"]))

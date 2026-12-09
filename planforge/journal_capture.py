@@ -368,6 +368,9 @@ class ExecutionCapture:
         if self.runtime is not None:
             result["runtime_counters"] = {
                 "charged_tool_calls": self.runtime.calls,
+                "charged_model_turns": self.runtime.model_turns,
+                "model_turn_budget": self.runtime.max_model_turns,
+                "repeated_rejections": self.runtime.repeated_rejections,
                 "specialist_attempts": dict(self.runtime.delegations),
                 "argument_rejections": dict(self.runtime.argument_rejections),
                 "validation_attempts": self.runtime.validation_attempts,

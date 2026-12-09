@@ -27,9 +27,9 @@ No new environment variables. --interactive is an explicit CLI option, not model
 No additional environment variables. CLI --critic explicitly requests review; shared run_plan keyword critic_enabled=True. Uses same provider/model and existing per-run timeout, tool budget, specialist revision allowance and planner validation cap. Critic has its own specialist counter (1 + max_revisions), shares aggregate tool budget; premature review calls count toward aggregate but not specialist cap. Default mode unchanged. No model-controlled setting.
 
 ## Phase 01.7 settings — journal foundation implemented; lifecycle settings planned
-#51 adds the six PLANFORGE_JOURNAL_* Settings fields and example with validation. #52 consumes them in managed CLI capture (default detailed, --journal-mode metadata can downgrade; operator metadata cannot be overridden); #53 runtime controls below remain proposed and not accepted yet. Operator-only, no model overrides; effective safe snapshot per run. Proposed names/defaults/ranges (review against pinned SDK during implementation):
+#51 adds the six PLANFORGE_JOURNAL_* Settings fields and example with validation. #52 consumes them in managed CLI capture (default detailed, --journal-mode metadata can downgrade; operator metadata cannot be overridden); #53B implements the model-turn limit below; other lifecycle/transport controls remain proposed. Operator-only, no model overrides; effective safe snapshot per run. Proposed names/defaults/ranges (review against pinned SDK during implementation):
 
-| Variable | Default (proposed for non-journal settings) | Range / policy |
+| Variable | Default (proposed for lifecycle/transport settings) | Range / policy |
 |---|---:|---|
 | PLANFORGE_JOURNAL_DB_PATH | data/execution.sqlite3 | inside data, separate from project DB |
 | PLANFORGE_JOURNAL_MODE | detailed | detailed/metadata; explicit user choice within operator policy |
@@ -37,10 +37,12 @@ No additional environment variables. CLI --critic explicitly requests review; sh
 | PLANFORGE_JOURNAL_MAX_RUNS | 100 | 1–1000 terminal runs |
 | PLANFORGE_JOURNAL_MAX_MIB | 1024 | 64–4096 logical payload quota |
 | PLANFORGE_JOURNAL_RUN_MIB | 32 | 1–64; <= total quota |
-| PLANFORGE_MAX_MODEL_TURNS | 40 | 4–128 per run |
+| PLANFORGE_MAX_MODEL_TURNS | 40 | 4–128 per run (implemented #53B) |
 | PLANFORGE_PROVIDER_ATTEMPT_TIMEOUT_SECONDS | 45 | 5–180, clamped to remaining deadline |
 | PLANFORGE_MAX_PROVIDER_RETRIES | 2 | 0–3 per run, at most 1 per logical call |
 | PLANFORGE_MAX_ACTIVE_RUNS | 1 | fixed 1 initially; no multi-user claim |
 | PLANFORGE_MAX_QUEUED_RUNS | 3 | 0–10 |
 
 Fixed policy: 256 KiB payload/event, 2000 events/run plus reserved terminal capacity within cap; two consecutive identical rejected actions at same state; 2 calls/new advisory tool/run; session ceilings 3 provider turns for clarification, 3× configured per-run tool/model/deadline/transport bounds (default 48 tools, 120 model turns, 540 active seconds, 126 transport attempts). Transport cap = model-turn cap + retry cap; only claim actual provider behavior that SDK hooks can observe/enforce. Explicit linked user retry starts new bounded session if prior session exhausted. Existing 16 tool/180s/2 revisions remain. Human input wait excluded from active duration. LOG_LEVEL controls operational verbosity, not journal capture completeness or redaction; no secret even DEBUG. See PHASE_01_7.md.
+
+#53B: logical turn cap and no-progress guard implemented at runtime (CI pending). Session aggregate ceiling remains planned until shared manager. Existing tool, specialist and validation caps remain independent.
