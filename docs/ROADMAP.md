@@ -46,7 +46,7 @@ User approved all five enhancements on 2026-12-08. Implement sequentially before
 See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 - [x] 01.7.1 #51 journal schema, redaction, durable SQLite storage, retention/export; PR #58 merged, 199 tests passed.
 - [x] 01.7.2 #52 actual native messages, tool I/O, candidate/review history, metrics, ordered live events and replay; PR #59 merged; 212 tests, final/main CI passed. Real provider capture remains Phase 01.7 live gate.
-- [ ] 01.7.3 #53 business-grade execution controls (in progress): native admission, review whitespace normalization and separated metrics integrated (#61); model-turn cap and repeated rejection guard integrated (#62; 220 tests); shared manager, session caps, cancellation, bounded retry and recovery remain.
+- [ ] 01.7.3 #53 business-grade execution controls (in progress): native admission, review whitespace normalization and separated metrics integrated (#61); model-turn cap and repeated rejection guard integrated (#62; 220 tests); application-managed candidate publication (#53C in PR #64); shared manager, session caps, cancellation, bounded retry and recovery remain.
 - [ ] 01.7.4 #54 three optional deterministic native tools; live observable sample and offline replay.
 Integrated RAG waits until 01.7 accepted. Independent work only with owner coordination.
 

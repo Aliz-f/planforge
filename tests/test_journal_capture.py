@@ -282,3 +282,41 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(metrics["runtime_counters"]["charged_model_turns"],4)
         self.assertEqual(metrics["runtime_counters"]["model_turn_budget"],4)
         self.assertTrue(any(e["kind"]=="limit" for e in data["events"]))
+
+    def test_recovered_reference_echo_is_separate_from_raw_rejection(self):
+        observed,data,gateway = self.invoke("critic_echo")
+        self.assertEqual(observed.result["status"],"complete",observed.result)
+        metrics = data["run"]["summary"]["metrics"]
+        self.assertEqual(metrics["planner_publications"],1)
+        self.assertEqual(metrics["planner_reference_recoveries"],1)
+        self.assertEqual(metrics["planner_publication_rejections"],0)
+        self.assertEqual(metrics["tool_accepted"],4)
+        rejected = [a for a in data["artifacts"] if a["kind"]=="candidate" and a["validation_status"]=="rejected"]
+        self.assertEqual(len(rejected),1)
+        raw_ref = rejected[0]["payload"]["response"][0]["text"]["candidate_ref"]
+        event = next(e for e in data["events"] if e["kind"]=="feedback" and
+                     e["payload"].get("stage")=="candidate_publication")
+        self.assertEqual(event["status"],"accepted")
+        self.assertEqual(event["payload"]["reason_code"],"recovered_reference_echo")
+        self.assertNotEqual(raw_ref,event["payload"]["candidate_ref"])
+        review = next(a for a in data["artifacts"] if a["kind"]=="review")
+        self.assertEqual(event["payload"]["candidate_ref"],review["payload"]["reviewed_candidate_ref"])
+        self.assertNotIn(gateway.reference,json.dumps(data))
+
+    def test_failed_publication_structured_reason_and_no_critic_dispatch(self):
+        observed,data,gateway = self.invoke("critic_latest_failed")
+        self.assertEqual(observed.result["status"],"incomplete",observed.result)
+        self.assertEqual(gateway.requests["critic"],0)
+        metrics = data["run"]["summary"]["metrics"]
+        self.assertEqual(metrics["planner_publications"],0)
+        self.assertEqual(metrics["planner_publication_rejections"],1)
+        end = next(e for e in data["events"] if e["kind"]=="tool_end" and
+                   e["payload"].get("tool_name")=="consult_planner")
+        self.assertEqual(end["payload"]["reason_code"],"planner_latest_validation_failed")
+        envelope = end["payload"]["result"][0]["text"]
+        self.assertFalse(envelope["valid"])
+        self.assertNotIn("candidate_ref",envelope)
+        self.assertEqual(envelope["error_code"],"planner_latest_validation_failed")
+        blocked = next(e for e in data["events"] if e["kind"]=="tool_blocked" and
+                       e["payload"].get("tool_name")=="consult_critic")
+        self.assertEqual(blocked["payload"]["reason_code"],"missing_published_candidate")

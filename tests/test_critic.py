@@ -265,3 +265,70 @@ class CriticTests(unittest.TestCase):
         self.assertEqual(result["status"],"incomplete",result)
         self.assertEqual(gateway.requests["critic"],0)
         self.assertEqual(result["reason"],"Tool-call budget exhausted")
+
+    def test_fixed_signal_and_live_wrong_echo_recovery(self):
+        for scenario in ("critic_fixed","critic_echo"):
+            with self.subTest(scenario=scenario):
+                result,gateway = self.run_review(scenario,max_revisions=0,max_tool_calls=4)
+                self.assertEqual(result["status"],"complete",result)
+                self.assertEqual(result["tasks"],gateway.candidate["tasks"])
+                self.assertEqual(result["critic_review"]["verdict"],"approve")
+                self.assertEqual(gateway.requests,{"supervisor":4,"architect":1,"planner":2,"critic":1})
+                self.assertNotIn("CAND-"+"f"*24,json.dumps(gateway.supervisor_messages))
+                envelopes = [json.loads(v) for v in gateway.tool_results if isinstance(v,str)
+                             and '"publication_mode"' in v]
+                self.assertTrue(envelopes)
+                self.assertEqual(envelopes[0]["publication_mode"],
+                                 "application_managed" if scenario=="critic_fixed" else "recovered_reference_echo")
+                self.assertEqual(envelopes[0]["candidate_ref"],gateway.reference)
+
+    def test_publication_rejects_stale_ambiguous_failed_and_blocked_outputs(self):
+        cases = {"critic_ambiguous":"planner_candidate_ambiguous",
+                 "critic_latest_failed":"planner_latest_validation_failed",
+                 "critic_stale_ref":"planner_reference_invalid_or_stale",
+                 "critic_declined":"planner_declined_publication",
+                 "critic_no_validation":"planner_validation_missing",
+                 "critic_malformed_echo":"planner_reference_invalid_or_stale"}
+        for scenario,code in cases.items():
+            with self.subTest(scenario=scenario):
+                result,gateway = self.run_review(scenario)
+                self.assertEqual(result["status"],"incomplete",result)
+                self.assertEqual(gateway.requests["critic"],0)
+                self.assertIsNone(result["critic_review"])
+                notices = [json.loads(v) for v in gateway.tool_results if isinstance(v,str)
+                           and '"planner_attempts_remaining"' in v]
+                self.assertTrue(any(v.get("error_code")==code and v["valid"] is False
+                                    and "candidate_ref" not in v and "validation_attempts_remaining" in v
+                                    for v in notices),notices)
+                self.assertIn(code,result["validation"]["errors"])
+
+    def test_exact_latest_reference_and_identical_duplicate_validation(self):
+        for scenario in ("critic_multi_exact","critic_duplicate_same"):
+            with self.subTest(scenario=scenario):
+                result,gateway = self.run_review(scenario)
+                self.assertEqual(result["status"],"complete",result)
+                self.assertEqual(gateway.requests["planner"],3)
+                self.assertEqual(gateway.requests["critic"],1)
+                self.assertEqual(result["critic_review"]["verdict"],"approve")
+                if scenario=="critic_multi_exact":
+                    self.assertIn("Second distinct candidate",result["tasks"][0]["acceptance_criteria"])
+
+    def test_recovered_echo_preserves_scope_optimization(self):
+        result,gateway = self.run_review("critic_echo_scope",max_revisions=0,max_tool_calls=4)
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(result["scope_optimization"]["removed_task_ids"],["T2"])
+        self.assertEqual([t["id"] for t in result["tasks"]],["T1"])
+        context = next(m["content"] for m in gateway.critic_messages[0]
+                       if "Application-supplied exact candidate" in str(m.get("content")))
+        self.assertEqual(json.loads(context.split("\n",1)[1])["candidate"]["tasks"],result["tasks"])
+
+    def test_fixed_final_signal_requires_actual_approval_and_rejects_unknown_supervisor_ref(self):
+        for scenario in ("critic_echo_bad_review","critic_echo_skip","critic_forged_supervisor"):
+            with self.subTest(scenario=scenario):
+                result,gateway = self.run_review(scenario,max_tool_calls=4 if scenario!="critic_echo_skip" else 3)
+                self.assertEqual(result["status"],"incomplete",result)
+                self.assertIsNone(result["critic_review"])
+                self.assertEqual(result["tasks"],[])
+        result,gateway = self.run_review("critic_fixed_recover")
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(gateway.requests["critic"],1)

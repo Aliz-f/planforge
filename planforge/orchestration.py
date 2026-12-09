@@ -12,7 +12,7 @@ from planforge.config import Settings
 from planforge.rendering import render_markdown
 from planforge.planning_analysis import analyze_schedule
 from planforge.risks import analyze_risks
-from planforge.runtime import BoundModelTurns, BoundTools, ObserveAgents, JournalFunctionBoundary, RunState, fingerprint
+from planforge.runtime import BoundModelTurns, BoundTools, ObserveAgents, JournalFunctionBoundary, RunState, fingerprint, FINAL_SELECTION
 from planforge.journal_capture import ExecutionCapture
 from planforge.schemas import (
     CandidateError, ClarificationAnswer, Number, PlanCandidate, PlanResult, Status, ValidationResult,
@@ -82,7 +82,7 @@ def _premature_review_reference(text, state, capacity, settings):
             or not isinstance(text, str) or _contains_key(text, settings)):
         return None
     reference = state.latest_planner_ref
-    candidate = state.resolve_candidate(reference)
+    candidate = state.current_candidate()
     if candidate is None or state.missing_core_evidence(candidate):
         return None
     try:
@@ -92,6 +92,8 @@ def _premature_review_reference(text, state, capacity, settings):
         if set(draft) == {"candidate_ref"}:
             if draft["candidate_ref"] != reference:
                 return None
+        elif draft == {"select": FINAL_SELECTION}:
+            pass
         elif fingerprint(draft) != fingerprint(candidate):
             return None
         if not validate_candidate(candidate, capacity)["valid"]:
@@ -201,11 +203,12 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
             if _contains_key(json.dumps(draft, ensure_ascii=False), settings):
                 return finish("error", capacity, "Unsafe model response.",
                                "Retry without sensitive data.", state=state)
-            if set(draft) == {"candidate_ref"}:
-                resolved = state.resolve_candidate(draft["candidate_ref"])
+            if draft == {"select": FINAL_SELECTION} or set(draft) == {"candidate_ref"}:
+                resolved = (state.current_candidate() if draft == {"select": FINAL_SELECTION}
+                            else state.resolve_candidate(draft["candidate_ref"]))
                 if resolved is None:
                     return finish("incomplete", capacity, "Supervisor selected an unverified candidate reference.",
-                                   "Retry the planning run.", state=state)
+                                   "Use an application-published candidate; retry only if planning can be corrected.", state=state)
                 draft = resolved
                 if _contains_key(json.dumps(draft, ensure_ascii=False), settings):
                     return finish("error", capacity, "Unsafe model response.",

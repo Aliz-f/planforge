@@ -31,13 +31,14 @@ class SyntheticGateway:
         self.tool_results = []
         self.failure = None
         self.reference = None
+        self.received_refs = []
         self.supervisor_messages = []
         self.planner_messages = []
         self.architect_messages = []
         self.critic_messages = []
         self.critic_tool_names = []
         self.stream_usage = False
-        if scenario in ("scope_reduce","scope_blocked","critic_scope"):
+        if scenario in ("scope_reduce","scope_blocked","critic_scope","critic_echo_scope"):
             self.candidate["requirements"][1]["description"] = "Send email reminders"
             self.candidate["architecture"]["components"][0]["requirement_ids"].append("R2")
             self.candidate["tasks"].append({
@@ -91,6 +92,8 @@ class SyntheticGateway:
                         parsed = json.loads(content)
                         if isinstance(parsed, dict) and isinstance(parsed.get("candidate_ref"), str):
                             self.reference = parsed["candidate_ref"]
+                            if self.reference not in self.received_refs:
+                                self.received_refs.append(self.reference)
                     except ValueError:
                         pass
         c = self.candidate
@@ -133,7 +136,7 @@ class SyntheticGateway:
                     "recommendation":"Add unauthorized access tests within existing task",
                     "task_ids":["T1"],"requirement_ids":["R1"],
                 }]}
-            if self.scenario == "critic_bad":
+            if self.scenario in ("critic_bad","critic_echo_bad_review"):
                 review["findings"] = [{"severity":"minor","issue":"Gap","recommendation":"Fix",
                                        "task_ids":["T99"],"requirement_ids":["R1"]}]
             if self.scenario == "critic_secret":
@@ -146,7 +149,40 @@ class SyntheticGateway:
             text = ("private-format-marker" if self.scenario == "critic_format_repair" and n == 1
                     else json.dumps(review))
         elif role == "planner":
-            if self.scenario.startswith("critic_"):
+            if self.scenario in ("critic_fixed","critic_echo","critic_echo_scope","critic_echo_bad_review",
+                                 "critic_echo_skip","critic_ambiguous","critic_latest_failed","critic_stale_ref",
+                                 "critic_declined","critic_no_validation","critic_malformed_echo","critic_multi_exact",
+                                 "critic_duplicate_same","critic_forged_supervisor","critic_fixed_recover"):
+                mode = self.scenario
+                if mode == "critic_no_validation":
+                    text = json.dumps({"publish":True})
+                elif mode == "critic_stale_ref":
+                    if n in (1,3):
+                        if n == 3:
+                            c["tasks"][0]["acceptance_criteria"].append("Revised candidate")
+                        call = (VALIDATION_TOOL,self.tool_args(c))
+                    else:
+                        text = json.dumps({"publish":True} if n == 2 else {"candidate_ref":self.received_refs[0]})
+                elif n == 1:
+                    call = (VALIDATION_TOOL,self.tool_args(c))
+                elif n == 2 and mode in ("critic_ambiguous","critic_latest_failed","critic_multi_exact","critic_duplicate_same"):
+                    other = json.loads(json.dumps(c))
+                    if mode == "critic_latest_failed":
+                        other["tasks"][0]["requirement_ids"] = []
+                    elif mode != "critic_duplicate_same":
+                        other["tasks"][0]["acceptance_criteria"].append("Second distinct candidate")
+                    call = (VALIDATION_TOOL,self.tool_args(other))
+                elif mode in ("critic_echo","critic_echo_scope","critic_echo_bad_review","critic_echo_skip","critic_ambiguous","critic_latest_failed"):
+                    text = json.dumps({"candidate_ref":"CAND-" + "f"*24})
+                elif mode == "critic_malformed_echo":
+                    text = json.dumps({"candidate_ref":"CAND-invented"})
+                elif mode == "critic_declined":
+                    text = json.dumps({"reason":"Planner is blocked.","next_action":"Clarify request."})
+                elif mode == "critic_multi_exact":
+                    text = json.dumps({"candidate_ref":self.reference})
+                else:
+                    text = json.dumps({"publish":True})
+            elif self.scenario.startswith("critic_"):
                 if n % 2:
                     if n > 1:
                         c["tasks"][0]["acceptance_criteria"].append("Unauthorized access rejected")
@@ -197,6 +233,8 @@ class SyntheticGateway:
             elif self.scenario == "scope_blocked":
                 text = json.dumps({"reason":"Protected work exceeds capacity.",
                                    "next_action":"Revise scope or increase capacity."})
+            elif self.scenario == "fixed_selection":
+                text = json.dumps({"publish":True})
             elif self.scenario in ("reference","repair_mapping","forged_ref","structured","scope_reduce","architect_gate_repair","planner_first","failed_arch_revision","transactional_architecture"):
                 text = json.dumps({"candidate_ref": self.reference or "CAND-invented"})
             elif self.scenario == "invalid_mapping":
@@ -235,11 +273,18 @@ class SyntheticGateway:
                 "critic_first":[CRITIC_TOOL,ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
                 "critic_cap":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,CRITIC_TOOL],
                 "critic_scope":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
+                **{scenario:[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL] for scenario in (
+                   "critic_fixed","critic_echo","critic_echo_scope","critic_echo_bad_review","critic_ambiguous",
+                   "critic_latest_failed","critic_declined","critic_no_validation","critic_malformed_echo",
+                   "critic_multi_exact","critic_duplicate_same","critic_forged_supervisor")},
+                "critic_echo_skip":[ARCHITECT_TOOL,PLANNER_TOOL],
+                "critic_fixed_recover":[ARCHITECT_TOOL,PLANNER_TOOL],
+                "critic_stale_ref":[ARCHITECT_TOOL,PLANNER_TOOL,PLANNER_TOOL,CRITIC_TOOL],
                 **{scenario:[ARCHITECT_TOOL,ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,CRITIC_TOOL]
                    for scenario in ("critic_argument_recovery","critic_argument_missing","critic_argument_type")},
             }
             order = orders[self.scenario]
-            if self.scenario == "critic_recover" and n == 4:
+            if self.scenario in ("critic_recover","critic_fixed_recover") and n == 4:
                 call = (CRITIC_TOOL,{"task":"Review the published candidate."})
             elif self.scenario == "critic_recover_forged" and n >= 3:
                 text = json.dumps({"candidate_ref":"CAND-invented"})
@@ -254,7 +299,15 @@ class SyntheticGateway:
                         args = {"task":42}
                 call = (order[n-1],args)
             else:
-                text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
+                if self.scenario == "critic_forged_supervisor":
+                    text = json.dumps({"candidate_ref":"CAND-" + "e"*24})
+                elif self.scenario in ("critic_fixed","critic_echo","critic_echo_scope","critic_echo_bad_review",
+                                       "critic_echo_skip","critic_ambiguous","critic_latest_failed","critic_stale_ref",
+                                       "critic_declined","critic_no_validation","critic_malformed_echo","critic_multi_exact",
+                                       "critic_duplicate_same","critic_fixed_recover"):
+                    text = json.dumps({"select":"latest_published_candidate"})
+                else:
+                    text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
         elif self.scenario == "coverage_mandatory":
             if n in (1,3):
                 call = (ARCHITECT_TOOL,{"task":"Design the supplied requirements."})
@@ -298,6 +351,8 @@ class SyntheticGateway:
         elif self.scenario == "scope_blocked":
             text = json.dumps({"reason":"Protected work exceeds capacity.",
                                "next_action":"Revise scope or increase capacity."})
+        elif self.scenario == "fixed_selection":
+            text = json.dumps({"select":"latest_published_candidate"})
         elif self.scenario in ("reference","repair_mapping","forged_ref","unpublished_ref","structured","coverage_optional","scope_reduce"):
             text = json.dumps({"candidate_ref": self.reference or "CAND-invented"})
         else:
@@ -834,3 +889,10 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(result["reason"],"Model-turn budget exhausted")
         self.assertEqual(sum(gateway.requests.values()),4)
         self.assertTrue(any(e["event"]=="limit" for e in result["trace"]))
+
+    def test_fixed_signals_default_native_workflow(self):
+        result,gateway = self.run_scenario("fixed_selection",max_revisions=0,max_tool_calls=3)
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(gateway.requests,{"supervisor":3,"architect":1,"planner":2})
+        self.assertEqual(result["tasks"],gateway.candidate["tasks"])
+        self.assertNotIn(gateway.reference,json.dumps(result))
