@@ -67,6 +67,19 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(len([e for e in events if e["kind"]=="tool_end"]),4)
         exported = json.dumps(data)
         self.assertIn("Independent PlanCritic",exported)
+        for actor, wire_messages in (("RequirementsEngineer",gateway.supervisor_messages),
+                                     ("SoftwareArchitect",gateway.architect_messages),
+                                     ("ProjectPlanner",gateway.planner_messages),
+                                     ("PlanCritic",gateway.critic_messages)):
+            first = next(e for e in requests if e["actor"]==actor)
+            recorded = first["payload"]["system_instructions"]
+            self.assertTrue(recorded, actor)
+            self.assertEqual(recorded[0]["role"],"system")
+            # Role marker is actual SDK options instruction text, matching
+            # the beginning of the synthetic gateway's actual system message.
+            wire_system = next(m["content"] for m in wire_messages[0] if m["role"]=="system")
+            self.assertEqual(recorded[0]["contents"][0]["text"].splitlines()[0],
+                             wire_system.splitlines()[0])
         self.assertIn("Review or prepare the actual project candidate.",exported)
         self.assertIn("check_candidate",exported)
         self.assertIn("application_envelope",exported)
@@ -199,3 +212,13 @@ class CaptureTests(unittest.TestCase):
         row = self.store.list_runs()[0]
         self.assertEqual(row["state"],"cancelled")
         self.assertEqual(self.store.events(row["run_id"])[-1]["kind"],"run_end")
+
+    def test_native_critic_format_repair_retains_all_attempts(self):
+        observed,data,gateway = self.invoke("critic_format_repair")
+        self.assertEqual(observed.result["status"],"complete")
+        reviews = [a for a in data["artifacts"] if a["kind"]=="review"]
+        self.assertEqual([a["validation_status"] for a in reviews],["rejected","rejected","accepted"])
+        self.assertEqual(len({a["payload"]["reviewed_candidate_ref"] for a in reviews}),1)
+        self.assertIn("private-format-marker",json.dumps(reviews[0]))
+        self.assertEqual(data["run"]["summary"]["metrics"]["tool_error"],2)
+        self.assertEqual(gateway.requests["critic"],3)

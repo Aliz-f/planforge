@@ -255,6 +255,10 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
         if state.blocked is None:
             state.blocked = "Execution deadline exceeded"
             state.event("RequirementsEngineer", "limit", status="blocked")
+            if run_context is not None and not run_context.failed:
+                run_context.emit("limit", actor="RequirementsEngineer", status="blocked",
+                                 payload={"reason":"Execution deadline exceeded"},
+                                 metadata={"reason":"Execution deadline exceeded"})
         return finish("error", capacity, "Execution deadline exceeded.",
                        "Retry with a smaller request or a longer configured deadline.", state=state)
     except Exception:

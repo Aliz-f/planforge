@@ -12,7 +12,6 @@ from agent_framework import AgentMiddleware, ChatMiddleware, FunctionMiddleware,
 
 from planforge.agents import ARCHITECT, ARCHITECT_TOOL, PLANNER, PLANNER_TOOL, SUPERVISOR, VALIDATION_TOOL, CRITIC, CRITIC_TOOL
 from planforge.critic import review_errors
-from planforge.journal import JournalError
 from planforge.risks import analyze_risks
 from planforge.planning_analysis import analyze_schedule
 from planforge.schemas import TraceEvent, decode_candidate, CandidateError, validate_architecture
@@ -362,7 +361,7 @@ class BoundModelTurns(ChatMiddleware):
         if capture is None:
             await call_next()
             return
-        handle = capture.begin_model(context.messages, stream=context.stream)
+        handle = capture.begin_model(context.messages, stream=context.stream, options=context.options)
         if context.stream:
             context.stream_result_hooks.append(lambda response: capture.end_model(handle, response))
         try:

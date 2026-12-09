@@ -200,13 +200,24 @@ class ExecutionCapture:
         self.close(handle)
         return response
 
-    def begin_model(self, messages, *, stream):
+    def begin_model(self, messages, *, stream, options=None):
         parent = self.agent_span()
         actor = parent.actor if parent else "application"
         handle = self.span("model", actor, parent)
         self.counts["model_turns"] += 1
+        # In the locked ChatCompletionClient, _prepare_options prepends the
+        # actual options.instructions as system messages after ChatMiddleware.
+        # Record the observed instruction field separately from context.messages
+        # (SDK may deduplicate leading messages); never serialize other options.
+        instructions = options.get("instructions") if isinstance(options, Mapping) else None
+        if isinstance(instructions, str):
+            instructions = [instructions]
+        system = [{"role": "system", "contents": [{"type": "text", "text": part}]}
+                  for part in instructions[:128] if isinstance(part, str) and part.strip()
+                  ] if isinstance(instructions, (list, tuple)) else []
         self.emit("model_request", actor=actor, status="started", span=handle,
-                  payload={"messages": visible_messages(messages), "stream": bool(stream)},
+                  payload={"messages": visible_messages(messages), "system_instructions": system,
+                           "instructions_source": "sdk_options.instructions", "stream": bool(stream)},
                   metadata={"stream": bool(stream)})
         return handle
 
