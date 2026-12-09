@@ -6,7 +6,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 |---|---|---|---|
 | 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Integrated; separate smoke tracked for Phase 06 |
 | 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 live verified; 01.6.3 live critical path verified; 01.6.4 integrated/live verified; 01.6.5 integrated/live functional demonstration passed |
-| 01.7 | In progress | Execution journal, run controls, native tools | 01.7.1 integrated; 01.7.2 integrated/offline verified (PR #59; 212 tests); live gate pending |
+| 01.7 | In progress | Execution journal, run controls, native tools | 01.7.1–3 accepted (264 tests; normal live managed gate passed); next 01.7.4 |
 | 02 | After 01.7 | RAG knowledge and retrieval | Not started |
 | 03 | Coordinated after journal boundary | MCP + SQLite durable project memory | Not started |
 | 04 | After 01.7/02/03 | Interactive Streamlit workspace and inspector | Not started |
@@ -46,7 +46,7 @@ User approved all five enhancements on 2026-12-08. Implement sequentially before
 See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 - [x] 01.7.1 #51 journal schema, redaction, durable SQLite storage, retention/export; PR #58 merged, 199 tests passed.
 - [x] 01.7.2 #52 actual native messages, tool I/O, candidate/review history, metrics, ordered live events and replay; PR #59 merged; 212 tests, final/main CI passed. Real provider capture remains Phase 01.7 live gate.
-- [ ] 01.7.3 #53 business-grade execution controls (in progress): native admission, review whitespace normalization and separated metrics integrated (#61); model-turn cap and repeated rejection guard integrated (#62; 220 tests); application-managed candidate publication integrated (#64; 232 tests; successful live functional report); provider controls integrated (#66; 247 tests; normal live verified); shared manager, session caps, cancellation and recovery integrated (#68; 264 tests), real managed CLI gate pending.
+- [x] 01.7.3 #53 business-grade execution controls (accepted): native admission, review whitespace normalization and separated metrics integrated (#61); model-turn cap and repeated rejection guard integrated (#62; 220 tests); application-managed candidate publication integrated (#64; 232 tests; successful live functional report); provider controls integrated (#66; 247 tests; normal live verified); shared manager, session caps, cancellation and recovery integrated (#68; 264 tests), real managed CLI gate passed (43.527s, 29/30h, actual revise/re-review and recovery).
 - [ ] 01.7.4 #54 three optional deterministic native tools; live observable sample and offline replay.
 Integrated RAG waits until 01.7 accepted. Independent work only with owner coordination.
 

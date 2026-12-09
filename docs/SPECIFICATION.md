@@ -46,7 +46,7 @@ FR13 bounded opt-in interactive clarification using the existing supervisor (imp
 - FR21: three optional native read-only planning tools get_run_status, check_architecture_coverage, analyze_task_schedule, within existing budgets and least privilege; no substitute for check_candidate or Critic.
 - FR22: interactive Streamlit project/run workspace with actual live agent graph, Activity, Conversations/Tools, Feedback/Revisions, Plan, Metrics, history/replay, comparisons, user clarification and cancellation, scoped MCP project management and exports.
 
-See PHASE_01_7.md and PHASE_04.md. FR18/19 journal, native observable capture, metrics, local replay and export implemented/offline verified in #51/#52; normal live capture/provider path verified. FR20 integrated in #53E PR #68, offline CI passed; live managed path pending; FR21–22 planned. Single local user; no production multi-tenant auth, remote orchestration or SLA.
+See PHASE_01_7.md and PHASE_04.md. FR18/19 journal, native observable capture, metrics, local replay and export implemented/offline verified in #51/#52; normal live capture/provider path verified. FR20 integrated in #53E PR #68, offline CI and normal live managed path passed; FR21–22 planned. Single local user; no production multi-tenant auth, remote orchestration or SLA.
 
 ## Human oversight
 User provides goal and constraints; if necessary asks for clarification or accepts explicit assumptions. Trusted app scope decides permission to save selected project. User reviews advisory output and approves overwrites. No human needs to manually orchestrate agents.
