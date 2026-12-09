@@ -181,9 +181,6 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
             payload["coverage_feedback"] = coverage_feedback(requirements, tasks, architecture, settings.api_key)
         if reference is not None:
             payload["candidate_ref"] = reference
-        elif validation_observer is not None and payload["valid"]:
-            payload["valid"] = False
-            payload["errors"] = ["Validation did not receive an invocation-bound receipt"]
         return json.dumps(payload, allow_nan=False, ensure_ascii=True)
 
     shared = {"client": client}

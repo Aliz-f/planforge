@@ -85,6 +85,7 @@ class RunState:
         self.active_delegation = ContextVar("active_delegation", default=None)
         self.active_planner = ContextVar("active_planner", default=None)
         self.active_check = ContextVar("active_check", default=None)
+        self.open_planners: list[PlannerInvocation] = []
         self.accepted_candidate_digests = set()
         self.last_planner_error = None
         self.argument_rejections = Counter()
@@ -236,21 +237,25 @@ class RunState:
         """Issue a reference only for an invocation-bound native validation callback."""
         self.validation_callbacks += 1
         invocation, receipt = self.active_planner.get(), self.active_check.get()
-        if (invocation is None or receipt is None or not invocation.started or invocation.closed
-                or receipt.closed or receipt.callback_seen
-                or not any(item is receipt for item in invocation.checks)):
-            return None
-        receipt.callback_seen = True
+        bound = (invocation is not None and receipt is not None and invocation.started
+                 and not invocation.closed and not receipt.closed and not receipt.callback_seen
+                 and any(item is receipt for item in invocation.checks))
+        if bound:
+            receipt.callback_seen = True
         try:
             result = json.loads(result_json)
             if result.get("valid") is not True:
-                # The callback produces fixed validator messages, never raw model values.
+                # Trusted validator diagnostics remain available even if no receipt
+                # can be issued (including cancellation/timeout paths). They grant
+                # no validation, candidate, or dispatch evidence.
                 self.last_validation_errors = result["errors"][:16]
+                if not bound:
+                    return None
                 receipt.errors = self.last_validation_errors[:]
                 if self.capture is not None:
                     self.capture.validation(candidate_json, result)
                 return None
-            if result.get("valid") is True:
+            if result.get("valid") is True and bound:
                 candidate = decode_candidate(candidate_json)
                 if (self.latest_architecture is None or
                         fingerprint(candidate["architecture"]) != invocation.architecture_digest or
@@ -268,8 +273,9 @@ class RunState:
                 if self.capture is not None:
                     self.capture.validation(candidate_json, result, reference)
                 return reference
-        except (ValueError, TypeError, KeyError, RecursionError):
-            receipt.errors = ["Planner validation callback did not produce a candidate"]
+        except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
+            if bound:
+                receipt.errors = ["Planner validation callback did not produce a candidate"]
         return None
 
     def planner_selection(self, invocation, response):
@@ -661,6 +667,11 @@ class BoundTools(FunctionMiddleware):
         check_token = None
         if name == PLANNER_TOOL:
             invocation = PlannerInvocation(fingerprint(self.state.latest_architecture))
+            if self.state.open_planners:
+                invocation.overlapping = True
+                for pending in self.state.open_planners:
+                    pending.overlapping = True
+            self.state.open_planners.append(invocation)
             self.state.latest_planner_ref = None
             planner_token = self.state.active_planner.set(invocation)
         elif name == VALIDATION_TOOL:
@@ -687,6 +698,7 @@ class BoundTools(FunctionMiddleware):
                 self.state.active_check.reset(check_token)
             if planner_token is not None:
                 invocation.closed = True
+                self.state.open_planners = [item for item in self.state.open_planners if item is not invocation]
                 self.state.active_planner.reset(planner_token)
             if token is not None:
                 self.state.review_target.reset(token)
@@ -736,6 +748,14 @@ class BoundTools(FunctionMiddleware):
                       and response.get("candidate_ref") == receipt.reference)
                 if receipt is not None:
                     receipt.returned = ok
+                if response.get("valid") is True and not ok:
+                    errors = ["Validation did not receive an invocation-bound receipt"]
+                    if receipt is not None:
+                        receipt.errors = errors
+                    context.result = Message(role="user", contents=json.dumps({
+                        "valid":False,"errors":errors,"total_hours":None,
+                        "capacity_hours":self.state.review_context.get("capacity_hours"),
+                    }, ensure_ascii=True)).contents
         except (CandidateError, ValueError, TypeError, RecursionError):
             if name == CRITIC_TOOL:
                 critic_errors = ["critic: expected one strict JSON object; no Markdown, prose or duplicate keys"]
