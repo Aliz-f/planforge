@@ -5,6 +5,7 @@ import json
 from planforge.schemas import (MAX_CANDIDATE_CHARS, validate_architecture,
                                validate_requirement_records, validate_task_records)
 from planforge.validation import validate_plan
+from planforge.safety import contains_configured_secret
 from planforge.planning_analysis import analyze_schedule
 
 STATUS_TOOL = "get_run_status"
@@ -22,7 +23,7 @@ def rejected(code, errors=()):
 def safe_payload(value, secret=""):
     try:
         raw = json.dumps(value, ensure_ascii=False, allow_nan=False)
-        return len(raw) <= MAX_CANDIDATE_CHARS and not (secret and secret in raw)
+        return len(raw) <= MAX_CANDIDATE_CHARS and not contains_configured_secret(raw, secret)
     except (ValueError, TypeError, RecursionError, OverflowError):
         return False
 
@@ -62,10 +63,14 @@ def advisory_arguments_valid(name, arguments, secret=""):
     return not advisory_argument_errors(name, arguments, secret)
 
 
-def advisory_feedback(name, response, remaining, global_remaining):
+def advisory_feedback(name, response, remaining_by_tool, global_remaining):
     """Enrich an actual advisory result, without granting acceptance or new calls."""
     value = dict(response)
+    remaining = remaining_by_tool[name]
+    # Preserve the ADR-046 scalar contract and provide the complete trusted
+    # per-tool inventory separately, rather than losing it in the envelope.
     value["advisory_attempts_remaining"] = remaining
+    value["advisory_attempts_remaining_by_tool"] = dict(remaining_by_tool)
     value["tool_calls_remaining"] = global_remaining
     if remaining <= 0 or global_remaining <= 0:
         value["next_action"] = ("Do not call this optional tool again in this run. "

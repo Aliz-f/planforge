@@ -15,6 +15,7 @@ from agent_framework import AgentMiddleware, ChatMiddleware, FunctionMiddleware,
 
 from planforge.agents import ARCHITECT, ARCHITECT_TOOL, PLANNER, PLANNER_TOOL, SUPERVISOR, VALIDATION_TOOL, CRITIC, CRITIC_TOOL
 from planforge.critic import normalize_review_text, review_errors
+from planforge.safety import contains_configured_secret
 from planforge.risks import analyze_risks
 from planforge.planning_analysis import analyze_schedule
 from planforge.schemas import TraceEvent, decode_candidate, CandidateError, validate_architecture
@@ -199,6 +200,10 @@ class RunState:
         if monotonic() >= self.deadline:
             self.deny("Execution deadline exceeded")
 
+    def advisory_remaining(self):
+        return {name:max(0,ADVISORY_LIMIT-self.advisory_attempts[name])
+                for name in sorted(ADVISORY_TOOLS)}
+
     def advisory_status(self):
         policy = self.provider_policy
         candidate = self.current_candidate()
@@ -210,8 +215,7 @@ class RunState:
                 "specialist_attempts_remaining":{name:max(0,self.max_delegations-self.delegations[name])
                     for name in DELEGATES if name != CRITIC_TOOL or self.critic_enabled},
                 "validation_attempts_remaining":max(0,self.max_validation_attempts-self.validation_attempts),
-                "advisory_attempts_remaining":{name:max(0,ADVISORY_LIMIT-self.advisory_attempts[name])
-                    for name in sorted(ADVISORY_TOOLS)},
+                "advisory_attempts_remaining":self.advisory_remaining(),
                 "transport_attempts_remaining":max(0,policy.max_attempts-policy.attempts) if policy and policy.enabled else None,
                 "transport_retries_remaining":max(0,policy.max_retries-policy.retries) if policy and policy.enabled else None,
                 "architecture_available":self.latest_architecture is not None,
@@ -338,7 +342,7 @@ class RunState:
             return None, None, "planner_latest_validation_failed"
         if not isinstance(response, dict):
             return None, None, "planner_response_invalid"
-        if self.secret and self.secret in json.dumps(response, ensure_ascii=False):
+        if contains_configured_secret(response, self.secret):
             return None, None, "planner_response_unsafe"
         reference = last.reference
         candidate = self.candidates[reference]
@@ -719,7 +723,7 @@ class BoundTools(FunctionMiddleware):
             diagnostics = (["This optional tool has no attempts remaining"] if capped else
                            ["Tool is not available to the current role"] if actor != owner else errors)
             notice = advisory_feedback(name, rejected(code, diagnostics),
-                max(0,ADVISORY_LIMIT-state.advisory_attempts[name]),
+                state.advisory_remaining(),
                 max(0,state.max_tool_calls-state.calls))
             context.result = Message(role="user",contents=json.dumps(notice,ensure_ascii=True)).contents
             if capture is not None:
@@ -750,7 +754,7 @@ class BoundTools(FunctionMiddleware):
             capture.raw_tool_result(context.result)
             capture.mark_tool(ok,reason_code=None if ok else "advisory_draft_rejected")
         notice = advisory_feedback(name, response,
-            max(0,ADVISORY_LIMIT-state.advisory_attempts[name]),
+            state.advisory_remaining(),
             max(0,state.max_tool_calls-state.calls))
         context.result = Message(role="user",contents=json.dumps(notice,ensure_ascii=True)).contents
         state.event(owner,"tool_end",name,"ok" if ok else "error",start)
@@ -767,7 +771,7 @@ class BoundTools(FunctionMiddleware):
         unsafe = False
         if self.state.secret and isinstance(arguments, Mapping):
             try:
-                if self.state.secret in json.dumps(dict(arguments), ensure_ascii=False):
+                if contains_configured_secret(dict(arguments), self.state.secret):
                     unsafe = self.state.recovery_forbidden = True
             except (TypeError, ValueError, RecursionError):
                 unsafe = self.state.recovery_forbidden = True
@@ -900,7 +904,7 @@ class BoundTools(FunctionMiddleware):
                 if not dispatch[0]:
                     self.state.delegations[name] -= 1
         raw_result = context.result
-        if self.state.secret and self.state.secret in content_text(raw_result):
+        if contains_configured_secret(content_text(raw_result), self.state.secret):
             self.state.recovery_forbidden = True
         if capture is not None:
             capture.raw_tool_result(raw_result)
@@ -916,11 +920,11 @@ class BoundTools(FunctionMiddleware):
         response = None
         try:
             response = decode_candidate(content_text(context.result))
-            if self.state.secret and self.state.secret in json.dumps(response,ensure_ascii=False):
+            if contains_configured_secret(response, self.state.secret):
                 self.state.recovery_forbidden = True
             if name == ARCHITECT_TOOL:
                 architecture_errors = (["architecture: unsafe credential content"]
-                    if self.state.secret and self.state.secret in json.dumps(response, ensure_ascii=False)
+                    if contains_configured_secret(response, self.state.secret)
                     else validate_architecture(response))
                 if not architecture_errors and response["source_ids"]:
                     architecture_errors.append("Unobserved knowledge source")
@@ -928,8 +932,7 @@ class BoundTools(FunctionMiddleware):
                 for error in architecture_errors[:16]:
                     self.state.diagnostic(error)
             elif name == CRITIC_TOOL:
-                unsafe_raw = (self.state.secret and
-                              self.state.secret in json.dumps(response, ensure_ascii=False))
+                unsafe_raw = contains_configured_secret(response, self.state.secret)
                 response = normalize_review_text(response)
                 critic_errors = (["critic: unsafe credential content"] if unsafe_raw else
                                  review_errors(response, target[1], self.state.secret) if target

@@ -18,3 +18,7 @@ outputs/
 *.pem
 *.key
 .DS_Store
+
+# Local diagnostic exports (use outputs/ for other generated reports).
+/journal-*.json
+/fresh-run.json

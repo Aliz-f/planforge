@@ -9,6 +9,7 @@ from typing import cast
 from planforge.agents import SUPERVISOR, CRITIC_TOOL, build_agents
 from planforge.clarification import MAX_ROUNDS, validate_history, valid_notice
 from planforge.config import Settings
+from planforge.safety import contains_configured_secret
 from planforge.rendering import render_markdown
 from planforge.planning_analysis import analyze_schedule
 from planforge.risks import analyze_risks
@@ -76,8 +77,8 @@ def _limit_action(state):
     return "Simplify the request or adjust the configured execution limits."
 
 
-def _contains_key(text: str, settings: Settings) -> bool:
-    return bool(settings.api_key and settings.api_key in text)
+def _contains_key(value, settings: Settings) -> bool:
+    return contains_configured_secret(value, settings.api_key)
 
 
 def _premature_review_reference(text, state, capacity, settings):
@@ -92,7 +93,7 @@ def _premature_review_reference(text, state, capacity, settings):
         return None
     try:
         draft = decode_candidate(text)
-        if _contains_key(json.dumps(draft, ensure_ascii=False), settings):
+        if _contains_key(draft, settings):
             return None
         if set(draft) == {"candidate_ref"}:
             if draft["candidate_ref"] != reference:
@@ -215,7 +216,7 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                                recovery_code="invalid_supervisor_json" if not state.last_validation_errors else None)
             # A credential could be hidden in escaped JSON text; inspect the
             # decoded representation before exposing it through either format.
-            if _contains_key(json.dumps(draft, ensure_ascii=False), settings):
+            if _contains_key(draft, settings):
                 return finish("error", capacity, "Unsafe model response.",
                                "Retry without sensitive data.", state=state)
             if draft == {"select": FINAL_SELECTION} or set(draft) == {"candidate_ref"}:
@@ -226,7 +227,7 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                                    "Use an application-published candidate; retry only if planning can be corrected.", state=state,
                                    recovery_code=state.recovery_hint() or ("invalid_final_selection" if state.current_candidate() is not None and not state.last_validation_errors else None))
                 draft = resolved
-                if _contains_key(json.dumps(draft, ensure_ascii=False), settings):
+                if _contains_key(draft, settings):
                     return finish("error", capacity, "Unsafe model response.",
                                    "Retry without sensitive data.", state=state)
             if "questions" in draft:

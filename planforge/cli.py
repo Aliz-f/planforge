@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -29,7 +30,7 @@ def parser() -> argparse.ArgumentParser:
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument("--request", help="Project description (never include credentials).")
     source.add_argument("--sample", action="store_true", help="Run the real planner on a synthetic task-manager request; default capacity 30 hours.")
-    source.add_argument("--journal-list", action="store_true", help="List local journal runs as JSON without calling a model.")
+    source.add_argument("--journal-list", action="store_true", help="List up to 100 most recent local journal runs as JSON without calling a model.")
     source.add_argument("--journal-show", metavar="RUN_ID", help="Export the redacted journal for a run as JSON, without calling a model.")
     p.add_argument("--retry-run", metavar="RUN_ID", help="Explicit fresh session linked to a finished unsuccessful run; supply --request or --sample again.")
     p.add_argument("--journal-mode", choices=("detailed","metadata"), help="Capture policy; operator metadata policy cannot be overridden.")
@@ -123,10 +124,13 @@ def main(argv: list[str] | None = None) -> int:
         # never a model-selected path or a persistence/MCP operation.
         if args.output is not None:
             try:
-                with args.output.open("x", encoding="utf-8") as handle:
+                # Exclusive creation with owner-only permissions even under a
+                # permissive umask; never overwrite existing files or symlinks.
+                with open(args.output, "x", encoding="utf-8",
+                          opener=lambda path, flags: os.open(path, flags, 0o600)) as handle:
                     handle.write(output)
             except OSError:
-                print("ERROR: Could not create the requested output file; no existing file was overwritten.", file=sys.stderr)
+                print("ERROR: Could not write the requested new output file; a partial new file may remain. No existing file was overwritten.", file=sys.stderr)
                 return 1
         print(output, end="")
         return exit_code
