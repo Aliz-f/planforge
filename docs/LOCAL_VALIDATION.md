@@ -242,3 +242,5 @@ Run locked offline suite; new journal tests use temporary SQLite DBs and actual 
 Replace RUN_ID with printed stderr ID; inspect terminal record, request, actual roles/messages, tool args/results, rejected/accepted artifacts, final summary and token coverage. Never send raw sensitive journal to chat/issue; share safe summary and counts/diagnostics only. Offline replay works without VPN; live verification separate. No rerun required solely for old phase 01.6 evidence.
 
 Corrected native capture CI 48257614538 passed 211 tests. Final integration revision adds active cursor regression and run ID at creation. Use actual --journal-list/--journal-show after provider execution or in another terminal while the run is active. Do not equate complete journal status with complete plan status, nor share unreviewed full raw project text. Keep #53 lifecycle and #54 final live gate separate.
+
+#59 is merged and final 212-test CI/main push CI succeeded. Actual campus journal capture is the remaining live check; run the documented sample and inspect the safe local summary. Next implementation #53. Do not send complete sensitive journal exports or .env values.
