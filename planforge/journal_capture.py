@@ -282,15 +282,14 @@ class ExecutionCapture:
             handle.reason_code = "invalid_tool_arguments"
             self.counts["tool_argument_rejected"] += 1
 
-    def raw_tool_result(self, value):
+    def raw_tool_result(self, value, *, result_metadata=None):
         handle = self.parent_tool()
         if handle is None:
             return
         self.counts["tool_native_returned"] += 1
+        meta = {"tool_name":handle.tool_name,"stage":"native_result",**(result_metadata or {})}
         self.emit("tool_result", actor=handle.actor, span=handle,
-                  payload={"tool_name": handle.tool_name, "stage": "native_result",
-                           "result": visible_value(value)},
-                  metadata={"tool_name": handle.tool_name, "stage": "native_result"})
+                  payload={**meta,"result":visible_value(value)},metadata=meta)
 
     def mark_tool(self, ok, *, reason_code=None):
         handle = self.parent_tool()

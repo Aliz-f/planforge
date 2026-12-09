@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Literal, TypedDict, cast
+from typing import Literal, NotRequired, TypedDict, cast
 
 from planforge.validation import validate_plan
 
@@ -148,6 +148,13 @@ class CriticReview(TypedDict):
     summary: str
     findings: list[CriticFinding]
 
+class RetrievedChunk(TypedDict):
+    id: str
+    text: str
+    source: str
+    score: float
+
+
 class PlanResult(TypedDict):
     status: Status
     project_id: str | None
@@ -169,6 +176,7 @@ class PlanResult(TypedDict):
     risk_register: list[RiskEntry]
     critic_requested: bool
     critic_review: CriticReview | None
+    knowledge_sources: NotRequired[list[RetrievedChunk]]
 
 class CandidateError(ValueError):
     """Fixed, safe diagnostic text; never contains raw model output."""

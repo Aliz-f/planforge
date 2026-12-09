@@ -52,8 +52,12 @@ def _result(status: Status, capacity, reason, next_action, *, state=None, valida
         "scope_optimization": state.scope_for(candidate) if state and candidate and status == "complete" else None,
         "critic_requested": critic_requested,
         "critic_review": state.review_for(candidate) if state and candidate and status == "complete" and critic_requested else None,
-        "risk_register": analyze_risks(candidate, capacity) if candidate and status == "complete" and validation and validation["valid"] else [],
+        "risk_register": analyze_risks(candidate, capacity, known_source_ids=state.candidate_source_ids(candidate) if state else frozenset()) if candidate and status == "complete" and validation and validation["valid"] else [],
     }
+    if state is not None and candidate is not None and status == "complete":
+        sources = state.candidate_source_records(candidate)
+        if sources:
+            result["knowledge_sources"] = sources
     result["markdown"] = render_markdown(result)
     return result
 
@@ -102,7 +106,7 @@ def _premature_review_reference(text, state, capacity, settings):
             pass
         elif fingerprint(draft) != fingerprint(candidate):
             return None
-        if not validate_candidate(candidate, capacity)["valid"]:
+        if not validate_candidate(candidate, capacity, known_source_ids=state.candidate_source_ids(candidate))["valid"]:
             return None
     except (ValueError, TypeError, RecursionError, OverflowError):
         return None
@@ -168,6 +172,9 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                                   middleware=middleware,provider_policy=policy,
                                   validation_observer=state.record_validation,
                                   status_provider=state.advisory_status,
+                                  planner_sources_provider=state.planner_source_ids,
+                                  draft_sources_provider=state.draft_source_ids,
+                                  retrieval_observer=state.record_retrieval_callback,
                                   architecture_provider=lambda: state.latest_architecture,
                                   revision_provider=lambda: (state.latest_review[0] if state.latest_review
                                       and state.latest_review[1]['verdict']=='revise' else None),
@@ -259,7 +266,7 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                                    recovery_code=hint,
                                    validation={"valid":False,"total_hours":None,"capacity_hours":capacity,
                                                "errors":state.failure_errors("No accepted candidate selected")})
-            checked = validate_candidate(draft, capacity)
+            checked = validate_candidate(draft, capacity, known_source_ids=state.candidate_source_ids(draft))
             if run_context is not None:
                 run_context.emit("validation", status="ok" if checked["valid"] else "error",
                                  payload={"stage":"final_structural_validation","validation":checked},

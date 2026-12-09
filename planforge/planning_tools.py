@@ -87,7 +87,7 @@ def advisory_feedback(name, response, remaining_by_tool, global_remaining):
     return value
 
 
-def architecture_coverage(requirements, architecture, *, secret=""):
+def architecture_coverage(requirements, architecture, *, secret="", known_source_ids=frozenset()):
     """Check proposed mapping, not original intent or acceptance.
 
     No trusted extracted original requirement records exist at this stage:
@@ -110,7 +110,7 @@ def architecture_coverage(requirements, architecture, *, secret=""):
         errors.append("Mandatory requirement missing from architecture")
     if unknown:
         errors.append("Unknown requirement reference")
-    if architecture["source_ids"]:
+    if any(source not in known_source_ids for source in architecture["source_ids"]):
         errors.append("Unobserved knowledge source")
     return {"advisory":True,"ok":True,"valid":not errors,"basis":"supplied_draft_requirements",
             "covered_requirement_ids":sorted(mapped & known),

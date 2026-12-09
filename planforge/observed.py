@@ -26,6 +26,7 @@ def _safe_snapshot(settings, capacity, critic_enabled, history, mode):
             "interactive": history is not None, "capture_mode": mode,
             "run_timeout_seconds": settings.run_timeout_seconds,
             "max_tool_calls": settings.max_tool_calls, "max_revisions": settings.max_revisions,
+            "rag_top_k": settings.rag_top_k,
             "max_model_turns": settings.max_model_turns,
             "provider_attempt_timeout_seconds":settings.provider_attempt_timeout_seconds,
             "max_provider_retries":settings.max_provider_retries,
