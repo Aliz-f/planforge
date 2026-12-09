@@ -52,3 +52,12 @@ Fixed policy: 256 KiB payload/event, 2000 events/run plus reserved terminal capa
 Provider controls integrated via PR #66; 247 offline tests passed. The two provider settings take effect automatically with the defaults in existing environments. Managed native calls use direct configured endpoint without ambient proxies. Session aggregate enforcement is integrated in #53E, below.
 
 #53E: the new queue setting applies automatically. Interactive session limits derive from unchanged operator settings: at most 3 turns, 48 tools/120 model turns/126 transport attempts/6 retries/540 active seconds by default; ordinary session one turn. These are native execution ceilings, not guarantees of wall-clock completion including cleanup. Human/queue wait excluded. Workspace ownership requires POSIX local filesystem; no configured active-run variable or proxy/fallback change.
+
+## Automatic workflow recovery (ADR-042 / #71, branch implementation)
+
+| Setting | Default | Accepted values |
+|---|---|---|
+| PLANFORGE_AUTO_RETRY_RUN | false | true or false (lowercase) |
+| PLANFORGE_MAX_RUN_RETRIES | 1 | integer 0–1 |
+
+Both must permit recovery. Managed sessions reserve at most one additional full turn; default one-shot ceilings with recovery enabled are 2 runs, 32 tool calls, 80 model turns, 84 transport attempts, 4 transport retries and 360 active seconds. Interactive sessions reserve at most 4 runs with only two answered clarification rounds. Each run retains existing limits. These are upper bounds, not actual usage. No new provider retries are implied within a logical turn. Never enable recovery to bypass Retry-After, cancellation or validation. CI/merge pending.

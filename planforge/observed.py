@@ -116,7 +116,10 @@ async def run_observed_plan(request, project_id, allow_save, settings, *,
         metrics = capture.metrics()
         if prior_usage is not None:
             metrics["session_usage"] = session_usage(prior_usage,metrics)
-        code = capture.runtime.recovery_code if capture.runtime is not None else None
+        code = (capture.runtime.recovery_code if capture.runtime is not None
+                and result["status"] in ("error", "incomplete")
+                and not result["clarification_questions"]
+                and "Execution deadline exceeded" not in result["reason"] else None)
         metrics["workflow_recovery_code"] = code
         capture.emit("metrics", payload=metrics, metadata=metrics)
         status = result["status"]

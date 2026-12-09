@@ -748,6 +748,7 @@ class BoundTools(FunctionMiddleware):
         checked_reference = None
         architecture_errors = []
         critic_errors = []
+        response = None
         try:
             response = decode_candidate(content_text(context.result))
             if self.state.secret and self.state.secret in json.dumps(response,ensure_ascii=False):
@@ -844,7 +845,11 @@ class BoundTools(FunctionMiddleware):
                     }, ensure_ascii=True)).contents
             else:
                 self.state.diagnostic(f"{name} returned no accepted specialist artifact")
-                if name==ARCHITECT_TOOL:
+                if (not observed or (isinstance(response, dict) and
+                        (set(response) == {"reason", "next_action"} or "questions" in response))):
+                    # No proven malformed specialist output, or an explicit decline.
+                    self.state.recovery_hints.pop(name,None)
+                elif name==ARCHITECT_TOOL:
                     self.state.recovery_hints[name] = "invalid_architect_output"
                 elif name==CRITIC_TOOL:
                     self.state.recovery_hints[name] = "invalid_critic_output"

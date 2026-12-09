@@ -72,3 +72,15 @@ class ConfigTests(unittest.TestCase):
         for value in ("-1","11","invalid"):
             with self.assertRaises(ValueError):
                 Settings.from_env({"PLANFORGE_MAX_QUEUED_RUNS":value})
+
+
+    def test_workflow_recovery_settings(self):
+        s = Settings.from_env({})
+        self.assertEqual((s.auto_retry_run, s.max_run_retries), (False, 1))
+        s = Settings.from_env({"PLANFORGE_AUTO_RETRY_RUN":"true", "PLANFORGE_MAX_RUN_RETRIES":"0"})
+        self.assertEqual((s.auto_retry_run, s.max_run_retries), (True, 0))
+        for name,value in (("PLANFORGE_AUTO_RETRY_RUN","yes"),
+                           ("PLANFORGE_MAX_RUN_RETRIES","2"),
+                           ("PLANFORGE_MAX_RUN_RETRIES","-1")):
+            with self.subTest(name=name,value=value), self.assertRaises(ValueError):
+                Settings.from_env({name:value})
