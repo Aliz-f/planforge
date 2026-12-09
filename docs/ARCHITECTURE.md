@@ -122,16 +122,16 @@ flowchart TD
 ```
 
 ### Native agent inventory for final agent-table deliverable (Phase 07)
-| Native role | Responsibility | Tools available in Phase 01.6 | Pattern |
+| Native role | Responsibility | Tools available in Phase 01.7.4 | Pattern |
 |---|---|---|---|
-| RequirementsEngineer | Requirements, clarification, dynamic orchestration, final selection | consult_architect, consult_planner; consult_critic only when opted in | Supervisor / hierarchical |
-| SoftwareArchitect | Architecture selection, alternatives, requirement mapping | None (RAG search planned in Phase 02) | Specialist agent-as-tool |
-| ProjectPlanner | Task graph, estimates, acceptance criteria, bounded revision | check_candidate (typed deterministic validation, scope reduction) | Generator specialist |
+| RequirementsEngineer | Requirements, clarification, dynamic orchestration, final selection | consult_architect, consult_planner, get_run_status; consult_critic only when opted in | Supervisor / hierarchical |
+| SoftwareArchitect | Architecture selection, alternatives, requirement mapping | check_architecture_coverage (RAG search planned in Phase 02) | Specialist agent-as-tool |
+| ProjectPlanner | Task graph, estimates, acceptance criteria, bounded revision | check_candidate (typed deterministic validation, scope reduction), analyze_task_schedule | Generator specialist |
 | PlanCritic | Independent semantic review, concrete findings and approve/revise feedback | None | Generator–Critic, opt-in native agent-as-tool |
 
-This inventory is the implemented role description, not the final submitted PPTX. All enabled roles use the same configured Lehmus model via native framework; independent role/prompt, not separate trained model. Live Critic evidence pending.
+This inventory is the implemented role description, not the final submitted PPTX. All enabled roles use the same configured Lehmus model via native framework; independent role/prompt, not separate trained model. Native Critic and managed capture have live functional evidence; the post-audit corrected gate and optional advisory live invocation evidence remain pending.
 
-## Target operational architecture (ADR-033/034, planned)
+## Operational architecture (ADR-033/034; core implemented, UI/MCP planned)
 
 ```mermaid
 flowchart TD
@@ -149,7 +149,7 @@ flowchart TD
   TOOLS --> PM[(Project SQLite via scoped MCP)]
 ```
 
-Phase 01.7 adds separate journal, run lifecycle, cancellation, model/session/retry caps, no-progress guard and advisory native tools. All hooks observe actual messages/tool boundaries; no fabricated timeline or forced specialist sequence. Existing compact trace stays; full observable capture is a separate bounded redacted journal (not hidden reasoning or project memory). Phase 02/03 integrate their tools into the same budgets/event sink; project DB remains distinct. Phase 04 local dashboard reads journal by ordered cursor and uses shared run manager/project service; no independent agent execution. See PHASE_01_7.md and PHASE_04.md for exact planned inventory and controls. Current inventory above remains correct until #54 implementation; target 6 default/7 opt-in tools before RAG. No enterprise SaaS or external telemetry.
+Phase 01.7 adds separate journal, run lifecycle, cancellation, model/session/retry caps, no-progress guard and advisory native tools. All hooks observe actual messages/tool boundaries; no fabricated timeline or forced specialist sequence. Existing compact trace stays; full observable capture is a separate bounded redacted journal (not hidden reasoning or project memory). Phase 02/03 integrate their tools into the same budgets/event sink; project DB remains distinct. Phase 04 local dashboard reads journal by ordered cursor and uses shared run manager/project service; no independent agent execution. See PHASE_01_7.md and PHASE_04.md for exact planned inventory and controls. Current inventory is 6 default/7 opt-in tools after #74; Phase 02/03 add tools only after acceptance. No enterprise SaaS or external telemetry.
 
 ## Implemented journal and native capture boundary (#51/#52)
 Phase 01.7.1 PR #58 merged at d17a503702aebc202a7d35a7b88bdd84dc61dd21; original source tip 61dee68000996a34124b69babd6ff9dd87325dc3 verified second parent and retained feat/p01-07-01-journal. Initial CI 48255519640 failed on missing MAX_EVENTS import; corrected, added cross-connection alias regression. Final CI 48255702067/job 148136754399 passed 199 tests in 3.127s, locked sync/compile/import/unchanged lock; issue #51 closed.
@@ -171,3 +171,6 @@ Only the shared manager may schedule one additional fresh native run under opt-i
 
 ## Native read-only advisory boundary (ADR-044)
 Supervisor status, architect draft coverage and planner draft schedule are native SDK FunctionTools attached only to their owning agents. BoundTools admits and observes them under existing shared run limits; independent Critic remains tool-free. No extra required model turns, no alternative acceptance route. Pure planning_tools uses shared schemas and deterministic CPM, with trusted capacity and current RunState only. Advisory results cannot create candidate references, set approval or modify a draft. ADR-043 retains trusted latest reviewed candidate for the existing validation boundary, requiring task-specific reasons for decreases rather than mutating estimates.
+
+## Phase 01 audit corrections (ADR-045)
+ObserveAgents delivers original request/history/trusted capacity to both specialists in addition to the native delegation task, selected architecture and prior review. Original natural-language intent is still a semantic check, not a deterministic parser. BoundTools rejects stale final selection against latest accepted digest, unknown source IDs and unsafe architecture, and requires exact raw check_candidate fields; malformed checks consume both global and validation budgets and invalidate that invocation's latest receipt. Current structural rejection state is superseded only by actual matching native validation return. Empty finalized Critic content remains rejected; classify only current-candidate malformed output when no known current revise verdict or unresolved validation/unsafe failure. RunManager retains existing one-linked-recovery ceiling. Journal stores rejected attempts and separates execution errors from specialist artifact rejections. See PHASE_01_AUDIT.md.
