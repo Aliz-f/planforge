@@ -34,3 +34,6 @@ Audited remote main 208559630555eb0f006719a870394ff4bf32e65c, recursive tree (no
 - Separate project DB and execution journal; detailed default, safe redaction/omission, no hidden reasoning or raw transport dump; persistent run/session lifecycle.
 - Existing code/test baseline remains 187 passing tests as of prior PR #50 CI 48185448610; main push CI 48185572625 also succeeded; this plan PR must pass same CI. No local or campus run in planning session.
 - Prior dates were proposed; expanded scope requires team re-estimation and official deadline confirmation. Do not assign B/C without coordination. Work item #51 is next; no new code started.
+
+## Follow-up audit (01.7.1)
+Remote main unchanged since roadmap merge 8e9e73b5; actual main push CI 48189218214 passed. No open PRs or active feature branch conflicts at session start. Re-read active requirements, code/config/test inventory and issue dependencies. Fixed stale next-RAG statement and minor AGENTS list punctuation; historical evidence retained. Current dependency pin unchanged. Implement #51 as separate SQLite journal, no overlap with #8 project repository. Local checkout and team assignments not accessible; no secret inspection.

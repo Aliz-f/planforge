@@ -28,3 +28,20 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(Settings.from_env({"LEHMUS_API_MODE":"chat_completions"}).api_mode, "chat_completions")
         with self.assertRaises(ValueError):
             Settings.from_env({"LEHMUS_API_MODE":"invalid"})
+
+    def test_journal_settings(self):
+        s = Settings.from_env({})
+        self.assertEqual(s.journal_db_path.name,"execution.sqlite3")
+        self.assertNotEqual(s.journal_db_path,s.db_path)
+        self.assertEqual((s.journal_mode,s.journal_retention_days,s.journal_max_runs,
+                          s.journal_max_mib,s.journal_run_mib),("detailed",30,100,1024,32))
+        self.assertEqual(Settings.from_env({"PLANFORGE_JOURNAL_MODE":"metadata"}).journal_mode,"metadata")
+        for name,value in (("PLANFORGE_JOURNAL_DB_PATH","../escape.db"),
+                           ("PLANFORGE_JOURNAL_DB_PATH","data/planforge.sqlite3"),
+                           ("PLANFORGE_JOURNAL_MODE","invalid"),
+                           ("PLANFORGE_JOURNAL_RETENTION_DAYS","0"),
+                           ("PLANFORGE_JOURNAL_MAX_RUNS","1001"),
+                           ("PLANFORGE_JOURNAL_MAX_MIB","63"),
+                           ("PLANFORGE_JOURNAL_RUN_MIB","65")):
+            with self.subTest(name=name),self.assertRaises(ValueError):
+                Settings.from_env({name:value})

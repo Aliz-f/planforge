@@ -41,6 +41,12 @@ class Settings:
     db_path: Path
     log_level: str
     ui_port: int
+    journal_db_path: Path
+    journal_mode: str
+    journal_retention_days: int
+    journal_max_runs: int
+    journal_max_mib: int
+    journal_run_mib: int
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None):
@@ -72,6 +78,16 @@ class Settings:
         level = e.get("PLANFORGE_LOG_LEVEL", "INFO")
         if level not in {"DEBUG", "INFO", "WARNING", "ERROR"}:
             raise ValueError("PLANFORGE_LOG_LEVEL is invalid")
+        journal_db = _path(e, "PLANFORGE_JOURNAL_DB_PATH", "data/execution.sqlite3", "data")
+        if journal_db.suffix not in {".db", ".sqlite3"} or journal_db == db:
+            raise ValueError("PLANFORGE_JOURNAL_DB_PATH must be a separate .db or .sqlite3")
+        mode = e.get("PLANFORGE_JOURNAL_MODE", "detailed")
+        if mode not in {"detailed", "metadata"}:
+            raise ValueError("PLANFORGE_JOURNAL_MODE is invalid")
+        total_mib = _int(e, "PLANFORGE_JOURNAL_MAX_MIB", 1024, 64, 4096)
+        run_mib = _int(e, "PLANFORGE_JOURNAL_RUN_MIB", 32, 1, 64)
+        if run_mib > total_mib:
+            raise ValueError("Journal run quota cannot exceed total quota")
         return cls(key, url, model, api_mode,
             _int(e,"PLANFORGE_RUN_TIMEOUT_SECONDS",180,15,600),
             _int(e,"PLANFORGE_MAX_INPUT_CHARS",8000,256,32000),
@@ -79,7 +95,9 @@ class Settings:
             _int(e,"PLANFORGE_MAX_REVISIONS",2,0,5),
             _int(e,"PLANFORGE_RAG_TOP_K",3,1,10),
             _path(e,"PLANFORGE_KNOWLEDGE_DIR","knowledge_base","knowledge_base"),
-            db, level, _int(e,"PLANFORGE_UI_PORT",8501,1024,65535))
+            db, level, _int(e,"PLANFORGE_UI_PORT",8501,1024,65535),
+            journal_db, mode, _int(e,"PLANFORGE_JOURNAL_RETENTION_DAYS",30,1,365),
+            _int(e,"PLANFORGE_JOURNAL_MAX_RUNS",100,1,1000), total_mib, run_mib)
 
     def require_key(self):
         if not self.api_key:
