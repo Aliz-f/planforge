@@ -2,6 +2,7 @@
 import json
 import math
 import os
+import shutil
 from dataclasses import replace
 from planforge.config import Settings
 from pathlib import Path
@@ -132,12 +133,13 @@ class RagTests(unittest.TestCase):
 
     def test_depth_and_entry_limits(self):
         path = self.put("a/b/c/d/e/f.md", document())
-        with self.assertRaises(KnowledgeCorpusError):
+        with self.assertRaisesRegex(KnowledgeCorpusError, "^knowledge_depth_limit$"):
             self.index()
         path.unlink()
+        shutil.rmtree(self.root / "a")
         for i in range(257):
             self.put(f"x{i}.txt", "")
-        with self.assertRaises(KnowledgeCorpusError):
+        with self.assertRaisesRegex(KnowledgeCorpusError, "^knowledge_entry_limit$"):
             self.index()
 
     def test_chunking_and_inert_text(self):
@@ -193,13 +195,13 @@ class RagTests(unittest.TestCase):
     def test_document_and_total_byte_limits(self):
         for i in range(65):
             self.put(f"{i}.md", document(f"doc-{i}"))
-        with self.assertRaises(KnowledgeCorpusError):
+        with self.assertRaisesRegex(KnowledgeCorpusError, "^knowledge_document_limit$"):
             self.index()
         for path in self.root.glob("*.md"):
             path.unlink()
         for i in range(17):
-            self.put(f"{i}.md", document(f"doc-{i}", body="x"*63000))
-        with self.assertRaises(KnowledgeCorpusError):
+            self.put(f"{i}.md", document(f"doc-{i}", body="Text" + "\n"*63000))
+        with self.assertRaisesRegex(KnowledgeCorpusError, "^knowledge_byte_limit$"):
             self.index()
 
     def test_weak_match_excluded(self):
@@ -208,6 +210,6 @@ class RagTests(unittest.TestCase):
 
     def test_chunk_count_limit(self):
         body = "\n".join(f"## Section {i} {{#s{i}}}\nText" for i in range(257))
-        self.put("a.md", document(body=body))
-        with self.assertRaises(KnowledgeCorpusError):
+        self.put("a.md", document(body="Text\n" + body))
+        with self.assertRaisesRegex(KnowledgeCorpusError, "^knowledge_chunk_limit$"):
             self.index()
