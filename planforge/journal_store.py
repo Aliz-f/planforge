@@ -57,7 +57,7 @@ _CONTROL_SCHEMA = """CREATE TABLE IF NOT EXISTS managed_runs (
     updated_at TEXT NOT NULL
 )"""
 _UNPROTECTED = ("NOT EXISTS (SELECT 1 FROM managed_runs m "
-                "WHERE m.run_id=runs.run_id AND m.session_state='waiting_for_input')")
+                "WHERE m.run_id=runs.run_id AND m.session_state IN ('waiting_for_input','recovering'))")
 
 
 def _submission_key(value):
@@ -204,7 +204,8 @@ class JournalStore:
 
     def create_run(self, *, session_id=None, project_id=None, parent_run_id=None,
                    attempt=1, capture_mode="detailed", settings_snapshot=None,
-                   submission_id=None, continue_run_id=None) -> RunRecord:
+                   submission_id=None, continue_run_id=None,
+                   recovery_run_id=None,recovery_code=None) -> RunRecord:
         if capture_mode not in MODES:
             raise JournalError("Invalid journal capture mode")
         session_id = check_id(session_id) if session_id is not None else new_id()
@@ -213,8 +214,12 @@ class JournalStore:
         check_int(attempt, 1, 1000)
         managed = submission_id is not None
         key = _submission_key(submission_id) if managed else None
-        if continue_run_id is not None and not managed:
+        if (continue_run_id is not None or recovery_run_id is not None) and not managed:
             raise JournalError("Continuation requires managed execution")
+        if recovery_run_id is not None and (continue_run_id is not None or recovery_code not in (
+                'transient_provider_exhausted','invalid_specialist_arguments','invalid_architect_output',
+                'invalid_critic_output','candidate_publication_failed','invalid_supervisor_json','invalid_final_selection')):
+            raise JournalError('Invalid automatic recovery linkage')
         run_id, now = new_id(), utc_now()
         # Settings are trusted operator metadata, but never exempt from redaction.
         clean = Redactor(self._secret).clean(settings_snapshot or {},
@@ -236,6 +241,21 @@ class JournalStore:
                     raise JournalError("Clarification continuation is not eligible")
                 db.execute("UPDATE managed_runs SET session_state='continued',updated_at=? WHERE run_id=?",
                            (now, continue_run_id))
+            if recovery_run_id is not None:
+                previous = db.execute(
+                    "SELECT r.*,m.session_state FROM runs r JOIN managed_runs m USING(run_id) WHERE run_id=?",
+                    (check_id(recovery_run_id),)).fetchone()
+                if (previous is None or previous["state"] not in ("failed","incomplete")
+                        or previous["session_state"]!=previous["state"]
+                        or previous["journal_status"] not in ("complete","metadata")
+                        or previous["session_id"]!=session_id or previous["attempt"]+1!=attempt
+                        or previous["project_id"]!=project_id or parent_run_id!=recovery_run_id):
+                    raise JournalError("Automatic recovery predecessor is not eligible")
+                # Protect the predecessor during reservation/purge, only inside
+                # this transaction; either the child and link commit together
+                # or neither does.
+                db.execute("UPDATE managed_runs SET session_state='recovering',updated_at=? WHERE run_id=?",
+                           (now,recovery_run_id))
             self._purge(db, reserve=self.policy.run_bytes)
             state = "queued" if managed else "running"
             db.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
@@ -246,6 +266,15 @@ class JournalStore:
             if managed:
                 db.execute("INSERT INTO managed_runs VALUES (?,?,?,?)", (run_id,key,"queued",now))
                 self._lifecycle_event(db,row,"queued")
+                if recovery_run_id is not None:
+                    row = db.execute("SELECT * FROM runs WHERE run_id=?",(run_id,)).fetchone()
+                    meta = {"stage":"automatic_workflow_recovery","reason_code":recovery_code,
+                            "parent_run_id":recovery_run_id,"recovery_group_id":session_id}
+                    self._insert_event(db,row,kind="feedback",actor="application",status="info",
+                        elapsed_ms=0,span_id=None,parent_span_id=None,
+                        clean=self._clean(run_id,meta,capture_mode,metadata=meta))
+                    db.execute("UPDATE managed_runs SET session_state='recovery_continued',updated_at=? WHERE run_id=?",
+                               (now,recovery_run_id))
                 row = db.execute("SELECT * FROM runs WHERE run_id=?", (run_id,)).fetchone()
         return _run(row)
 

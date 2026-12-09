@@ -87,18 +87,24 @@ class Session:
     parent_run_id: str | None = None
     last_run_id: str | None = None
     attempts: int = 0
+    recoveries: int = 0
     active_ms: int = 0
     usage: dict = field(default_factory=dict)
     questions: list[str] = field(default_factory=list,repr=False)
 
     @property
+    def recovery_limit(self):
+        return self.settings.max_run_retries if self.settings.auto_retry_run else 0
+
+    @property
     def max_runs(self):
-        return MAX_ROUNDS+1 if self.options.interactive else 1
+        return (MAX_ROUNDS+1 if self.options.interactive else 1)+self.recovery_limit
 
     def limits(self):
         n = self.max_runs
         s = self.settings
-        return {"runs":n,"answered_rounds":n-1,
+        return {"runs":n,"answered_rounds":MAX_ROUNDS if self.options.interactive else 0,
+                "automatic_retries":self.recovery_limit,
                 "tool_calls":n*s.max_tool_calls,"model_turns":n*s.max_model_turns,
                 "transport_attempts":n*(s.max_model_turns+s.max_provider_retries),
                 "provider_retries":n*s.max_provider_retries,
@@ -115,6 +121,8 @@ class Job:
     started: float | None = None
     cancel_requested: bool = False
     cancel_write_failed: bool = False
+    accounted: bool = False
+    successor: Job | None = field(default=None,repr=False)
 
 
 class RunManager:
@@ -234,7 +242,7 @@ class RunManager:
         session = self._sessions.get(sid)
         if (session is None or session.last_run_id!=run_id or not session.questions
                 or (previous["control"] or {}).get("session_state")!="waiting_for_input"
-                or session.history is None or session.attempts>=session.max_runs):
+                or session.history is None or len(session.history)>=MAX_ROUNDS or session.attempts>=session.max_runs):
             raise ManagerError("Session is not waiting for these answers")
         if not isinstance(answers,list) or len(answers)!=len(session.questions):
             raise ManagerError("Answer every current clarification question")
@@ -245,8 +253,11 @@ class RunManager:
             raise ManagerError("Invalid or sensitive clarification answer")
         return self._submit(session,submission_id,history=history,continuing=run_id)
 
-    def _submit(self,session,submission_id,*,history=None,continuing=None):
-        self._admission()
+    def _submit(self,session,submission_id,*,history=None,continuing=None,recovering=None,recovery_code=None):
+        if recovering is None:
+            self._admission()
+        elif self._closing or self._failed or self._active is None or self._active.session is not session:
+            raise ManagerError("Automatic recovery cannot acquire the existing execution slot")
         if session.attempts>=session.max_runs:
             raise ManagerError("Session run budget exhausted")
         remaining_ms = session.limits()["active_timeout_seconds"]*1000-session.active_ms
@@ -261,6 +272,10 @@ class RunManager:
         snapshot = _safe_snapshot(effective,cap,session.options.critic_enabled,history,session.mode)
         snapshot.update({"managed":True,"session_limits":session.limits(),
                          "session_turn":ordinal,
+                         "recovery_group_id":session.session_id,
+                         "automatic_retries_used":session.recoveries+int(recovering is not None),
+                         "recovery_from_run_id":recovering,
+                         "recovery_code":recovery_code,
                          "session_reserved":{"runs":ordinal,
                              "tool_calls":ordinal*session.settings.max_tool_calls,
                              "model_turns":ordinal*session.settings.max_model_turns,
@@ -269,17 +284,22 @@ class RunManager:
                              "active_timeout_seconds":ordinal*session.settings.run_timeout_seconds},
                          "session_active_wall_ms_before":session.active_ms})
         record = self.store.create_run(session_id=session.session_id,
-                    parent_run_id=continuing or session.parent_run_id,attempt=ordinal,
+                    parent_run_id=recovering or continuing or session.parent_run_id,attempt=ordinal,
                     capture_mode=session.mode,settings_snapshot=snapshot,
-                    submission_id=submission_id,continue_run_id=continuing)
+                    submission_id=submission_id,continue_run_id=continuing,
+                    recovery_run_id=recovering,recovery_code=recovery_code)
         session.history = history
         session.questions = []
         session.attempts = ordinal
+        session.recoveries += int(recovering is not None)
         session.last_run_id = record["run_id"]
         self._sessions[session.session_id] = session
         job = Job(record,session,effective,self._loop.create_future())
         self._jobs[record["run_id"]] = job
-        self._queue.append(job)
+        if recovering is not None:
+            self._queue.appendleft(job)
+        else:
+            self._queue.append(job)
         if self._worker is None or self._worker.done():
             self._worker = self._loop.create_task(self._drain())
         return record["run_id"]
@@ -292,7 +312,11 @@ class RunManager:
         job = self._jobs.get(run_id)
         if job is None:
             raise ManagerError("Live result is unavailable; inspect the retained journal")
-        return await asyncio.shield(job.future)
+        while True:
+            observed = await asyncio.shield(job.future)
+            if job.successor is None:
+                return observed
+            job = job.successor
 
     def _terminal(self,job,state,*,journal_failed=False):
         cap = job.record["settings_snapshot"].get("capacity_hours")
@@ -316,10 +340,11 @@ class RunManager:
                    "terminal_persisted":False}
         return ObservedRun(result,row)
 
-    def _retire(self,job,observed):
+    def _account(self,job,observed):
         session = job.session
-        if session is None:
+        if session is None or job.accounted:
             return
+        job.accounted = True
         if job.started is not None:
             session.active_ms += max(0,int((monotonic()-job.started)*1000))
         summary = observed.run.get("summary") or {}
@@ -327,9 +352,15 @@ class RunManager:
         session.usage = metrics.get("session_usage",{
             "active_wall_ms":None,"charged_tool_calls":None,"charged_model_turns":None,
             "transport_attempts":None,"transport_retries":None})
+    def _retire(self,job,observed):
+        session = job.session
+        if session is None:
+            return
+        self._account(job,observed)
         questions = observed.result["clarification_questions"]
         waiting = (observed.run["state"]=="incomplete" and questions and session.history is not None
-                   and session.attempts<session.max_runs and not self._closing and not self._failed)
+                   and len(session.history)<MAX_ROUNDS and session.attempts<session.max_runs
+                   and not self._closing and not self._failed)
         if waiting:
             session.questions = list(questions)
         else:
@@ -348,10 +379,42 @@ class RunManager:
             job.future.set_result(observed)
         # Keep a bounded live-result cache, not a second persistent history.
         # A waiting session's question turn is retained until it is answered.
-        protected = {s.last_run_id for s in self._sessions.values()}
+        protected = {rid for rid,j in self._jobs.items()
+                     if j.record["session_id"] in self._sessions}
         done = [rid for rid,j in self._jobs.items() if j.future.done() and rid not in protected]
         for rid in done[:-self.settings.journal_max_runs]:
             self._jobs.pop(rid,None)
+
+    def _automatic_recovery(self,job,observed):
+        session = job.session
+        if (session is None or self._closing or self._failed or job.cancel_requested
+                or session.recoveries>=session.recovery_limit or session.attempts>=session.max_runs
+                or observed.run.get("state") not in ("failed","incomplete")
+                or observed.run.get("outcome") not in ("error","incomplete")
+                or observed.run.get("journal_status") not in ("complete","metadata")
+                or observed.run.get("terminal_persisted") is False
+                or observed.result["clarification_questions"]
+                or observed.recovery_code not in (
+                    "transient_provider_exhausted","invalid_specialist_arguments",
+                    "invalid_architect_output","invalid_critic_output",
+                    "candidate_publication_failed","invalid_supervisor_json","invalid_final_selection")):
+            return False
+        self._account(job,observed)
+        try:
+            child = self._submit(session,new_id(),recovering=job.record["run_id"],
+                                 recovery_code=observed.recovery_code)
+        except ManagerError:
+            # Remaining active budget is insufficient; keep the original failure.
+            return False
+        except JournalError:
+            # Never dispatch a recovery that could not be recorded.
+            self._failed = True
+            return False
+        job.successor = self._jobs[child]
+        job.session = None
+        job.task = None
+        job.future.set_result(observed)
+        return True
 
     def _cancel_journal_failure(self,job):
         job.cancel_write_failed = self._failed = True
@@ -391,7 +454,7 @@ class RunManager:
                 observed = self._terminal(job,"failed",journal_failed=True)
             if observed.run.get("terminal_persisted") is False or observed.run["journal_status"]=="failed":
                 self._failed = True
-            if not job.future.done():
+            if not job.future.done() and not self._automatic_recovery(job,observed):
                 self._retire(job,observed)
             self._active = None
 
@@ -399,6 +462,9 @@ class RunManager:
         """Cooperative cancellation; remote provider processing may continue."""
         self._owner(allow_closing=True)
         job = self._jobs.get(run_id)
+        while job is not None and job.successor is not None:
+            job = job.successor
+            run_id = job.record['run_id']
         if job is None or job.future.done():
             current = self.store.managed_status(run_id)
             if current is None or current["control"] is None:
