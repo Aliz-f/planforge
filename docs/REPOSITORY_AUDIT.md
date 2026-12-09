@@ -37,3 +37,7 @@ Audited remote main 208559630555eb0f006719a870394ff4bf32e65c, recursive tree (no
 
 ## Follow-up audit (01.7.1)
 Remote main unchanged since roadmap merge 8e9e73b5; actual main push CI 48189218214 passed. No open PRs or active feature branch conflicts at session start. Re-read active requirements, code/config/test inventory and issue dependencies. Fixed stale next-RAG statement and minor AGENTS list punctuation; historical evidence retained. Current dependency pin unchanged. Implement #51 as separate SQLite journal, no overlap with #8 project repository. Local checkout and team assignments not accessible; no secret inspection.
+
+## Phase 01.7.1/2 implementation reconciliation
+Phase 01.7.1 PR #58 merged at d17a503702aebc202a7d35a7b88bdd84dc61dd21; original source tip 61dee68000996a34124b69babd6ff9dd87325dc3 verified second parent and retained feat/p01-07-01-journal. Initial CI 48255519640 failed on missing MAX_EVENTS import; corrected, added cross-connection alias regression. Final CI 48255702067/job 148136754399 passed 199 tests in 3.127s, locked sync/compile/import/unchanged lock; issue #51 closed.
+#52 introduces journal_capture.py/observed.py and scoped hooks in runtime, orchestration, agents and CLI; tests use temporary journal and actual native synthetic SDK. Existing candidate/tool/trace contracts unchanged. No project memory or UI yet. CI and live evidence pending for #52.

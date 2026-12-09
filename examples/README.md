@@ -57,3 +57,11 @@ The supervisor delegates actual native review of the latest validated candidate.
 
 ## Planned observable execution and dashboard examples
 After #51–54, use the same synthetic task-manager input for detailed journal capture; inspect the actual persisted run and replay offline, not a precomputed conversation. Later UI (#11/#55/#56) shows real Activity, Conversations, Feedback, Plan, Metrics and history, with user clarification/cancellation and project save/continue. No new command or screenshot until implemented. See docs/PHASE_01_7.md and docs/PHASE_04.md. Never enter real secrets in example requests.
+
+## Execution journal examples (Phase 01.7.2)
+    uv run --locked python -m planforge.cli --sample --critic
+    uv run --locked python -m planforge.cli --journal-list
+    uv run --locked python -m planforge.cli --journal-show RUN_ID
+    uv run --locked python -m planforge.cli --sample --journal-mode metadata
+
+Use actual printed run ID for offline replay. Metadata mode omits observable messages and artifacts but keeps safe counters. Live results not precomputed; see verification. Never share unreviewed private journal exports.

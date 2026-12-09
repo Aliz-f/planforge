@@ -21,23 +21,26 @@ _USAGE_KEYS = ("input_token_count", "output_token_count", "total_token_count")
 _KNOWN_ROLES = frozenset(("system", "developer", "user", "assistant", "tool"))
 
 
-def visible_value(value, depth=0):
+def visible_value(value, depth=0, budget=None):
     """Allowlisted SDK content projection. Never read raw/hidden reasoning fields."""
-    if depth > 16:
-        return {"omitted": "projection_depth_limit"}
+    if budget is None:
+        budget = [4096]
+    budget[0] -= 1
+    if depth > 16 or budget[0] < 0:
+        return {"omitted": "projection_limit"}
     if isinstance(value, Message):
         return {"role": value.role if value.role in _KNOWN_ROLES else "unknown",
-                "contents": visible_value(value.contents, depth + 1)}
+                "contents": visible_value(value.contents, depth + 1, budget)}
     if isinstance(value, Content):
         kind = value.type
         if kind == "text":
             return {"type": "text", "text": value.text}
         if kind == "function_call":
             return {"type": "function_call", "name": value.name, "call_id": value.call_id,
-                    "arguments": visible_value(value.arguments, depth + 1)}
+                    "arguments": visible_value(value.arguments, depth + 1, budget)}
         if kind == "function_result":
             return {"type": "function_result", "call_id": value.call_id,
-                    "result": visible_value(value.result, depth + 1)}
+                    "result": visible_value(value.result, depth + 1, budget)}
         if kind == "error":
             # Never log provider exception text or raw error_details.
             return {"type": "error", "omitted": "provider_error_details"}
@@ -49,12 +52,21 @@ def visible_value(value, depth=0):
     if value is None or type(value) in (str, int, float, bool):
         return value
     if isinstance(value, Mapping):
-        return {k: visible_value(v, depth + 1) for i, (k, v) in enumerate(value.items())
-                if i < 512 and type(k) is str} | ({"__omitted__": "projection_item_limit"} if len(value) > 512 else {})
+        out = {}
+        for i, (k, v) in enumerate(value.items()):
+            if i >= 512 or budget[0] <= 0:
+                out["__omitted__"] = "projection_item_limit"
+                break
+            if type(k) is str:
+                out[k] = visible_value(v, depth + 1, budget)
+        return out
     if isinstance(value, (list, tuple)):
-        result = [visible_value(x, depth + 1) for x in value[:512]]
-        if len(value) > 512:
-            result.append({"omitted": "projection_item_limit"})
+        result = []
+        for i, item in enumerate(value):
+            if i >= 512 or budget[0] <= 0:
+                result.append({"omitted": "projection_item_limit"})
+                break
+            result.append(visible_value(item, depth + 1, budget))
         return result
     return {"omitted": "unsupported_value_type"}
 
