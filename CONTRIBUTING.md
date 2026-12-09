@@ -3,7 +3,7 @@
 Three developers: A (Alireza, core/integration/01.7), B (proposed RAG/UI), C (proposed journal storage coordination/memory/MCP/Docker). Confirm B/C handles and roles privately; do not put student IDs in the repo. Coordinate work through issues and shared contracts. Peer review is welcome but entirely optional.
 
 ## GitHub Flow
-Main is the permanent integration branch. Use one scoped branch per work item and retain every completed branch as a historical snapshot, locally and remotely. Do not continue work on a merged branch; create a fresh branch from current main. Branch from up-to-date main, e.g. feat/p01-native-agents, feat/p02-rag, feat/p03-memory-mcp, fix/p01-timeout, docs/p07-report-guide. Add issue numbers when known. Coordinate changes to shared contracts and requirements first.
+Main is the permanent integration branch. Use one scoped branch per work item and retain each source branch until its validated integration and ancestry are verified. Explicit owner-authorized pruning of fully integrated historical remote refs is permitted under ADR-047; preserve commit and PR evidence. Do not continue work on a merged branch; create a fresh branch from current main. Branch from up-to-date main, e.g. feat/p01-native-agents, feat/p02-rag, feat/p03-memory-mcp, fix/p01-timeout, docs/p07-report-guide. Add issue numbers when known. Coordinate changes to shared contracts and requirements first.
 
     git switch main
     git pull --ff-only origin main
@@ -14,7 +14,7 @@ Main is the permanent integration branch. Use one scoped branch per work item an
     git push -u origin feat/p02-rag
     gh pr create --base main --fill
 
-Conventional Commit prefixes: feat, fix, docs, test, refactor, chore, ci. PR states scope, issue, acceptance criteria, test outcomes, AI use, changes to config/contracts, risks, handover. Draft PRs for unfinished work. CI must pass and relevant acceptance tests must be documented. Address known blocking defects; the author or authorized integration owner may merge the validated PR with a standard merge commit without waiting for teammate review or approval. Keep the source branch. Squash merging and rebase merging are prohibited. No rebases, force pushes, history rewrites, resets of published branch tips, branch deletions, or cherry-pick substitutes for integration. Merge origin/main into the feature branch when synchronization or conflict resolution is needed, then rerun CI. Never fake approval or bypass a failed check.
+Conventional Commit prefixes: feat, fix, docs, test, refactor, chore, ci. PR states scope, issue, acceptance criteria, test outcomes, AI use, changes to config/contracts, risks, handover. Draft PRs for unfinished work. CI must pass and relevant acceptance tests must be documented. Address known blocking defects; the author or authorized integration owner may merge the validated PR with a standard merge commit without waiting for teammate review or approval. Keep the source branch through verification. Squash merging and rebase merging are prohibited. No rebases, commit force pushes, history rewrites, resets of published branch tips, or cherry-pick substitutes for integration. Only explicitly verified historical-ref deletion is allowed (ADR-047). Merge origin/main into the feature branch when synchronization or conflict resolution is needed, then rerun CI. Never fake approval or bypass a failed check.
 
 Owner invites teammates in Settings > Collaborators. No mandatory reviewers, required approving-review count, code-owner approval, or review-request gate. If main protection is added later, use PR/CI requirements only (zero required approvals); do not require a separate reviewer. The initial README is the bootstrap exception.
 
@@ -42,7 +42,7 @@ For a validated PR, replace 2 with the actual PR number:
     git switch main
     git pull --ff-only origin main
 
-Both verification commands must return success; the exact accepted branch head (and all ancestors) must be reachable from main, and the remote branch must still exist. Preserve the local branch as well. If a branch was not previously checked out locally, its remote ref is sufficient; do not create unnecessary local branches. Never use --delete-branch. Record the PR, accepted source SHA, merge SHA, and ancestry verification in the handover. New work always branches from latest main.
+Both verification commands must return success. Record the PR, exact accepted source SHA, merge SHA and ancestry verification before any cleanup. Do not use --delete-branch at merge time. A separately authorized cleanup may delete a remote ref only after checking its current tip, merge ancestry and open work; no local branch deletion is automated. See [BRANCH_HISTORY](docs/BRANCH_HISTORY.md). New work always branches from latest main.
 
 ## Dependency and test workflow
 
@@ -60,7 +60,7 @@ Use uv add for new runtime dependencies and uv add --dev for development-only de
 - Meets issue acceptance criteria, uv lock check and offline tests pass, actual live evidence when relevant.
 - Document changed contracts, config and decisions; no secrets, unsafe tools or unbounded loops.
 - Trace real observed calls, no fabricated results. Integrated milestone runs from clean checkout.
-- Verify CI and relevant acceptance evidence, merge with a standard merge commit without mandatory peer approval, confirm exact branch ancestry in main and retained branch, then update status. Distinguish proposed evaluation targets from measured results.
+- Verify CI and relevant acceptance evidence, merge with a standard merge commit without mandatory peer approval, confirm exact branch ancestry in main and record the source ref, then update status. Distinguish proposed evaluation targets from measured results.
 
 ## Expanded roadmap coordination
-Phase 01.7 #51–54 precedes integrated RAG. A owns core hooks and controls; coordinate journal schema with C before separate project storage; B can curate sources and design UI independently only with explicit coordination. UI consumes shared run manager and journal, not duplicate agent logic. Plan docs are approved targets, not proof of implementation. Every feature PR verifies redaction, bounds, observable evidence and affected UI/storage contracts; do not copy previous assignment code.
+Phase 01.7 #51–54 accepted; coordinate integrated RAG next. A owns core hooks and controls; coordinate journal schema with C before separate project storage; B can curate sources and design UI independently only with explicit coordination. UI consumes shared run manager and journal, not duplicate agent logic. Plan docs are approved targets, not proof of implementation. Every feature PR verifies redaction, bounds, observable evidence and affected UI/storage contracts; do not copy previous assignment code.

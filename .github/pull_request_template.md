@@ -16,4 +16,4 @@ Closes #
 ## Risks, blockers and next action
 ## AI assistance
 ## Optional peer feedback
-Peer review and formal approval are not required. Merge after CI and relevant acceptance checks pass. Use a standard merge commit and retain the branch; never squash or rebase.
+Peer review and formal approval are not required. Merge after CI and relevant acceptance checks pass. Use a standard merge commit and record the source tip and verify ancestry before any separately authorized cleanup; never squash or rebase (ADR-047).
