@@ -47,3 +47,6 @@ Historical PR/CI links and the archived evidence remain available.
 #83 verified exact second parent, retained remote source and green main CI 48368561400. No new cleanup authorized or executed.
 
 Phase 02.3 source `feat/p02-03-document-corpus` retained at `41d9a46bff4eec4f6db67c5d72528f102f2febdb`, exact second parent of `0c711f56067002ab9bf2946f2f6bcade15619687` (#86); main CI 48389911399 passed 357 tests. No branch deletion.
+
+- #84: docs/p02-02-acceptance retained source `7cdb25f02e93209f070bc154232bba533c0dbc9c`, merged `8ea92d0b261f3c704642a3e09a790b178a6a29ff`; main CI 48380070117 passed.
+- #87: docs/p02-03-acceptance retained source `270f8fec3b2fa528447897fd442c115290e27858`, exact second parent of `edaf65784c5cc0c0eeec20d922fc26462ab0293e`; exact PR CI 48390375777 and main CI 48393917490 passed. No source deletion.

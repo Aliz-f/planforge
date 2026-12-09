@@ -1,7 +1,6 @@
 """Application-only retrieval adapter and immutable evidence records."""
 from collections.abc import Mapping
 from dataclasses import dataclass
-import math
 import re
 
 from planforge.rag import (KnowledgeRetriever, KnowledgeUnavailableError,
@@ -20,8 +19,11 @@ def argument_error(arguments, secret):
     if not isinstance(arguments, Mapping):
         return "invalid_knowledge_arguments"
     args = dict(arguments)
-    if contains_configured_secret(args, secret):
-        return "unsafe_knowledge_arguments"
+    try:
+        if contains_configured_secret(args, secret):
+            return "unsafe_knowledge_arguments"
+    except (ValueError, TypeError, RecursionError, OverflowError):
+        return "invalid_knowledge_arguments"
     if (set(args) not in ({"query"}, {"query", "top_k"}) or
             not isinstance(args["query"], str) or len(args["query"]) > MAX_QUERY):
         return "invalid_knowledge_arguments"
@@ -48,13 +50,18 @@ class KnowledgeEvidence:
 
 def checked_rows(result, top_k, secret):
     """Validate the actual returned envelope before any evidence admission."""
-    if contains_configured_secret(result, secret):
+    try:
+        unsafe = contains_configured_secret(result, secret)
+    except (ValueError, TypeError, RecursionError, OverflowError):
+        raise ValueError("invalid_knowledge_result") from None
+    if unsafe:
         raise ValueError("unsafe_knowledge_result")
     if (not isinstance(result, dict) or set(result) != {"ok","chunks","error_code"} or
             type(result["ok"]) is not bool or not isinstance(result["chunks"], list)):
         raise ValueError("invalid_knowledge_result")
     if not result["ok"]:
-        if result["chunks"] or result["error_code"] not in _ERROR_CODES:
+        if (result["chunks"] or not isinstance(result["error_code"], str)
+                or result["error_code"] not in _ERROR_CODES):
             raise ValueError("invalid_knowledge_result")
         return ()
     if result["error_code"] is not None or len(result["chunks"]) > top_k:
@@ -67,7 +74,7 @@ def checked_rows(result, top_k, secret):
                 or row["id"] in ids or not isinstance(row["text"], str)
                 or not row["text"].strip() or len(row["text"]) > MAX_CHUNK
                 or not isinstance(row["source"], str) or not _source(row["source"])
-                or type(row["score"]) not in (int,float) or not math.isfinite(row["score"])
+                or type(row["score"]) not in (int,float)
                 or not 0 < row["score"] <= 1):
             raise ValueError("invalid_knowledge_result")
         ids.add(row["id"])

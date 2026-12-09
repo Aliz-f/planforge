@@ -1,6 +1,6 @@
 # Current local validation guide
 
-Phase 01 functional acceptance is complete; no need to rerun successful samples solely for evidence. Historical commands, intermediate failures and earlier acceptance steps remain in the [immutable pre-audit validation log](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/LOCAL_VALIDATION.md).
+Phases 01 and 02 functional acceptance is complete; no need to rerun successful samples solely for evidence. Historical commands, intermediate failures and earlier acceptance steps remain in the [immutable pre-audit validation log](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/LOCAL_VALIDATION.md).
 
 ## Reproduce the locked baseline
 
@@ -58,14 +58,14 @@ Use synthetic answers, no credentials. Blank answer/EOF stops; up to two answere
 
 ## Later milestones
 
-Native RAG (#7), MCP/project memory (#8–10), UI (#11/#55/#56), and Docker (#12) are planned. Use the actual implementation/acceptance commands after each is merged. Do not claim source retrieval, project persistence or UI tests before code and evidence exist. See ROADMAP, CONTRACTS and EVALUATION.
+Native RAG (#7/#85) is accepted; MCP/project memory (#8–10), UI (#11/#55/#56), and Docker (#12) are planned. Use actual implementation/acceptance commands after each is merged. Do not claim project persistence or UI tests before code and evidence exist. See ROADMAP, CONTRACTS and EVALUATION.
 
 ## Standalone retrieval (#6)
 
     uv run --locked --offline python -m unittest discover -s tests -p test_rag.py -v
     uv run --locked --offline python -c 'from planforge.rag import search_knowledge; import json; print(json.dumps(search_knowledge("SQLite concurrent writes"), indent=2))'
 
-No provider or credential required. Check result IDs, attribution and scores, then try an unrelated query. Native RAG journal acceptance is separate in #7.
+No provider or credential required. Check result IDs, attribution and scores, then try an unrelated query. Native RAG journal acceptance passed separately in #7/#85; see PHASE_02.md.
 
 ## Native RAG targeted acceptance (#7)
 
@@ -97,3 +97,5 @@ Run against exact passing PR head from repository root; no campus/provider acces
     uv run --locked --offline python -m scripts.evaluate_retrieval --top-k 5 > "$out/retrieval-benchmark.json"
 
 The explicit importer requires public HTTPS, not a key/VPN. Expected 733 imported plus 15 bundled documents, actual chunks and latency must be reported. If installed import already exists, --check it first; do not delete or overwrite data automatically. Share the actual import/check JSON, benchmark JSON and exact HEAD, not raw source files or credentials. Evaluate result/misses before choosing a targeted campus run with imported citations. Keep all existing execution limits.
+
+Phase 02.3 import, benchmark and targeted live acceptance already passed; no repeat download or live sample is required simply to record evidence. Use these commands for a fresh clone or intentional evaluation. The stricter --check verifies existing source metadata and original notice blobs without downloading. Benchmark metrics are document anchors, not semantic answer accuracy.

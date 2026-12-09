@@ -65,3 +65,10 @@ Phase 01.7 is accepted; use the same synthetic task-manager input for detailed j
     uv run --locked python -m planforge.cli --sample --journal-mode metadata
 
 Use actual printed run ID for offline replay. Metadata mode omits observable messages and artifacts but keeps safe counters. Live results not precomputed; see docs/VERIFICATION.md. All three native advisory diagnostics were observed successfully in the final targeted run. Never share unreviewed private journal exports.
+
+## Native local knowledge retrieval (Phase 02, accepted)
+Use the bundled curated corpus or explicitly install the larger corpus once (see ../knowledge_sources/README.md). For a real provider example, keep requests for technical search as planning guidance, not product features:
+
+    uv run --locked python -m planforge.cli --request 'Plan a small Python FastAPI task API with authentication, per-user CRUD, validation, tests and Docker Compose. Ask the Architect to search for dependency overrides, ownership authorization and startup health checks, as planning guidance only.' --capacity-hours 30 --critic
+
+This is a sample input, not a claim that the model will retrieve every topic or that every citation supports its claim. Inspect native results and actual final source records; the previously accepted run and its semantic caveats are in PHASE_02.md.

@@ -1,4 +1,7 @@
 import unittest
+from pathlib import Path
+import tempfile
+from unittest.mock import patch
 from planforge.config import Settings
 
 class ConfigTests(unittest.TestCase):
@@ -84,3 +87,29 @@ class ConfigTests(unittest.TestCase):
                            ("PLANFORGE_MAX_RUN_RETRIES","-1")):
             with self.subTest(name=name,value=value), self.assertRaises(ValueError):
                 Settings.from_env({name:value})
+
+    def test_knowledge_directory_cannot_be_redirected_by_config(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            corpus = root/"knowledge_base"
+            corpus.mkdir()
+            (corpus/"actual").mkdir()
+            (corpus/"alias").symlink_to(corpus/"actual", target_is_directory=True)
+            with patch("planforge.config.ROOT",root):
+                self.assertEqual(Settings.from_env({"PLANFORGE_KNOWLEDGE_DIR":"knowledge_base/actual"}).knowledge_dir,corpus/"actual")
+                for path in ("knowledge_base/alias","knowledge_base/actual/.."):
+                    with self.subTest(path=path),self.assertRaisesRegex(ValueError,"must not use symlinks or redirected paths"):
+                        Settings.from_env({"PLANFORGE_KNOWLEDGE_DIR":path})
+                self.assertEqual(Settings.from_env({"PLANFORGE_KNOWLEDGE_DIR":"knowledge_base/missing"}).knowledge_dir,corpus/"missing")
+            corpus.rename(root/"real")
+            corpus.symlink_to(root/"real",target_is_directory=True)
+            with patch("planforge.config.ROOT",root),self.assertRaisesRegex(ValueError,"must not use symlinks or redirected paths"):
+                Settings.from_env({})
+
+    def test_knowledge_root_alias_cannot_authorize_other_directory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root/"real").mkdir()
+            (root/"knowledge_base").symlink_to(root/"real",target_is_directory=True)
+            with patch("planforge.config.ROOT",root),self.assertRaisesRegex(ValueError,"must not use symlinks or redirected paths"):
+                Settings.from_env({"PLANFORGE_KNOWLEDGE_DIR":"real"})

@@ -1,4 +1,5 @@
 """Bounded local Markdown retrieval; no model, writes, or network access."""
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date
@@ -45,6 +46,7 @@ class KnowledgeUnavailableError(KnowledgeCorpusError):
 @dataclass(frozen=True)
 class _Chunk:
     id: str
+    document_id: str
     text: str
     source: str
     digest: str
@@ -233,7 +235,7 @@ def _parse(text):
             ident = f"{doc_id}-{section}" + (f"-p{i:02d}" if len(parts) > 1 else "")
             body = prefix + part
             digest = hashlib.sha256((source + "\n" + body).encode("utf-8")).hexdigest()
-            chunks.append(_Chunk(ident, body, source, digest))
+            chunks.append(_Chunk(ident, doc_id, body, source, digest))
             if len(chunks) > MAX_CHUNKS:
                 raise KnowledgeCorpusError("knowledge_chunk_limit")
     return doc_id, chunks
@@ -277,6 +279,13 @@ class KnowledgeRetriever:
     _postings: Mapping[str, tuple[tuple[int, float], ...]]
     document_count: int
     indexed_bytes: int
+
+    def document_id_for_chunk(self, chunk_id: str) -> str | None:
+        """Trusted offline evaluation: exact source document, not a prefix guess."""
+        i = bisect_left(self._rows, chunk_id, key=lambda row: row.id)
+        if i < len(self._rows) and self._rows[i].id == chunk_id:
+            return self._rows[i].document_id
+        return None
 
     @property
     def statistics(self):
@@ -345,6 +354,6 @@ def _default_index():
 
 
 def search_knowledge(query: str, top_k: int = 3) -> list[dict]:
-    """Standalone search over the bundled default corpus, initialized lazily."""
+    """Standalone lazy snapshot of the default local corpus, including installed imports."""
     _arguments(query, top_k)
     return _default_index().search_knowledge(query, top_k)

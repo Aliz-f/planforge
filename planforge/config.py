@@ -17,12 +17,19 @@ def _int(env, name, default, lo, hi):
         raise ValueError(f"{name} must be between {lo} and {hi}")
     return value
 
-def _path(env, name, default, folder):
+def _path(env, name, default, folder, *, reject_redirect=False):
     raw = env.get(name, default)
     if not raw.strip():
         raise ValueError(f"{name} cannot be empty")
-    path = (ROOT / raw).resolve()
-    if not path.is_relative_to((ROOT / folder).resolve()):
+    lexical = (ROOT / raw).absolute()
+    try:
+        path = lexical.resolve()
+        base = (ROOT / folder).resolve()
+    except (OSError, RuntimeError, ValueError):
+        raise ValueError(f"{name} has an invalid path") from None
+    if reject_redirect and (lexical != path or base != (ROOT / folder).absolute()):
+        raise ValueError(f"{name} must not use symlinks or redirected paths")
+    if not path.is_relative_to(base):
         raise ValueError(f"{name} must stay inside {folder}/")
     return path
 
@@ -106,7 +113,7 @@ class Settings:
             _int(e,"PLANFORGE_MAX_TOOL_CALLS",16,3,64),
             _int(e,"PLANFORGE_MAX_REVISIONS",2,0,5),
             _int(e,"PLANFORGE_RAG_TOP_K",3,1,10),
-            _path(e,"PLANFORGE_KNOWLEDGE_DIR","knowledge_base","knowledge_base"),
+            _path(e,"PLANFORGE_KNOWLEDGE_DIR","knowledge_base","knowledge_base",reject_redirect=True),
             db, level, _int(e,"PLANFORGE_UI_PORT",8501,1024,65535),
             journal_db, mode, _int(e,"PLANFORGE_JOURNAL_RETENTION_DAYS",30,1,365),
             _int(e,"PLANFORGE_JOURNAL_MAX_RUNS",100,1,1000), total_mib, run_mib,

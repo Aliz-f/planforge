@@ -18,8 +18,8 @@ from urllib.request import (HTTPRedirectHandler, ProxyHandler, Request,
                             build_opener)
 
 from planforge.config import ROOT
-from planforge.rag import (KnowledgeRetriever, MAX_FILE, MAX_FILES,
-                           _directory, _documents, _read)
+from planforge.rag import (KnowledgeRetriever, MAX_FILE, MAX_FILES, MAX_BYTES,
+                           _directory, _documents, _parse, _read)
 
 MANIFEST = ROOT / "knowledge_sources" / "manifest.json"
 RAW_LIMIT = 24 * 1024 * 1024
@@ -298,11 +298,17 @@ def import_corpus(manifest, root, *, fetch=download):
             validation_root = Path(tmp)/"knowledge_base"
             staged = validation_root/"imported"
             staged.mkdir(parents=True)
-            for path in _documents(root,include_imported=False):
+            curated_paths = _documents(root,include_imported=False)
+            curated_bytes = 0
+            for path in curated_paths:
                 target = validation_root/path.relative_to(root)
                 target.parent.mkdir(parents=True,exist_ok=True)
                 text,_ = _read(path)
-                target.write_text(text,encoding="utf-8")
+                data = text.encode("utf-8")
+                curated_bytes += len(data)
+                if curated_bytes > MAX_BYTES:
+                    raise ImportFailure("normalized_source_byte_limit")
+                target.write_bytes(data)
             jobs = [(c,key,row) for c in manifest["collections"]
                     for key in ("notices","documents") for row in c[key]]
             deadline = started+DOWNLOAD_SECONDS
@@ -330,8 +336,10 @@ def import_corpus(manifest, root, *, fetch=download):
                     seen_outputs.add(rel)
                     target = staged/rel
                     target.parent.mkdir(exist_ok=True)
-                    target.write_bytes(data)
                     normalized_bytes += len(data) if key == "documents" else 0
+                    if curated_bytes + normalized_bytes > MAX_BYTES:
+                        raise ImportFailure("normalized_source_byte_limit")
+                    target.write_bytes(data)
                     records.append({"kind":key,"collection":c["id"],"path":row["path"],
                         "source":pinned_url(c,row["path"]),"source_blob":row["sha"],
                         "source_bytes":row["size"],"file":rel,
@@ -350,7 +358,7 @@ def import_corpus(manifest, root, *, fetch=download):
                 encoding="utf-8")
             index = KnowledgeRetriever.from_directory(validation_root)
             statistics = index.statistics
-            if statistics["documents"] < inventory["selected_documents"]:
+            if statistics["documents"] != len(curated_paths) + inventory["selected_documents"]:
                 raise ImportFailure("import_document_count_mismatch")
             if os.path.lexists(destination):
                 raise ImportFailure("import_already_exists")
@@ -385,7 +393,8 @@ def verify_import(manifest, root):
         raise ImportFailure("invalid_installed_attribution") from None
     if not isinstance(meta,dict) or not isinstance(meta.get("records"),list):
         raise ImportFailure("invalid_installed_attribution")
-    if meta.get("manifest_sha256") != manifest_digest(manifest):
+    if (meta.get("manifest_sha256") != manifest_digest(manifest)
+            or meta.get("selection_date") != manifest["selection_date"]):
         raise ImportFailure("installed_manifest_mismatch")
     expected = {(c["id"],key,row["path"]):(c,row)
                 for c in manifest["collections"] for key in ("notices","documents") for row in c[key]}
@@ -404,7 +413,7 @@ def verify_import(manifest, root):
                 "license-"+hashlib.sha256(row["path"].encode()).hexdigest()[:12]+".txt")
         rel = c["id"]+"/"+name
         if (record["file"] != rel or record["source_blob"] != row["sha"]
-                or record["source_bytes"] != row["size"]
+                or type(record["source_bytes"]) is not int or record["source_bytes"] != row["size"]
                 or record["source"] != pinned_url(c,row["path"])
                 or record["license"] != c["license"] or record["attribution"] != c["attribution"]):
             raise ImportFailure("installed_record_mismatch")
@@ -415,6 +424,21 @@ def verify_import(manifest, root):
             data = stream.read(MAX_FILE+1)
         if len(data)>MAX_FILE or hashlib.sha256(data).hexdigest()!=record["local_sha256"]:
             raise ImportFailure("installed_file_mismatch")
+        if key[1] == "notices":
+            # Notices are unchanged upstream bytes: check against the pinned
+            # Git blob, not merely the locally generated sidecar checksum.
+            if len(data) != row["size"] or blob_id(data) != row["sha"]:
+                raise ImportFailure("installed_notice_blob_mismatch")
+        else:
+            # Normalized prose is checked against its local sidecar hash;
+            # also independently bind its metadata to the pinned inventory.
+            try:
+                doc_id, chunks = _parse(data.decode("utf-8"))
+            except (ValueError, UnicodeError):
+                raise ImportFailure("installed_document_metadata_mismatch") from None
+            if (doc_id != source_id(c["id"],row["path"])
+                    or any(chunk.source != pinned_url(c,row["path"]) for chunk in chunks)):
+                raise ImportFailure("installed_document_metadata_mismatch")
     if seen != set(expected):
         raise ImportFailure("installed_inventory_incomplete")
     expected_md = {c["id"]+"/"+source_id(c["id"],row["path"])+".md"

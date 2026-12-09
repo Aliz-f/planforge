@@ -180,3 +180,47 @@ class CorpusImportTests(unittest.TestCase):
         self.assertEqual(result["anchor_hit_rate"],.5)
         self.assertEqual(result["anchor_mrr"],.5)
         self.assertEqual(result["negative_results"][0]["returned_count"],0)
+
+    def test_notice_rechecked_against_pinned_blob_even_if_sidecar_changes(self):
+        self.install()
+        sidecar = self.root/"imported"/"attribution.json"
+        meta = json.loads(sidecar.read_text())
+        notice = next(row for row in meta["records"] if row["kind"]=="notices")
+        data = b"x"*notice["source_bytes"]
+        (self.root/"imported"/notice["file"]).write_bytes(data)
+        notice["local_sha256"] = hashlib.sha256(data).hexdigest()
+        sidecar.write_text(json.dumps(meta))
+        with self.assertRaisesRegex(ImportFailure,"installed_notice_blob_mismatch"):
+            verify_import(self.manifest,self.root)
+
+    def test_normalized_document_metadata_bound_to_pinned_source(self):
+        self.install()
+        sidecar = self.root/"imported"/"attribution.json"
+        meta = json.loads(sidecar.read_text())
+        record = next(row for row in meta["records"] if row["kind"]=="documents")
+        path = self.root/"imported"/record["file"]
+        data = path.read_text().replace(record["source"],"https://example.org/incorrect").encode()
+        path.write_bytes(data)
+        record["local_sha256"] = hashlib.sha256(data).hexdigest()
+        sidecar.write_text(json.dumps(meta))
+        with self.assertRaisesRegex(ImportFailure,"installed_document_metadata_mismatch"):
+            verify_import(self.manifest,self.root)
+
+    def test_normalized_aggregate_limit_before_publication(self):
+        with patch("scripts.import_knowledge.MAX_BYTES",256),self.assertRaisesRegex(ImportFailure,"normalized_source_byte_limit"):
+            self.install()
+        self.assertFalse((self.root/"imported").exists())
+        self.assertFalse((self.root.parent/".knowledge-import.lock").exists())
+
+    def test_benchmark_uses_exact_document_identity_and_reports_negative_hits(self):
+        (self.root/"prefix.md").write_text(document("prefix",body="unrelated aardvark",title="Animals"))
+        (self.root/"other.md").write_text(document("prefix-other",body="quuxxyz protocol",title="Networking"))
+        index=KnowledgeRetriever.from_directory(self.root)
+        dataset={"cases":[{"id":"q1","query":"quuxxyz","curated":["prefix"],"upstream":[]}],
+                 "negative_queries":["quuxxyz"]}
+        result=evaluate(index,dataset,5)
+        self.assertEqual(result["anchor_hit_rate"],0)
+        self.assertEqual(result["anchor_mrr"],0)
+        self.assertEqual(index.document_id_for_chunk("prefix-other-usage"),"prefix-other")
+        self.assertIsNone(index.document_id_for_chunk("missing"))
+        self.assertEqual(result["negative_results"][0]["results"][0]["id"],"prefix-other-usage")

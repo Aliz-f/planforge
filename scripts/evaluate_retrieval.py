@@ -2,7 +2,6 @@
 import argparse
 import json
 import math
-from pathlib import Path
 from statistics import median
 from time import perf_counter
 
@@ -24,13 +23,16 @@ def evaluate(index, dataset, top_k=5):
         latency = (perf_counter()-t)*1000
         latencies.append(latency)
         rank = next((i for i,hit in enumerate(hits,1)
-                     if any(hit["id"].startswith(doc+"-") for doc in expected)),None)
+                     if index.document_id_for_chunk(hit["id"]) in expected),None)
         rows.append({"id":case["id"],"query":case["query"],
                      "expected_document_ids":sorted(expected),"first_anchor_rank":rank,
                      "hit":rank is not None,"latency_ms":round(latency,3),
                      "results":[{k:hit[k] for k in ("id","score","source")} for hit in hits]})
-    negatives = [{"query":q,"returned_count":len(index.search_knowledge(q,top_k))}
-                 for q in dataset["negative_queries"]]
+    negatives = []
+    for query in dataset["negative_queries"]:
+        hits = index.search_knowledge(query,top_k)
+        negatives.append({"query":query,"returned_count":len(hits),
+                          "results":[{k:hit[k] for k in ("id","score","source")} for hit in hits]})
     n = len(rows)
     ordered = sorted(latencies)
     return {"top_k":top_k,"cases":n,
