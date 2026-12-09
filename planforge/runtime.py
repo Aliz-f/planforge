@@ -180,6 +180,7 @@ class RunState:
 
     def check_deadline(self):
         if self.capture is not None:
+            self.capture.check_cancelled()
             self.capture.guard()
         if self.provider_policy is not None and self.provider_policy.failure:
             from planforge.provider_transport import ProviderFailure
