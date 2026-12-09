@@ -223,7 +223,7 @@ class JournalStore:
         initial = len(snapshot.encode("utf-8")) + 1024
         if initial + self.policy.terminal_reserve > self.policy.run_bytes:
             raise JournalLimitError("Journal settings exceed run budget")
-        with self._transaction() as db:
+        with self._lock, self._transaction() as db:
             if managed and db.execute("SELECT 1 FROM managed_runs WHERE submission_key=?", (key,)).fetchone():
                 raise JournalError("Submission already exists")
             if continue_run_id is not None:
@@ -281,6 +281,10 @@ class JournalStore:
                                  (run_id,)).fetchone()
             if row["state"] != expected or control is None or control["session_state"] != expected:
                 raise JournalError("Managed lifecycle transition refused")
+            if state=="running" and db.execute(
+                    "SELECT 1 FROM runs r JOIN managed_runs m USING(run_id) "
+                    "WHERE r.state IN ('running','cancelling') LIMIT 1").fetchone():
+                raise JournalError("Another managed execution is active")
             self._lifecycle_event(db,row,state,elapsed_ms)
             now = utc_now()
             db.execute("UPDATE runs SET state=?,started_at=? WHERE run_id=?",
@@ -315,8 +319,9 @@ class JournalStore:
                         "prior_state":row["state"],"metrics":None}
                 # Last elapsed observation is a lower bound, never fabricate
                 # missing provider completion, tokens or elapsed crash time.
-                events = self.events(rid,limit=MAX_EVENTS)
-                elapsed = max((event["elapsed_ms"] for event in events),default=0)
+                with self._transaction(write=False) as db:
+                    elapsed = db.execute("SELECT COALESCE(MAX(elapsed_ms),0) FROM events WHERE run_id=?",
+                                         (rid,)).fetchone()[0]
                 self.finalize(rid,state="interrupted",summary=meta,
                               metadata_summary=meta,elapsed_ms=elapsed)
             recovered.append(rid)
@@ -440,6 +445,8 @@ class JournalStore:
                 # Cancellation wins over late model completion.
                 state,outcome,session_state = "cancelled",None,None
                 summary = metadata_summary = {"status":"cancelled","reason_code":"cancel_requested"}
+            if control is not None and row["state"]=="queued" and state not in ("failed","cancelled","interrupted"):
+                raise JournalError("Queued run cannot complete without execution")
             if session_state is not None and (control is None or session_state!="waiting_for_input" or state!="incomplete"):
                 raise JournalError("Invalid terminal session state")
             # Metadata mode keeps only trusted summary counters/labels, no user/model text.

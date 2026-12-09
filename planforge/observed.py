@@ -43,7 +43,7 @@ async def run_observed_plan(request, project_id, allow_save, settings, *,
                             store=None, session_id=None, parent_run_id=None, attempt=1,
                             capture_mode=None, runner=None, on_created=None,
                             _managed_record=None, cancel_check=None, cancel_write_failed=None, prior_usage=None):
-    """The CLI and future run manager share the same native run_plan.
+    """The shared run manager and compatibility callers use the same native run_plan.
 
     Creates a terminal record even for preflight failure. On a journal failure,
     return a controlled error instead of an unauditable accepted plan.
@@ -88,8 +88,12 @@ async def run_observed_plan(request, project_id, allow_save, settings, *,
             try:
                 # The outer guard also bounds injected runners. Cleanup and
                 # synchronous I/O remain cooperative, not hard real-time.
-                async with asyncio.timeout(settings.run_timeout_seconds):
+                loop = asyncio.get_running_loop()
+                deadline = loop.time()+settings.run_timeout_seconds
+                async with asyncio.timeout_at(deadline) as timeout:
                     result = await runner(request, project_id, allow_save, settings, **kwargs)
+                if timeout.expired() or loop.time()>=deadline:
+                    raise TimeoutError
             except TimeoutError:
                 result = _result("error", capacity, "Execution deadline exceeded",
                     "Simplify the request or review the configured deadline.",

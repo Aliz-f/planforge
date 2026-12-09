@@ -170,10 +170,10 @@ class RunManager:
         if len(self._queue)+(self._active is not None)>=1+self.settings.max_queued_runs:
             raise ManagerError("Local run queue is full")
 
-    def _duplicate(self,submission_id,*,parent=None,session_id=None):
+    def _duplicate(self,submission_id,*,parent=None,continuation=False):
         row = self.store.lookup_submission(submission_id)
         if row is not None:
-            if row["parent_run_id"]!=parent or (session_id is not None and row["session_id"]!=session_id):
+            if row["parent_run_id"]!=parent or (row["attempt"]>1)!=continuation:
                 raise ManagerError("Submission ID already belongs to another operation")
             return row["run_id"]
         return None
@@ -223,14 +223,14 @@ class RunManager:
 
     def answer(self,run_id,answers,submission_id):
         self._owner()
+        duplicate = self._duplicate(submission_id,parent=run_id,continuation=True)
+        if duplicate is not None:
+            return duplicate
+        self._admission()
         previous = self.store.managed_status(run_id)
         if previous is None:
             raise ManagerError("Unknown clarification run")
         sid = previous["run"]["session_id"]
-        duplicate = self._duplicate(submission_id,parent=run_id,session_id=sid)
-        if duplicate is not None:
-            return duplicate
-        self._admission()
         session = self._sessions.get(sid)
         if (session is None or session.last_run_id!=run_id or not session.questions
                 or (previous["control"] or {}).get("session_state")!="waiting_for_input"
@@ -265,7 +265,8 @@ class RunManager:
                              "tool_calls":ordinal*session.settings.max_tool_calls,
                              "model_turns":ordinal*session.settings.max_model_turns,
                              "transport_attempts":ordinal*(session.settings.max_model_turns+session.settings.max_provider_retries),
-                             "provider_retries":ordinal*session.settings.max_provider_retries},
+                             "provider_retries":ordinal*session.settings.max_provider_retries,
+                             "active_timeout_seconds":ordinal*session.settings.run_timeout_seconds},
                          "session_active_wall_ms_before":session.active_ms})
         record = self.store.create_run(session_id=session.session_id,
                     parent_run_id=continuing or session.parent_run_id,attempt=ordinal,
@@ -396,10 +397,13 @@ class RunManager:
         job = self._jobs.get(run_id)
         if job is None or job.future.done():
             current = self.store.managed_status(run_id)
-            if current is None:
-                raise ManagerError("Unknown run")
+            if current is None or current["control"] is None:
+                raise ManagerError("Unknown managed run")
             sid = current["run"]["session_id"]
             if (current["control"] or {}).get("session_state")=="waiting_for_input":
+                session = self._sessions.get(sid)
+                if session is None or session.last_run_id!=run_id:
+                    raise ManagerError("Waiting session is not owned by this manager")
                 self.store.close_waiting(run_id,"cancelled")
                 self._sessions.pop(sid,None)
             return self.status(run_id)
