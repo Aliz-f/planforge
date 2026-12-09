@@ -7,7 +7,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Integrated; separate smoke tracked for Phase 06 |
 | 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 live verified; 01.6.3 live critical path verified; 01.6.4 integrated/live verified; 01.6.5 integrated/live functional demonstration passed |
 | 01.7 | Accepted | Execution journal, run controls, native tools | #51–54 and #71 integrated; PR #76 302 tests; standard and targeted live gates passed |
-| 02 | In progress | RAG knowledge and retrieval | #6 standalone implementation, acceptance in PR; #7 pending |
+| 02 | In progress | RAG knowledge and retrieval | #6 accepted, PR #81, 328 tests; #7 pending |
 | 03 | Coordinated after journal boundary | MCP + SQLite durable project memory | Not started |
 | 04 | After 01.7/02/03 | Interactive Streamlit workspace and inspector | Not started |
 | 05 | After 04 | Docker and both databases volume | Not started |
@@ -52,7 +52,7 @@ See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 01.7 functional gate satisfied. Coordinate integrated RAG with B/A (#6/#7); Phase 06 broader evaluation remains open.
 
 ## Phase 02 — retrieval and native integration
-- [ ] Attributed knowledge docs, TF-IDF, retrieval tests.
+- [x] #6: attributed knowledge docs (15/45 sections), bounded TF-IDF, 18 retrieval test methods; PR #81, final/main CI 328 tests; source SHA retained.
 - [ ] Architect actually calls retriever; citations traceable to chunks; query/chunks/scores/error logged using same journal and limits.
 ## Phase 03
 - [ ] SQLite + MCP stdio tools, selected-project authorization.
