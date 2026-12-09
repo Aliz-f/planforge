@@ -10,7 +10,7 @@ from agent_framework import Agent
 
 from planforge.agents import ARCHITECT_TOOL, PLANNER_TOOL, VALIDATION_TOOL, CRITIC_TOOL, CRITIC, build_agents
 from planforge.config import Settings
-from planforge.critic import validate_review, review_errors
+from planforge.critic import normalize_review_text, validate_review, review_errors
 from planforge.orchestration import run_plan
 from test_orchestration import local_gateway
 from test_schemas import sample
@@ -227,3 +227,41 @@ class CriticTests(unittest.TestCase):
         data = json.loads(context.split("\n",1)[1])
         self.assertEqual([t["id"] for t in data["candidate"]["tasks"]],["T1"])
         self.assertEqual(data["candidate"]["deferred_requirements"],result["deferred_requirements"])
+
+    def test_horizontal_space_normalization_is_narrow_and_nonmutating(self):
+        raw = {**review(),"summary":"29\u202fh of 30\u00a0h",
+               "findings":[{**finding(),"severity":"minor","issue":"One\u202fgap",
+                            "recommendation":"Test\u00a0rejection"}]}
+        canonical = normalize_review_text(raw)
+        self.assertEqual(canonical["summary"],"29 h of 30 h")
+        self.assertEqual(canonical["findings"][0]["issue"],"One gap")
+        self.assertEqual(canonical["findings"][0]["recommendation"],"Test rejection")
+        self.assertTrue(validate_review(canonical,sample()))
+        self.assertIn("\u202f",raw["summary"])
+        for bad in ("a\nb","a\tb","a\u200bb","a\u202eb","\u202f"*2,"x"*1201):
+            self.assertFalse(validate_review(normalize_review_text({**review(),"summary":bad}),sample()))
+        self.assertFalse(validate_review(normalize_review_text({**review(),"verdict":"approve\u202f"}),sample()))
+        self.assertFalse(validate_review(normalize_review_text({**review(),"findings":[
+            {**finding(),"severity":"minor","task_ids":["T1\u202f"]}]}),sample()))
+        self.assertFalse(validate_review(normalize_review_text({**review(),"summary":"synthetic-key"}),
+                                         sample(),"synthetic-key"))
+
+    def test_native_malformed_delegation_does_not_spend_specialist_attempt(self):
+        for scenario in ("critic_argument_recovery","critic_argument_missing","critic_argument_type"):
+            with self.subTest(scenario=scenario):
+                result,gateway = self.run_review(scenario,max_revisions=0,max_tool_calls=6)
+                self.assertEqual(result["status"],"complete",result)
+                self.assertEqual(gateway.requests["architect"],1)
+                self.assertEqual(gateway.requests["critic"],1)
+                self.assertEqual(result["critic_review"]["summary"],"The plan fits 29 h of 30 h.")
+                notices = [json.loads(v) for v in gateway.tool_results if isinstance(v,str)
+                           and '"invalid_tool_arguments"' in v]
+                self.assertTrue(notices)
+                self.assertTrue(all(v["specialist_attempts_remaining"]==1 for v in notices))
+                self.assertTrue(all(v["expected_arguments"]=={"task":"string"} for v in notices))
+
+    def test_malformed_delegation_still_charges_aggregate_budget(self):
+        result,gateway = self.run_review("critic_argument_recovery",max_revisions=0,max_tool_calls=5)
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertEqual(gateway.requests["critic"],0)
+        self.assertEqual(result["reason"],"Tool-call budget exhausted")

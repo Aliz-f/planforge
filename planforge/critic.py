@@ -4,6 +4,27 @@ import json
 from planforge.schemas import PlanCandidate
 
 
+def normalize_review_text(value: object) -> object:
+    """Canonicalize only two benign horizontal spaces in review prose.
+
+    No trimming, truncation, control removal or changes to semantic fields.
+    The original SDK response remains available in the redacted journal.
+    """
+    if not isinstance(value, dict):
+        return value
+    def prose(text):
+        return text.translate({0x00A0: 0x20, 0x202F: 0x20}) if isinstance(text, str) else text
+    result = dict(value)
+    if "summary" in result:
+        result["summary"] = prose(result["summary"])
+    if isinstance(result.get("findings"), list):
+        result["findings"] = [
+            {k: prose(v) if k in ("issue", "recommendation") else v for k,v in finding.items()}
+            if isinstance(finding, dict) else finding for finding in result["findings"]
+        ]
+    return result
+
+
 def review_errors(value: object, candidate: PlanCandidate, secret: str = "") -> list[str]:
     """Fixed diagnostic strings only; never return rejected values or field names."""
     def text(v):

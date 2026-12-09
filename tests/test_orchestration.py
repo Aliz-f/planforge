@@ -138,6 +138,8 @@ class SyntheticGateway:
                                        "task_ids":["T99"],"requirement_ids":["R1"]}]
             if self.scenario == "critic_secret":
                 review["summary"] = "synthetic-key"
+            if self.scenario in ("critic_argument_recovery","critic_argument_missing","critic_argument_type"):
+                review["summary"] = "The plan fits 29\u202fh of 30\u00a0h."
             if self.scenario == "critic_format_repair" and n == 2:
                 review["findings"] = [{"severity":"minor","issue":"Gap","recommendation":"Fix",
                                        "task_ids":["private-unknown-marker"],"requirement_ids":["R1"]}]
@@ -231,6 +233,8 @@ class SyntheticGateway:
                 "critic_first":[CRITIC_TOOL,ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
                 "critic_cap":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,CRITIC_TOOL],
                 "critic_scope":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
+                **{scenario:[ARCHITECT_TOOL,ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,CRITIC_TOOL]
+                   for scenario in ("critic_argument_recovery","critic_argument_missing","critic_argument_type")},
             }
             order = orders[self.scenario]
             if self.scenario == "critic_recover" and n == 4:
@@ -238,7 +242,15 @@ class SyntheticGateway:
             elif self.scenario == "critic_recover_forged" and n >= 3:
                 text = json.dumps({"candidate_ref":"CAND-invented"})
             elif n <= len(order):
-                call = (order[n-1],{"task":"Review or prepare the actual project candidate."})
+                args = {"task":"Review or prepare the actual project candidate."}
+                if self.scenario in ("critic_argument_recovery","critic_argument_missing","critic_argument_type") and n in (1,4):
+                    if self.scenario == "critic_argument_recovery":
+                        args["summary" if n == 4 else "requirements"] = "unsupported-private-marker"
+                    elif self.scenario == "critic_argument_missing":
+                        args = {}
+                    else:
+                        args = {"task":42}
+                call = (order[n-1],args)
             else:
                 text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
         elif self.scenario == "coverage_mandatory":
