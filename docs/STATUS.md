@@ -13,14 +13,14 @@ This is the current handover, not a chronological development diary. For complet
 
 | Phase | Current state | Work items |
 |---|---|---|
-| 02 | Accepted | [#6](https://github.com/Aliz-f/planforge/issues/6) closed, PR #81, 328 tests; [#7](https://github.com/Aliz-f/planforge/issues/7) native RAG (A), PR #83 merged, 343 tests, targeted live passed |
+| 02 | 02.1/02.2 accepted; 02.3 expansion in progress | [#6](https://github.com/Aliz-f/planforge/issues/6) closed, PR #81, 328 tests; [#7](https://github.com/Aliz-f/planforge/issues/7) native RAG (A), PR #83 merged, 343 tests, targeted live passed |
 | 03 | Planned | [#8](https://github.com/Aliz-f/planforge/issues/8), [#9](https://github.com/Aliz-f/planforge/issues/9), [#10](https://github.com/Aliz-f/planforge/issues/10) memory/MCP (C/A) |
 | 04 | Planned | #11, #55, #56 shared interactive workspace (B/A/C) |
 | 05 | Planned | #12 Docker and persistence (C) |
 | 06 | Open evaluation | #3 selected-mode smoke, #13 operational/security/semantic evaluation (all) |
 | 07 | Planned | #14, #15 report, agent table and clean submission (all) |
 
-Alireza confirmed ownership of all unclaimed implementation work on 2026-12-09; coordinate explicit delegation if teammates join. Historical proposed A/B/C streams remain planning context. Keep Phase 01 gates intact; source IDs must be verified against actual observed retrieval, not model text. #7 extends the empty-source boundary through scope fitting, risk screening, advisory tools and final validation. Targeted campus acceptance passed: run 39f8c6e6ac3d484a985bf0ef9076940c, 30.399s, 9 model turns, 33,298 tokens, 5/5 native tools, 3 retrieved/2 exact cited chunks, exact Critic approval, zero errors/retries/omissions. Main runtime merge 01c3e78e9b9feda78863c052b0c4438e0e4df73f, CI 48368561400 passed. See PHASE_02.md and VERIFICATION.md. Phase 03 #8 is next; do not treat diagnostic journal as persistent project memory.
+Alireza confirmed ownership of all unclaimed implementation work on 2026-12-09; coordinate explicit delegation if teammates join. Historical proposed A/B/C streams remain planning context. Keep Phase 01 gates intact; source IDs must be verified against actual observed retrieval, not model text. #7 extends the empty-source boundary through scope fitting, risk screening, advisory tools and final validation. Targeted campus acceptance passed: run 39f8c6e6ac3d484a985bf0ef9076940c, 30.399s, 9 model turns, 33,298 tokens, 5/5 native tools, 3 retrieved/2 exact cited chunks, exact Critic approval, zero errors/retries/omissions. Main runtime merge 01c3e78e9b9feda78863c052b0c4438e0e4df73f, CI 48368561400 passed. See PHASE_02.md and VERIFICATION.md. Phase 02.3 #85 is now next (owner approved larger corpus); Phase 03 #8 follows the expanded-corpus gate; do not treat diagnostic journal as persistent project memory.
 
 ## Remaining limitations
 
