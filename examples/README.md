@@ -53,10 +53,10 @@ Complete plans show Risk register and mitigation with qualitative risk ratings, 
 
     uv run --locked python -m planforge.cli --interactive --critic --request 'Plan an online store' --capacity-hours 60
 
-The supervisor delegates actual native review of the latest validated candidate. If material findings require revision, it may delegate corrections within existing budgets, then revalidate and re-review. Complete output requires approving review of the exact selected plan; an incomplete run is not an approved plan. Advisory minor findings are shown in the accepted review. Default --sample retains three-agent behavior. Third live opt-in demonstration passed; see VERIFICATION. Actual live revise/re-review and semantic quality remain Phase 06 targets.
+The supervisor delegates actual native review of the latest validated candidate. If material findings require revision, it may delegate corrections within existing budgets, then revalidate and re-review. Complete output requires approving review of the exact selected plan; an incomplete run is not an approved plan. Advisory minor findings are shown in the accepted review. Default --sample retains three-agent behavior. Third live opt-in demonstration passed; see VERIFICATION. Actual live revise/re-review later passed under #70; broader semantic quality remains a Phase 06 target.
 
-## Planned observable execution and dashboard examples
-After #51–54, use the same synthetic task-manager input for detailed journal capture; inspect the actual persisted run and replay offline, not a precomputed conversation. Later UI (#11/#55/#56) shows real Activity, Conversations, Feedback, Plan, Metrics and history, with user clarification/cancellation and project save/continue. No new command or screenshot until implemented. See docs/PHASE_01_7.md and docs/PHASE_04.md. Never enter real secrets in example requests.
+## Implemented observable execution and planned dashboard examples
+Phase 01.7 is accepted; use the same synthetic task-manager input for detailed journal capture; inspect the actual persisted run and replay offline, not a precomputed conversation. Later UI (#11/#55/#56) shows real Activity, Conversations, Feedback, Plan, Metrics and history, with user clarification/cancellation and project save/continue. No new command or screenshot until implemented. See docs/PHASE_01_7.md and docs/PHASE_04.md. Never enter real secrets in example requests.
 
 ## Execution journal examples (Phase 01.7.2)
     uv run --locked python -m planforge.cli --sample --critic
@@ -64,4 +64,4 @@ After #51–54, use the same synthetic task-manager input for detailed journal c
     uv run --locked python -m planforge.cli --journal-show RUN_ID
     uv run --locked python -m planforge.cli --sample --journal-mode metadata
 
-Use actual printed run ID for offline replay. Metadata mode omits observable messages and artifacts but keeps safe counters. Live results not precomputed; see verification. Never share unreviewed private journal exports.
+Use actual printed run ID for offline replay. Metadata mode omits observable messages and artifacts but keeps safe counters. Live results not precomputed; see docs/VERIFICATION.md. All three native advisory diagnostics were observed successfully in the final targeted run. Never share unreviewed private journal exports.

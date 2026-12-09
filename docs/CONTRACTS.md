@@ -1,25 +1,25 @@
-# Shared module contracts v0.8 — planned operational extension; implemented v0.7 remains compatible
+# Shared module contracts — accepted Phase 01 and planned integration boundaries
 
-Framework-independent JSON-compatible interfaces. Coordinate breaking changes and document ADRs. Only config reads environment. Pure schema/validation utilities independent of framework imports.
+Framework-independent JSON-compatible interfaces. The opening table is the current implemented/planned inventory; chronological sections describe original contracts and later ADRs supersede earlier ones. Coordinate breaking changes and document ADRs. Only config reads environment. Pure schema/validation utilities independent of framework imports.
 
 | Stream | Module | Contract |
 |---|---|---|
 | A | planforge/config.py | Settings.from_env(mapping), Settings.require_key(), load_settings() |
-| A | planforge/provider.py | create_client(settings: Settings) -> native framework client, selected by api_mode |
+| A | planforge/provider.py | create_client(settings: Settings, *, provider_policy=None) -> native framework client, selected by api_mode |
 | A | planforge/validation.py | validate_plan(tasks, capacity_hours) -> dict; calculate_effort(tasks) -> float |
 | A | planforge/schemas.py | TypedDict contracts; decode_candidate(text) -> dict; validate_architecture(architecture) -> list[str]; validate_candidate(candidate, capacity_hours, *, known_source_ids=frozenset()) -> ValidationResult |
-| A | planforge/agents.py | build_agents(settings, *, capacity_hours, client=None, middleware=(), validation_observer=None, architecture_provider=None, clarification_enabled=False, critic_enabled=False) -> AgentBundle; evaluate_candidate_json(candidate_json, capacity_hours) -> JSON string |
-| A | planforge/orchestration.py | async run_plan(request: str, project_id: str or None, allow_save: bool, settings: Settings, *, capacity_hours: float or None = None, clarification_history=None, critic_enabled=False) -> PlanResult |
+| A | planforge/agents.py | build_agents(settings, *, capacity_hours, client=None, middleware=(), validation_observer=None, architecture_provider=None, clarification_enabled=False, critic_enabled=False, proposal_observer=None, provider_policy=None, revision_provider=None, status_provider=None) -> AgentBundle; evaluate_candidate_json(candidate_json, capacity_hours) -> JSON string |
+| A | planforge/orchestration.py | async run_plan(request: str, project_id: str or None, allow_save: bool, settings: Settings, *, capacity_hours: float or None = None, clarification_history=None, critic_enabled=False, run_context=None) -> PlanResult |
 | A | planforge/clarification.py | validate_history(history), valid_notice(value), valid_answer(value); pure bounds for opt-in clarification |
 | A | planforge/runtime.py | RunState and native ObserveAgents, BoundTools, BoundModelTurns middleware (internal per-run infrastructure) |
 | B | planforge/rag.py (planned) | search_knowledge(query: str, top_k: int = 3) -> list[dict]; initialize once from settings |
 | C | planforge/memory.py (planned) | ProjectRepository(db_path); create/get/list/save with optimistic revision; parameterized SQL |
 | C | planforge/mcp_server.py (planned) | actual stdio MCP server, only project tools below |
 | A | planforge/rendering.py | render_markdown(result: PlanResult) -> str; pure deterministic, escapes untrusted Markdown text |
-| A | planforge/cli.py | main(argv=None) -> int; shared run_plan, Markdown/JSON, explicit new-file export |
-| A/C | planforge/journal.py, journal_store.py (planned) | Versioned RunRecord/JournalEvent/Artifact, redacted append/read/replay/export/retention |
-| A | planforge/run_manager.py (planned) | shared start/status/cancel/clarify/retry and terminal finalization; calls run_plan |
-| A | planforge/planning_tools.py (planned) | pure typed advisory status, architecture coverage and draft schedule |
+| A | planforge/cli.py | main(argv=None) -> int; shared RunManager, Markdown/JSON, explicit new-file export |
+| A/C | planforge/journal.py, journal_store.py, journal_capture.py (implemented) | Versioned RunRecord/JournalEvent/Artifact, redacted append/read/replay/export/retention |
+| A | planforge/run_manager.py (implemented) | shared start/status/cancel/clarify/retry and terminal finalization; calls run_plan |
+| A | planforge/planning_tools.py (implemented) | pure typed advisory status, architecture coverage and draft schedule |
 | B | app.py and optional planforge/ui/ (planned) | shared run manager, journal queries, project operations, no duplicate orchestration |
 
 ## Input and trusted capacity
@@ -143,3 +143,6 @@ Three optional native typed tools: get_run_status() -> trusted remaining budgets
 No PlanResult fields, required call sequence, configuration or native argument fields changed. In addition to delegated task text, original request, clarification answers and trusted capacity are supplied to native architect/planner; actual selected architecture and prior Critic context remain canonical. Preserve explicit hard constraints as mandatory; no deterministic natural-language completeness claim. Final selection accepts only latest accepted planner artifact, including legacy exact data, and exact actual approving Critic review where requested. Source IDs must be empty before RAG; reject unknown sources and credential-containing architect output before publication. Closed JSON schema check_candidate requires exactly requirements, assumptions, tasks, decisions; raw malformed/oversized/unsafe arguments refused before callback, consume global and validation attempt budget, latest invocation receipt fails; no fallback to previous check. Actual successful matching native validation return clears current structural rejection state while journal history is unchanged. Current malformed/empty Critic response may qualify for existing bounded recovery only when actual finalized native response and candidate-specific failure are observed; known current revise verdict, unresolved validation, unsafe, deadline, cancellation, etc. remain ineligible. A new checked candidate without a review is not the old rejected candidate. Journal metric specialist_artifact_rejections is additive and counts rejected raw specialist artifacts (including raw reference echo recovered by application); agent_errors counts native agent execution failures, not schema/semantic rejection. Incomplete Markdown findings label historical attempts; complete Markdown shows computed unallocated capacity percentage.
 
 ADR-046: All native advisory application envelopes now include advisory_attempts_remaining, tool_calls_remaining and next_action. Invalid arguments include bounded safe shape/field diagnostics, never raw values. Coverage requires complete id/description/priority records, not id/type or bare IDs; schedule requires complete typed tasks. At exhausted cap skip optional tool, continue required work if feasible; repeated identical refusals still stop fail closed. No change to native tool input schema, budgets or acceptance.
+
+## Post-acceptance boundary reconciliation (ADR-048)
+Every advisory application envelope keeps advisory_attempts_remaining as the current-tool scalar and includes advisory_attempts_remaining_by_tool with all three role-scoped tool counters derived from RunState, plus tool_calls_remaining and next_action. Raw get_run_status result retains its original per-tool advisory_attempts_remaining map. No native argument or PlanResult change. A configured credential's literal or JSON-escaped spelling is rejected at relevant payload/acceptance boundaries; unknown secrets remain outside the guarantee. CLI explicit export uses exclusive creation, owner-only POSIX permissions, no overwrite; write failure may leave partial new output. CLI journal-list returns up to 100 newest records. Future RAG must pass observed source membership through every acceptance and analysis boundary; Phase 01 rejects nonempty source IDs.

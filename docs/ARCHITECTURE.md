@@ -1,4 +1,38 @@
-# Architecture v0.3 — approved target extension; current native core unchanged
+# Architecture — accepted Phase 01 baseline and future integration target
+
+## Current implemented architecture
+
+```mermaid
+flowchart TD
+ U[CLI] --> M[RunManager and trusted settings]
+ M --> S[RequirementsEngineer]
+ S <-->|consult_architect| A[SoftwareArchitect]
+ S <-->|consult_planner| P[ProjectPlanner]
+ S <-->|optional consult_critic| C[PlanCritic]
+ S --> B[get_run_status]
+ A --> D[check_architecture_coverage]
+ P --> E[analyze_task_schedule]
+ P --> V[check_candidate]
+ V --> F[Exact candidate publication and final gates]
+ C --> F
+ S --> F
+ F --> O[PlanResult / Markdown or JSON]
+ M --> J[(Redacted local execution journal)]
+ S -. native model calls .-> L[Lehmus Chat Completions]
+ A -. native model calls .-> L
+ P -. native model calls .-> L
+ C -. native model calls .-> L
+```
+
+All native execution is observed by shared middleware, with bounded calls,
+transport and managed lifecycle. The journal captures actual observable spans,
+not hidden reasoning; it is not project memory. Python owns validation,
+publication and final status; Critic mode requires approval of the exact selected
+candidate. No RAG retrieval, MCP, Streamlit or Docker currently implemented.
+Read [STATUS](STATUS.md) for accepted evidence and current next work.
+
+## Original future architecture target (historical design)
+
 
 ```mermaid
 flowchart TD
@@ -27,7 +61,7 @@ The diagram describes the original target architecture, not current implementati
 External knowledge: architect uses curated Markdown; supervisor uses project-specific memory through MCP; planner uses current context. Session-only for specialists. No independent long-term memory except selected project record. All use separate role prompts; same LLM endpoint.
 
 ## Trust boundaries
-User text, retrieval and MCP results are untrusted data. Fixed knowledge folder, no arbitrary path. Parameterized SQLite; validated IDs; trusted write authorization and optimistic version checks. Never include API key in prompt, logs or child env. Trace event type/tool name/status/time only (no hidden reasoning). Cap execution and no unrestricted shell/code or external actions. Local interface and synthetic samples.
+User text, retrieval and MCP results are untrusted data. Fixed knowledge folder, no arbitrary path. Parameterized SQLite; validated IDs; trusted write authorization and optimistic version checks. Never include API key in prompt, logs or child env. Compact PlanResult trace contains type/tool/status/time. Detailed local journal separately records redacted observable messages, tool I/O, artifacts and usage; never hidden reasoning. Cap execution and no unrestricted shell/code or external actions. Local interface and synthetic samples.
 
 ## Dependency and deployment policy
 Python 3.12 with uv project management; pyproject.toml and uv.lock define the reproducible environment. Future Docker builds must use uv sync --locked from the committed manifest/lock (no second dependency list). MCP child process should use the current environment's interpreter (sys.executable), not a globally installed Python; pass only the minimum required configuration without the Lehmus key. See docs/DEVELOPMENT.md.
@@ -35,7 +69,7 @@ Python 3.12 with uv project management; pyproject.toml and uv.lock define the re
 ## Provider feasibility
 Selected Microsoft Agent Framework 1.26.0, GPT OSS 120B (azsydsttjnlbfjbgqnwd), shared planforge/provider.py client factory. OpenAIChatClient targets Responses, OpenAIChatCompletionClient targets Chat Completions; both use the same /v1 base URL. Lehmus supports a documented subset of OpenAI-compatible parameters. User-run diagnostics on Python 3.12.13 passed all three native gates and both raw tool stages using Chat Completions. This is the default transport. Responses passed raw tool selection and round-trip plus native text, but returned HTTP 501 after one native local callback; nested delegation not reached. Exact unsupported operation unknown. Responses retained for explicit diagnostics, not automatic fallback. MCP SDK and full application integration must be verified separately in P03 and later milestones. References: https://learn.microsoft.com/en-us/agent-framework/hosting/self-hosting/openai-endpoints and https://learn.microsoft.com/en-us/agent-framework/agents/tools/local-mcp-tools and https://pypi.org/project/agent-framework/1.26.0/ . Native compatibility gate passed for Chat Completions; production role construction and tool wiring implemented in Phase 01.2; bounded workflow implemented and offline-validated in 01.3; live feasible sample passed in 01.5. Lehmus API reference: https://ict.oulu.fi/en/27503/ .
 
-## Native roles implementation
+## Native roles implementation (initial milestone; subsequent sections record extensions)
 Role instructions live in prompts/supervisor.md, prompts/architect.md and prompts/planner.md. planforge/agents.py is the sole factory. All roles use the same validated client configuration; independent agent instances, no shared persistent conversation. Native Agent.as_tool wrappers let supervisor choose specialists. The deterministic check_candidate tool is planner-only and exposes typed requirements, assumptions, tasks and decisions (ADR-021); the application attaches observed architecture, derives optional deferrals, and binds trusted capacity. Orchestration supplies shared trusted middleware to observe and enforce actual calls.
 
 ## Bounded runtime (Phase 01.3)
@@ -174,3 +208,6 @@ Supervisor status, architect draft coverage and planner draft schedule are nativ
 
 ## Phase 01 audit corrections (ADR-045)
 ObserveAgents delivers original request/history/trusted capacity to both specialists in addition to the native delegation task, selected architecture and prior review. Original natural-language intent is still a semantic check, not a deterministic parser. BoundTools rejects stale final selection against latest accepted digest, unknown source IDs and unsafe architecture, and requires exact raw check_candidate fields; malformed checks consume both global and validation budgets and invalidate that invocation's latest receipt. Current structural rejection state is superseded only by actual matching native validation return. Empty finalized Critic content remains rejected; classify only current-candidate malformed output when no known current revise verdict or unresolved validation/unsafe failure. RunManager retains existing one-linked-recovery ceiling. Journal stores rejected attempts and separates execution errors from specialist artifact rejections. See PHASE_01_AUDIT.md.
+
+## Post-acceptance audit (ADR-048)
+Advisory application envelopes retain scalar current-tool remaining attempts and the complete trusted per-tool map. Literal/JSON-escaped configured credential guards are shared; explicit local CLI exports are exclusive owner-only POSIX files. No native role, tool input, limit, publication or PlanResult change.

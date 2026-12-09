@@ -46,7 +46,7 @@ FR13 bounded opt-in interactive clarification using the existing supervisor (imp
 - FR21: three optional native read-only planning tools get_run_status, check_architecture_coverage, analyze_task_schedule, within existing budgets and least privilege; no substitute for check_candidate or Critic.
 - FR22: interactive Streamlit project/run workspace with actual live agent graph, Activity, Conversations/Tools, Feedback/Revisions, Plan, Metrics, history/replay, comparisons, user clarification and cancellation, scoped MCP project management and exports.
 
-See PHASE_01_7.md and PHASE_04.md. FR18/19 journal, native observable capture, metrics, local replay and export implemented/offline verified in #51/#52; normal live capture/provider path verified. FR20 integrated in #53E PR #68 and #71/PR #72, offline CI and normal live managed path passed. FR21 implemented/merged in #54/PR #74, 290 tests; optional native calls were not selected in the two user-supplied live runs. ADR-045/PR #75 corrects current Phase 01 intent/recovery/validation boundaries; corrected live acceptance pending. FR22 remains planned. Single local user; no production multi-tenant auth, remote orchestration or SLA.
+See PHASE_01_7.md and PHASE_04.md. FR18/19 journal, native observable capture, metrics, local replay and export implemented/offline verified in #51/#52; normal live capture/provider path verified. FR20 integrated in #53E PR #68 and #71/PR #72, offline CI and normal live managed path passed. FR21 integrated and functionally accepted through #54/PRs #74–78. Corrective ADR-045/046 work preserves intent, recovery and strict validation; final targeted live run invoked all three advisory tools and all required acceptance tools, with exact Critic approval (35.421s, 41,345 tokens, zero errors). FR22 remains planned. Single local user; no production multi-tenant auth, remote orchestration or SLA.
 
 ## Human oversight
 User provides goal and constraints; if necessary asks for clarification or accepts explicit assumptions. Trusted app scope decides permission to save selected project. User reviews advisory output and approves overwrites. No human needs to manually orchestrate agents.
@@ -68,3 +68,5 @@ Input: solo Python task manager with authentication, CRUD and a 30-hour capacity
 | C09 | AI_USAGE maintained; personal reflection must be written by students without AI |
 
 See VERIFICATION for user-reported live evidence and limitations. No claim of final course grade or full project acceptance.
+
+Phase 01/01.6/01.7 accepted. ADR-048 (#79/#80) corrects additive advisory metadata, escaped configured-secret checks and export hygiene without changing FRs or budgets. Current report evidence: VERIFICATION.md; future FR22 workspace and RAG/MCP/Docker remain planned.
