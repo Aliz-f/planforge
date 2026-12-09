@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Mapping
 from contextvars import ContextVar
 import hashlib
 import json
@@ -11,7 +12,7 @@ from time import monotonic
 from agent_framework import AgentMiddleware, ChatMiddleware, FunctionMiddleware, Message, MiddlewareTermination
 
 from planforge.agents import ARCHITECT, ARCHITECT_TOOL, PLANNER, PLANNER_TOOL, SUPERVISOR, VALIDATION_TOOL, CRITIC, CRITIC_TOOL
-from planforge.critic import review_errors
+from planforge.critic import normalize_review_text, review_errors
 from planforge.risks import analyze_risks
 from planforge.planning_analysis import analyze_schedule
 from planforge.schemas import TraceEvent, decode_candidate, CandidateError, validate_architecture
@@ -47,6 +48,8 @@ class RunState:
         self.review_context = review_context or {}
         self.secret = secret
         self.review_target = ContextVar("review_target", default=None)
+        self.active_delegation = ContextVar("active_delegation", default=None)
+        self.argument_rejections = Counter()
         self.latest_planner_ref = None
         self.reviews = {}
         self.review_baseline = None
@@ -100,12 +103,16 @@ class RunState:
         if monotonic() >= self.deadline:
             self.deny("Execution deadline exceeded")
 
-    def admit(self, name):
+    def admit(self, name, *, arguments_valid=True):
         self.check_deadline()
         if name not in OWNERS or (name == CRITIC_TOOL and not self.critic_enabled):
             self.deny("Unexpected tool blocked")
         if self.calls >= self.max_tool_calls:
             self.deny("Tool-call budget exhausted", OWNERS[name], name)
+        if not arguments_valid:
+            self.calls += 1
+            self.argument_rejections[name] += 1
+            return False
         if name == CRITIC_TOOL:
             target = self.resolve_candidate(self.latest_planner_ref)
             if target is None or self.missing_core_evidence(target):
@@ -131,6 +138,18 @@ class RunState:
         if name in DELEGATES:
             self.delegations[name] += 1
         return True
+
+    def argument_notice(self, name):
+        remaining = max(0, self.max_delegations - self.delegations[name])
+        tools_remaining = max(0, self.max_tool_calls - self.calls)
+        role = {ARCHITECT_TOOL:"architect", PLANNER_TOOL:"planner", CRITIC_TOOL:"critic"}[name]
+        action = ("Retry with exactly one nonblank string field named task. Include all context inside that string."
+                  if remaining and tools_remaining else "Budget exhausted; return an incomplete notice.")
+        return {"valid":False, "error_code":"invalid_tool_arguments",
+                "errors":["Native delegation requires exactly one nonblank string argument: task"],
+                "expected_arguments":{"task":"string"}, "specialist_attempts_remaining":remaining,
+                role + "_attempts_remaining":remaining, "tool_calls_remaining":tools_remaining,
+                "next_action":action}
 
     def record_validation(self, candidate_json, result_json):
         """Keep valid candidates only in this run; issue an opaque selection reference."""
@@ -327,6 +346,9 @@ class ObserveAgents(AgentMiddleware):
                     "Do not merely relabel findings as resolved.\n"
                     + json.dumps({"previous_candidate": previous, "critic_review": review}, ensure_ascii=True)
                 )))
+        dispatch = self.state.active_delegation.get()
+        if dispatch is not None and DELEGATES[dispatch[0]] == agent:
+            dispatch[1][0] = True
         self.state.started_agents[agent] += 1
         start = monotonic()
         self.state.event(agent, "agent_start")
@@ -404,7 +426,14 @@ class BoundTools(FunctionMiddleware):
 
     async def process(self, context, call_next):
         name = context.function.name
-        admitted = self.state.admit(name)
+        # Native Agent.as_tool exposes exactly task:string (additionalProperties=false).
+        # Check before reserving the specialist slot; malformed calls remain charged
+        # against the aggregate budget, and no unknown fields are silently discarded.
+        arguments = context.arguments
+        arguments_valid = (name not in DELEGATES or
+            (isinstance(arguments, Mapping) and set(arguments) == {"task"}
+             and isinstance(arguments["task"], str) and bool(arguments["task"].strip())))
+        admitted = self.state.admit(name, arguments_valid=arguments_valid)
         capture = self.state.capture
         if capture is not None:
             capture.admit_tool(admitted, {"charged_tool_calls":self.state.calls,
@@ -413,6 +442,14 @@ class BoundTools(FunctionMiddleware):
         owner = OWNERS[name]
         start = monotonic()
         self.state.event(owner, "tool_start", name)
+        if not arguments_valid:
+            self.state.diagnostic("Native delegation arguments rejected before specialist dispatch")
+            context.result = Message(role="user", contents=json.dumps(
+                self.state.argument_notice(name), ensure_ascii=True)).contents
+            if capture is not None:
+                capture.mark_argument_rejected()
+            self.state.event(owner, "tool_end", name, "error", start)
+            return
         if not admitted and name == CRITIC_TOOL:
             self.state.diagnostic("Critic requires a published validated planner candidate")
             context.result = Message(role="user", contents=json.dumps(self.state.critic_notice(
@@ -428,7 +465,9 @@ class BoundTools(FunctionMiddleware):
                 self.state.architecture_notice(capped=capped), ensure_ascii=True)).contents
             self.state.event(owner, "tool_end", name, "error", start)
             return
-        prior_starts = self.state.started_agents[DELEGATES[name]] if name in DELEGATES else 0
+        dispatch = [False]
+        delegation_token = (self.state.active_delegation.set((name, dispatch))
+                            if name in DELEGATES else None)
         prior_callbacks = self.state.validation_callbacks
         target = None
         token = None
@@ -438,13 +477,19 @@ class BoundTools(FunctionMiddleware):
         try:
             await call_next()
         except BaseException:
-            if name in DELEGATES and self.state.started_agents[DELEGATES[name]] > prior_starts:
+            if name in DELEGATES and dispatch[0]:
                 self.state.event(DELEGATES[name], "agent_end", status="error", start=start)
             self.state.event(owner, "tool_end", name, "error", start)
             raise
         finally:
             if token is not None:
                 self.state.review_target.reset(token)
+            if delegation_token is not None:
+                self.state.active_delegation.reset(delegation_token)
+                # Release only this invocation's reservation if the native child
+                # never reached its agent boundary. No reset of aggregate budget.
+                if not dispatch[0]:
+                    self.state.delegations[name] -= 1
         raw_result = context.result
         if capture is not None:
             capture.raw_tool_result(raw_result)
@@ -462,7 +507,11 @@ class BoundTools(FunctionMiddleware):
                 for error in architecture_errors[:16]:
                     self.state.diagnostic(error)
             elif name == CRITIC_TOOL:
-                critic_errors = (review_errors(response, target[1], self.state.secret) if target
+                unsafe_raw = (self.state.secret and
+                              self.state.secret in json.dumps(response, ensure_ascii=False))
+                response = normalize_review_text(response)
+                critic_errors = (["critic: unsafe credential content"] if unsafe_raw else
+                                 review_errors(response, target[1], self.state.secret) if target
                                  else ["critic: missing published candidate"])
                 ok = not critic_errors
             elif name == PLANNER_TOOL:
@@ -487,7 +536,7 @@ class BoundTools(FunctionMiddleware):
                 ok = False
         if name in DELEGATES:
             agent = DELEGATES[name]
-            observed = self.state.started_agents[agent] > prior_starts
+            observed = dispatch[0]
             ok = ok and observed
             if observed:
                 self.state.event(agent, "agent_end", status="ok" if ok else "error", start=start)

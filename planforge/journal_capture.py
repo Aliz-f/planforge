@@ -102,6 +102,8 @@ class Span:
     started: float
     tool_name: str | None = None
     admitted: bool = False
+    dispatched: bool = False
+    reason_code: str | None = None
     outcome: str | None = None
     closed: bool = False
 
@@ -179,6 +181,8 @@ class ExecutionCapture:
 
     def begin_agent(self, agent, messages):
         parent = self.parent_tool()
+        if parent is not None:
+            self.mark_dispatched(parent)
         handle = self.span("agent", agent, parent)
         self.active_agents[parent.span_id if parent else None] = handle
         self.counts["agent_invocations"] += 1
@@ -261,10 +265,22 @@ class ExecutionCapture:
                       payload={"tool_name": handle.tool_name, "counters": counters},
                       metadata={"tool_name": handle.tool_name, "counters": counters})
 
+    def mark_dispatched(self, handle):
+        if not handle.dispatched:
+            handle.dispatched = True
+            self.counts["tool_dispatched"] += 1
+
+    def mark_argument_rejected(self):
+        handle = self.parent_tool()
+        if handle is not None:
+            handle.reason_code = "invalid_tool_arguments"
+            self.counts["tool_argument_rejected"] += 1
+
     def raw_tool_result(self, value):
         handle = self.parent_tool()
         if handle is None:
             return
+        self.counts["tool_native_returned"] += 1
         self.emit("tool_result", actor=handle.actor, span=handle,
                   payload={"tool_name": handle.tool_name, "stage": "native_result",
                            "result": visible_value(value)},
@@ -274,13 +290,16 @@ class ExecutionCapture:
         handle = self.parent_tool()
         if handle:
             handle.outcome = "ok" if ok else "error"
+            if ok:
+                self.counts["tool_accepted"] += 1
 
     def end_tool(self, handle, result=None, *, failed=False):
         if handle.closed:
             return
         status = "blocked" if not handle.admitted else ("error" if failed else handle.outcome or "error")
         self.counts["tool_" + status] += 1
-        meta = {"tool_name": handle.tool_name, "duration_ms": self.duration(handle)}
+        meta = {"tool_name": handle.tool_name, "duration_ms": self.duration(handle),
+                "dispatched": handle.dispatched, "reason_code": handle.reason_code}
         self.emit("tool_blocked" if status == "blocked" else "tool_end", actor=handle.actor,
                   status=status, span=handle, metadata=meta,
                   payload={**meta, "stage": "application_envelope",
@@ -290,6 +309,8 @@ class ExecutionCapture:
 
     def validation(self, candidate_json, result, reference=None):
         parent = self.parent_tool()
+        if parent is not None:
+            self.mark_dispatched(parent)
         self.counts["validation_callbacks"] += 1
         valid = isinstance(result, dict) and result.get("valid") is True
         self.counts["validations_ok" if valid else "validations_error"] += 1
@@ -336,7 +357,8 @@ class ExecutionCapture:
         result = {key: self.counts[key] for key in (
             "agent_invocations", "agent_ends", "agent_errors", "model_turns", "model_responses",
             "model_errors", "tool_requests", "tool_admitted", "tool_ok", "tool_error",
-            "tool_blocked", "validation_callbacks", "validations_ok", "validations_error")}
+            "tool_blocked", "tool_dispatched", "tool_native_returned", "tool_accepted",
+            "tool_argument_rejected", "validation_callbacks", "validations_ok", "validations_error")}
         result.update({"wall_duration_ms": self.elapsed(), "token_usage": totals,
                        "usage_observed_subtotal": {key: self.usage_sums[key] if self.usage_coverage[key] else None
                                                   for key in _USAGE_KEYS},
@@ -347,6 +369,7 @@ class ExecutionCapture:
             result["runtime_counters"] = {
                 "charged_tool_calls": self.runtime.calls,
                 "specialist_attempts": dict(self.runtime.delegations),
+                "argument_rejections": dict(self.runtime.argument_rejections),
                 "validation_attempts": self.runtime.validation_attempts,
                 "validation_callbacks": self.runtime.validation_callbacks,
                 "tool_budget": self.runtime.max_tool_calls,

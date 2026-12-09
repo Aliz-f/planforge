@@ -243,3 +243,26 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(created,[captured["run_id"]])
         self.assertEqual(observed.run["state"],"incomplete")
         self.assertEqual(self.store.events(created[0])[-1]["kind"],"run_end")
+
+    def test_live_failure_recovery_journal_classifies_argument_rejection(self):
+        observed,data,gateway = self.invoke("critic_argument_recovery")
+        self.assertEqual(observed.result["status"],"complete",observed.result)
+        metrics = data["run"]["summary"]["metrics"]
+        self.assertEqual(metrics["tool_requests"],6)
+        self.assertEqual(metrics["tool_admitted"],4)
+        self.assertEqual(metrics["tool_dispatched"],4)
+        self.assertEqual(metrics["tool_native_returned"],4)
+        self.assertEqual(metrics["tool_accepted"],4)
+        self.assertEqual(metrics["tool_argument_rejected"],2)
+        self.assertEqual(metrics["runtime_counters"]["charged_tool_calls"],6)
+        self.assertEqual(metrics["runtime_counters"]["specialist_attempts"],
+                         {"consult_architect":1,"consult_planner":1,"consult_critic":1})
+        rejects = [e for e in data["events"] if e["kind"]=="tool_blocked" and
+                   e["payload"].get("reason_code")=="invalid_tool_arguments"]
+        self.assertEqual(len(rejects),2)
+        self.assertTrue(all(not e["payload"]["dispatched"] for e in rejects))
+        self.assertTrue(all(e["payload"]["result"][0]["text"]["error_code"]=="invalid_tool_arguments"
+                            for e in rejects))
+        review = next(a for a in data["artifacts"] if a["kind"]=="review")
+        self.assertIn("29\u202fh",review["payload"]["response"][0]["text"]["summary"])
+        self.assertEqual(observed.result["critic_review"]["summary"],"The plan fits 29 h of 30 h.")

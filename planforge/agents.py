@@ -197,11 +197,13 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
     )
     architect_tool = architect.as_tool(
         name=ARCHITECT_TOOL,
-        description="Ask the architect to select one concrete architecture and compare two other plausible options, returning architecture JSON from requirements, constraints and capacity.",
+        description="Select one architecture and compare two alternatives. Exactly one task string argument; include all requirements with IDs and priorities, assumptions, constraints and capacity inside task. No other keys.",
+        arg_description="Single string containing complete original requirement IDs, descriptions, priorities, assumptions, constraints, capacity and any focused correction.",
     )
     planner_tool = planner.as_tool(
         name=PLANNER_TOOL,
-        description="Delegate requirements, assumptions, selected architecture summary and capacity (not the rejected alternatives). Planner calls check_candidate with typed requirements, assumptions, tasks and decisions; application attaches observed architecture and derives optional deferrals. Return successful candidate_ref or notice.",
+        description="Plan the selected architecture and call check_candidate. Exactly one task string argument containing complete requirements, assumptions, selected design, constraints and capacity. Return candidate_ref or notice. No other keys.",
+        arg_description="Single string containing complete original requirement records, assumptions, constraints, selected architecture summary, capacity and focused revision if needed.",
     )
     supervisor_instructions = _prompt("supervisor")
     if clarification_enabled:
@@ -213,7 +215,9 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
                        instructions=_prompt("critic"))
         critic_tool = critic.as_tool(name=CRITIC_TOOL, description=(
             "Review the latest published, validated planner candidate. The application supplies the exact plan, "
-            "original request, capacity and advisory risk register. Return independent approve/revise feedback."))
+            "original request, capacity and advisory risk register. Exactly one task string; no summary or candidate fields. "
+            "Return independent approve/revise feedback."),
+            arg_description="Single string requesting independent review or focused format correction; no extra arguments.")
         supervisor_tools.append(critic_tool)
         supervisor_instructions += "\n\n" + _prompt("critic_supervisor")
     supervisor = Agent(
