@@ -52,3 +52,16 @@ class ConfigTests(unittest.TestCase):
         for value in ("3","129","x"):
             with self.assertRaises(ValueError):
                 Settings.from_env({"PLANFORGE_MAX_MODEL_TURNS":value})
+
+    def test_provider_settings(self):
+        s = Settings.from_env({})
+        self.assertEqual((s.provider_attempt_timeout_seconds,s.max_provider_retries),(45,2))
+        s = Settings.from_env({"PLANFORGE_PROVIDER_ATTEMPT_TIMEOUT_SECONDS":"5","PLANFORGE_MAX_PROVIDER_RETRIES":"0"})
+        self.assertEqual((s.provider_attempt_timeout_seconds,s.max_provider_retries),(5,0))
+        for key,value in (("PLANFORGE_PROVIDER_ATTEMPT_TIMEOUT_SECONDS","4"),
+                          ("PLANFORGE_PROVIDER_ATTEMPT_TIMEOUT_SECONDS","181"),
+                          ("PLANFORGE_MAX_PROVIDER_RETRIES","-1"),
+                          ("PLANFORGE_MAX_PROVIDER_RETRIES","4"),
+                          ("PLANFORGE_MAX_PROVIDER_RETRIES","invalid")):
+            with self.subTest(key=key,value=value),self.assertRaises(ValueError):
+                Settings.from_env({key:value})

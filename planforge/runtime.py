@@ -77,6 +77,7 @@ class RunState:
                  max_model_turns=40):
         self.critic_enabled = critic_enabled
         self.capture = capture
+        self.provider_policy = None
         if capture is not None:
             capture.runtime = self
         self.review_context = review_context or {}
@@ -180,6 +181,9 @@ class RunState:
     def check_deadline(self):
         if self.capture is not None:
             self.capture.guard()
+        if self.provider_policy is not None and self.provider_policy.failure:
+            from planforge.provider_transport import ProviderFailure
+            raise ProviderFailure(self.provider_policy.failure)
         if self.blocked:
             self.deny(self.blocked)
         if monotonic() >= self.deadline:
@@ -560,27 +564,36 @@ class ObserveAgents(AgentMiddleware):
 
 
 class BoundModelTurns(ChatMiddleware):
-    """Stop a new model turn after the application has denied execution."""
+    """Charge logical turns once and bind actual SDK stream pulls to them."""
     def __init__(self, state: RunState):
         self.state = state
 
     async def process(self, context, call_next):
         self.state.admit_model()
         capture = self.state.capture
-        if capture is None:
-            await call_next()
-            return
-        handle = capture.begin_model(context.messages, stream=context.stream, options=context.options)
-        if context.stream:
-            context.stream_result_hooks.append(lambda response: capture.end_model(handle, response))
+        handle = (capture.begin_model(context.messages,stream=context.stream,options=context.options)
+                  if capture is not None else None)
+        if handle is not None and context.stream:
+            context.stream_result_hooks.append(lambda response: capture.end_model(handle,response))
+        policy = self.state.provider_policy
         try:
-            await call_next()
+            if policy is not None and policy.enabled:
+                from planforge.provider_transport import LogicalTurn
+                turn = LogicalTurn(self.state.model_turns,handle)
+                with policy.scope(turn):
+                    await call_next()
+                if context.stream and context.result is not None:
+                    # Pinned SDK wraps each underlying pull in this context,
+                    # including lazy HTTP dispatch after middleware unwinds.
+                    context.result.with_pull_context_manager(lambda:policy.scope(turn))
+            else:
+                await call_next()
         except BaseException:
-            if not capture.failed:
-                capture.end_model(handle, failed=True)
+            if handle is not None and not capture.failed:
+                capture.end_model(handle,failed=True)
             raise
-        if not context.stream:
-            capture.end_model(handle, context.result, failed=context.result is None)
+        if handle is not None and not context.stream:
+            capture.end_model(handle,context.result,failed=context.result is None)
 
 
 class JournalFunctionBoundary(FunctionMiddleware):

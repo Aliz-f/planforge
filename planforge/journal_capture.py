@@ -360,6 +360,11 @@ class ExecutionCapture:
                 self.end_agent(handle, failed=True)
             elif handle.kind == "model":
                 self.end_model(handle, failed=True)
+            elif handle.kind == "provider":
+                meta = {"completion":"unfinalized","error_code":"cancelled" if cancelled else "response_interrupted"}
+                self.emit("provider_attempt_end",actor=handle.actor,status="cancelled" if cancelled else "error",
+                          payload=meta,metadata=meta,span=handle)
+                self.close(handle)
             else:
                 self.end_tool(handle, failed=True)
 
@@ -380,6 +385,8 @@ class ExecutionCapture:
                                           for key in _USAGE_KEYS},
                        "transport_attempts": None, "transport_retries": None})
         if self.runtime is not None:
+            if self.runtime.provider_policy is not None:
+                result.update(self.runtime.provider_policy.summary())
             result["runtime_counters"] = {
                 "charged_tool_calls": self.runtime.calls,
                 "charged_model_turns": self.runtime.model_turns,

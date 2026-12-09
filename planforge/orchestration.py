@@ -19,6 +19,7 @@ from planforge.schemas import (
     decode_candidate, validate_candidate,
 )
 from planforge.validation import validate_plan
+from planforge.provider_transport import ProviderPolicy
 
 
 def _result(status: Status, capacity, reason, next_action, *, state=None, validation=None,
@@ -150,6 +151,8 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                      max_revisions=settings.max_revisions, timeout=settings.run_timeout_seconds,
                      critic_enabled=critic_enabled is True, review_context=review_context, secret=settings.api_key,
                      capture=run_context, max_model_turns=settings.max_model_turns)
+    policy = ProviderPolicy(state,settings)
+    state.provider_policy = policy
     try:
         # The validated provider factory and SDK are used only after preflight.
         async with asyncio.timeout(settings.run_timeout_seconds):
@@ -157,7 +160,7 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
             if run_context is not None:
                 middleware.insert(1, JournalFunctionBoundary(state))
             bundle = build_agents(settings, capacity_hours=capacity,
-                                  middleware=middleware,
+                                  middleware=middleware,provider_policy=policy,
                                   validation_observer=state.record_validation,
                                   architecture_provider=lambda: state.latest_architecture,
                                   clarification_enabled=history is not None, critic_enabled=critic_enabled is True,
@@ -186,6 +189,9 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                     "or return an incomplete notice. If revision is needed, follow the existing "
                     "bounded revision and review instructions. Do not invent approval.\n\n" + prompt
                 )
+            if policy.failure:
+                return finish("error",capacity,"Provider execution stopped: "+policy.failure+".",
+                              policy.action(),state=state)
             if state.blocked:
                 return finish("error" if state.blocked == "Execution deadline exceeded" else "incomplete", capacity, state.blocked,
                                _limit_action(state), state=state)
@@ -269,9 +275,14 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
         return finish("error", capacity, "Execution deadline exceeded.",
                        "Retry with a smaller request or a longer configured deadline.", state=state)
     except Exception:
+        if policy.failure:
+            return finish("error",capacity,"Provider execution stopped: "+policy.failure+".",
+                          policy.action(),state=state)
         if state.blocked:
             return finish("incomplete", capacity, state.blocked,
                            _limit_action(state), state=state)
         # Do not expose provider exceptions, request bodies, headers or keys.
         return finish("error", capacity, "Planning execution failed.",
                        "Check provider access and configuration, then retry.", state=state)
+    finally:
+        await policy.close()
