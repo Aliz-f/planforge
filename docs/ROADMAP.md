@@ -47,7 +47,7 @@ See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 - [x] 01.7.1 #51 journal schema, redaction, durable SQLite storage, retention/export; PR #58 merged, 199 tests passed.
 - [x] 01.7.2 #52 actual native messages, tool I/O, candidate/review history, metrics, ordered live events and replay; PR #59 merged; 212 tests, final/main CI passed. Real provider capture remains Phase 01.7 live gate.
 - [x] 01.7.3 #53 business-grade execution controls (accepted): native admission, review whitespace normalization and separated metrics integrated (#61); model-turn cap and repeated rejection guard integrated (#62; 220 tests); application-managed candidate publication integrated (#64; 232 tests; successful live functional report); provider controls integrated (#66; 247 tests; normal live verified); shared manager, session caps, cancellation and recovery integrated (#68; 264 tests), real managed CLI gate passed (43.527s, 29/30h, actual revise/re-review and recovery).
-- [ ] 01.7.3F #71 opt-in bounded automatic workflow recovery (ADR-042); initial PR #72 CI passed 272 tests; final acceptance/merge pending.
+- [x] 01.7.3F #71 opt-in bounded automatic workflow recovery (ADR-042); PR #72 merged, 278 tests passed on final PR and merged main. No live fault induction.
 - [ ] 01.7.4 #54 three optional deterministic native tools; live observable sample and offline replay.
 Integrated RAG waits until 01.7 accepted. Independent work only with owner coordination.
 
