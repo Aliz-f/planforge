@@ -2,7 +2,7 @@
 
 A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current milestone:** Phase 01, 01.6 and 01.7 functionally accepted. The standard and targeted real Lehmus demonstrations passed; the targeted run executed all seven native tools and obtained exact-candidate Critic approval. Standalone technical retrieval (#6) is accepted; native Architect RAG (#7) is implemented with functional live acceptance pending. MCP project memory, Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
+**Current milestone:** Phase 01, 01.6 and 01.7 functionally accepted. The standard and targeted real Lehmus demonstrations passed; the targeted run executed all seven native tools and obtained exact-candidate Critic approval. Standalone technical retrieval (#6) is accepted; native Architect RAG (#7) is merged and functionally accepted (343 offline tests and real Lehmus retrieval/cited evidence, exact Critic approval). MCP project memory, Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
 
 ## Implemented capabilities
 
