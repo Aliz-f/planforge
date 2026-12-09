@@ -35,3 +35,13 @@ from the assistant's environment failed DNS. Run the operator command locally.
 To recover an old branch if useful: `git branch <name> <tip-from-manifest>`.
 The old tip is reachable from main regardless of whether its branch exists.
 Historical PR/CI links and the archived evidence remain available.
+
+## Phase 02 retained integration refs
+
+| Source branch | Exact retained tip | Merge commit / PR |
+|---|---|---|
+| feat/p02-01-knowledge-retriever | 774da40ccce9df0240a446a43b045582d9f56a39 | ea3d1cf863d227255d17d48cb029fa1dab9143b1 / #81 |
+| docs/p02-01-acceptance | 409d7b16dd3fcdae4f25e6a90643d7f9c5651263 | c72b8dd2694434f6d743d09ee7b6dc24e214ce32 / #82 |
+| feat/p02-02-native-rag | 6567ef9f9026ca94504c1094545de41b7c219a12 | 01c3e78e9b9feda78863c052b0c4438e0e4df73f / #83 |
+
+#83 verified exact second parent, retained remote source and green main CI 48368561400. No new cleanup authorized or executed.
