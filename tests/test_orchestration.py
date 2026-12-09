@@ -44,6 +44,7 @@ class SyntheticGateway:
         self.advisory = False
         self.advisory_status_calls = 1
         self.advisory_malformed = False
+        self.advisory_coverage_sequence = []
         self.estimate_revision = None
         self.arrival_times = []
         if scenario in ("scope_reduce","scope_blocked","critic_scope","critic_echo_scope"):
@@ -110,7 +111,8 @@ class SyntheticGateway:
         # Optional native calls are inserted before the existing role-specific
         # fixture sequence; keep the original scenarios unchanged by default.
         advice_count = (self.advisory_status_calls if role=="supervisor" else
-                        1 if role in ("architect","planner") else 0) if self.advisory else 0
+                        len(self.advisory_coverage_sequence) if role=="architect" and self.advisory_coverage_sequence
+                        else 1 if role in ("architect","planner") else 0) if self.advisory else 0
         if n <= advice_count:
             if role == "supervisor":
                 call = ("get_run_status",{"capacity_hours":100} if self.advisory_malformed else {})
@@ -118,7 +120,14 @@ class SyntheticGateway:
                 arch = dict(c["architecture"])
                 if self.advisory_malformed:
                     arch["rationale"] = "synthetic-key"
-                call = ("check_architecture_coverage",{"requirements":c["requirements"],"architecture":arch})
+                requirements = c["requirements"]
+                if self.advisory_coverage_sequence:
+                    mode = self.advisory_coverage_sequence[n-1]
+                    if mode == "type":
+                        requirements = [{"id":req["id"],"type":req["priority"]} for req in requirements]
+                    elif mode == "ids":
+                        requirements = [req["id"] for req in requirements]
+                call = ("check_architecture_coverage",{"requirements":requirements,"architecture":arch})
             else:
                 args = {"tasks":c["tasks"]}
                 if self.advisory_malformed:
