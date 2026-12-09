@@ -45,3 +45,5 @@ Historical PR/CI links and the archived evidence remain available.
 | feat/p02-02-native-rag | 6567ef9f9026ca94504c1094545de41b7c219a12 | 01c3e78e9b9feda78863c052b0c4438e0e4df73f / #83 |
 
 #83 verified exact second parent, retained remote source and green main CI 48368561400. No new cleanup authorized or executed.
+
+Phase 02.3 source `feat/p02-03-document-corpus` retained at `41d9a46bff4eec4f6db67c5d72528f102f2febdb`, exact second parent of `0c711f56067002ab9bf2946f2f6bcade15619687` (#86); main CI 48389911399 passed 357 tests. No branch deletion.
