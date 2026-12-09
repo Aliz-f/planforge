@@ -19,8 +19,12 @@ from planforge.risks import analyze_risks
 from planforge.planning_analysis import analyze_schedule
 from planforge.schemas import TraceEvent, decode_candidate, CandidateError, validate_architecture
 
+from planforge.planning_tools import (STATUS_TOOL, COVERAGE_TOOL, SCHEDULE_TOOL,
+                                      ADVISORY_TOOLS, ADVISORY_LIMIT, advisory_arguments_valid, rejected)
+
 DELEGATES = {ARCHITECT_TOOL: ARCHITECT, PLANNER_TOOL: PLANNER, CRITIC_TOOL: CRITIC}
-OWNERS = {ARCHITECT_TOOL: SUPERVISOR, PLANNER_TOOL: SUPERVISOR, VALIDATION_TOOL: PLANNER, CRITIC_TOOL: SUPERVISOR}
+OWNERS = {ARCHITECT_TOOL: SUPERVISOR, PLANNER_TOOL: SUPERVISOR, VALIDATION_TOOL: PLANNER, CRITIC_TOOL: SUPERVISOR,
+          STATUS_TOOL: SUPERVISOR, COVERAGE_TOOL: ARCHITECT, SCHEDULE_TOOL: PLANNER}
 AGENTS = frozenset((SUPERVISOR, ARCHITECT, PLANNER, CRITIC))
 
 
@@ -90,6 +94,7 @@ class RunState:
         self.accepted_candidate_digests = set()
         self.last_planner_error = None
         self.argument_rejections = Counter()
+        self.advisory_attempts = Counter()
         self.latest_planner_ref = None
         self.reviews = {}
         self.review_baseline = None
@@ -193,12 +198,42 @@ class RunState:
         if monotonic() >= self.deadline:
             self.deny("Execution deadline exceeded")
 
+    def advisory_status(self):
+        policy = self.provider_policy
+        candidate = self.current_candidate()
+        review = self.review_for(candidate) if candidate is not None else None
+        return {"advisory":True,"ok":True,"valid":True,
+                "deadline_remaining_ms":max(0,int((self.deadline-monotonic())*1000)),
+                "tool_calls_remaining":max(0,self.max_tool_calls-self.calls),
+                "model_turns_remaining":max(0,self.max_model_turns-self.model_turns),
+                "specialist_attempts_remaining":{name:max(0,self.max_delegations-self.delegations[name])
+                    for name in DELEGATES if name != CRITIC_TOOL or self.critic_enabled},
+                "validation_attempts_remaining":max(0,self.max_validation_attempts-self.validation_attempts),
+                "advisory_attempts_remaining":{name:max(0,ADVISORY_LIMIT-self.advisory_attempts[name])
+                    for name in sorted(ADVISORY_TOOLS)},
+                "transport_attempts_remaining":max(0,policy.max_attempts-policy.attempts) if policy and policy.enabled else None,
+                "transport_retries_remaining":max(0,policy.max_retries-policy.retries) if policy and policy.enabled else None,
+                "architecture_available":self.latest_architecture is not None,
+                "candidate_available":candidate is not None,
+                "critic_required":self.critic_enabled,
+                "critic_approved":bool(review and review["verdict"]=="approve"),
+                "status":"blocked" if self.blocked else "running"}
+
     def admit(self, name, *, arguments_valid=True):
         self.check_deadline()
         if name not in OWNERS or (name == CRITIC_TOOL and not self.critic_enabled):
             self.deny("Unexpected tool blocked")
         if self.calls >= self.max_tool_calls:
             self.deny("Tool-call budget exhausted", OWNERS[name], name)
+        if name in ADVISORY_TOOLS:
+            self.calls += 1
+            if self.advisory_attempts[name] >= ADVISORY_LIMIT:
+                return False
+            self.advisory_attempts[name] += 1
+            if not arguments_valid:
+                self.argument_rejections[name] += 1
+                return False
+            return True
         if not arguments_valid:
             self.calls += 1
             self.argument_rejections[name] += 1
@@ -639,12 +674,62 @@ class BoundTools(FunctionMiddleware):
     def __init__(self, state: RunState):
         self.state = state
 
+    async def advisory(self, context, call_next, name, arguments):
+        state = self.state
+        owner = OWNERS[name]
+        dispatch = state.active_delegation.get()
+        actor = DELEGATES[dispatch[0]] if dispatch is not None else SUPERVISOR
+        shape_ok = advisory_arguments_valid(name, arguments, state.secret)
+        allowed = shape_ok and actor == owner
+        capped = state.advisory_attempts[name] >= ADVISORY_LIMIT
+        admitted = state.admit(name, arguments_valid=allowed)
+        capture = state.capture
+        if capture is not None:
+            capture.admit_tool(admitted, {"charged_tool_calls":state.calls,
+                "advisory_attempts":dict(state.advisory_attempts)})
+        start = monotonic()
+        state.event(owner,"tool_start",name)
+        if not admitted:
+            code = ("advisory_attempt_limit" if capped else
+                    "unexpected_tool_owner" if actor != owner else "invalid_tool_arguments")
+            context.result = Message(role="user",contents=json.dumps(rejected(code))).contents
+            if capture is not None:
+                if code == "invalid_tool_arguments":
+                    capture.mark_argument_rejected()
+                capture.mark_tool(False, reason_code=code)
+            state.event(owner,"tool_end",name,"error",start)
+            state.note_tool_result(name,arguments,accepted=False,errors=(code,))
+            return
+        if capture is not None:
+            handle = capture.parent_tool()
+            if handle is not None:
+                capture.mark_dispatched(handle)
+        try:
+            await call_next()
+            state.check_deadline()
+            response = decode_candidate(content_text(context.result))
+            ok = response.get("advisory") is True and response.get("ok") is True
+        except (CandidateError, ValueError, TypeError, RecursionError):
+            context.result = Message(role="user",contents=json.dumps(rejected("invalid_advisory_result"))).contents
+            ok = False
+        except BaseException:
+            state.event(owner,"tool_end",name,"error",start)
+            raise
+        if capture is not None:
+            capture.raw_tool_result(context.result)
+            capture.mark_tool(ok,reason_code=None if ok else "advisory_draft_rejected")
+        state.event(owner,"tool_end",name,"ok" if ok else "error",start)
+        state.note_tool_result(name,arguments,accepted=ok,errors=("advisory_draft_rejected",))
+
     async def process(self, context, call_next):
         name = context.function.name
         # Native Agent.as_tool exposes exactly task:string (additionalProperties=false).
         # Check before reserving the specialist slot; malformed calls remain charged
         # against the aggregate budget, and no unknown fields are silently discarded.
         arguments = context.arguments
+        if name in ADVISORY_TOOLS:
+            await self.advisory(context, call_next, name, arguments)
+            return
         if self.state.secret and isinstance(arguments, Mapping):
             try:
                 if self.state.secret in json.dumps(dict(arguments), ensure_ascii=False):

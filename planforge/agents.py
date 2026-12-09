@@ -17,6 +17,8 @@ from planforge.planning_analysis import analyze_schedule, fit_scope
 from planforge.schemas import CandidateError, Number, Requirement, Task, decode_candidate, validate_candidate
 from planforge.validation import validate_plan
 from planforge.revision_quality import estimate_revision_errors
+from planforge.planning_tools import STATUS_TOOL, COVERAGE_TOOL, SCHEDULE_TOOL, architecture_coverage, task_schedule, rejected
+from planforge.schemas import Architecture
 
 PROMPT_DIR = Path(__file__).resolve().parents[1] / "prompts"
 SUPERVISOR = "RequirementsEngineer"
@@ -102,7 +104,8 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
                  critic_enabled: bool = False,
                  proposal_observer: Callable[[dict], None] | None = None,
                  provider_policy: Any = None,
-                 revision_provider: Callable[[], dict | None] | None = None) -> AgentBundle:
+                 revision_provider: Callable[[], dict | None] | None = None,
+                 status_provider: Callable[[], dict] | None = None) -> AgentBundle:
     """Construct three native agents, optionally a fourth critic with least-privilege tool wiring.
 
     client injection permits offline tests; middleware is trusted application
@@ -193,17 +196,35 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
             payload["candidate_ref"] = reference
         return json.dumps(payload, allow_nan=False, ensure_ascii=True)
 
+    @tool(name=STATUS_TOOL, approval_mode="never_require")
+    def get_run_status() -> str:
+        """Read trusted current run budgets and artifact availability. No arguments or writes."""
+        result = status_provider() if status_provider is not None else rejected("run_status_unavailable")
+        return json.dumps(result, allow_nan=False, ensure_ascii=True)
+
+    @tool(name=COVERAGE_TOOL, approval_mode="never_require")
+    def check_architecture_coverage(requirements: list[Requirement], architecture: Architecture) -> str:
+        """Check draft requirement mappings before returning architecture. Advice only; no publication."""
+        return json.dumps(architecture_coverage(requirements, architecture, secret=settings.api_key),
+                          allow_nan=False, ensure_ascii=True)
+
+    @tool(name=SCHEDULE_TOOL, approval_mode="never_require")
+    def analyze_task_schedule(tasks: list[Task]) -> str:
+        """Analyze draft task graph and effort against trusted capacity. Advice only; still call check_candidate."""
+        return json.dumps(task_schedule(tasks, capacity_hours, secret=settings.api_key),
+                          allow_nan=False, ensure_ascii=True)
+
     shared = {"client": client}
     if middleware:
         shared["middleware"] = list(middleware)
 
     architect = Agent(
         **shared, name=ARCHITECT, description="Software architecture specialist",
-        instructions=_prompt("architect"),
+        instructions=_prompt("architect"), tools=[check_architecture_coverage],
     )
     planner = Agent(
         **shared, name=PLANNER, description="Development planning specialist",
-        instructions=_prompt("planner"), tools=[check_candidate],
+        instructions=_prompt("planner"), tools=[check_candidate, analyze_task_schedule],
     )
     architect_tool = architect.as_tool(
         name=ARCHITECT_TOOL,
@@ -219,7 +240,7 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
     if clarification_enabled:
         supervisor_instructions += "\n\n" + _prompt("clarification")
     critic = critic_tool = None
-    supervisor_tools = [architect_tool, planner_tool]
+    supervisor_tools = [architect_tool, planner_tool, get_run_status]
     if critic_enabled:
         critic = Agent(**shared, name=CRITIC, description="Independent semantic plan reviewer",
                        instructions=_prompt("critic"))

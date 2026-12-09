@@ -166,6 +166,7 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
             bundle = build_agents(settings, capacity_hours=capacity,
                                   middleware=middleware,provider_policy=policy,
                                   validation_observer=state.record_validation,
+                                  status_provider=state.advisory_status,
                                   architecture_provider=lambda: state.latest_architecture,
                                   revision_provider=lambda: (state.latest_review[0] if state.latest_review
                                       and state.latest_review[1]['verdict']=='revise' else None),
