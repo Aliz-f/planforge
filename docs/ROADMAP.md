@@ -6,7 +6,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 |---|---|---|---|
 | 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Integrated; separate smoke tracked for Phase 06 |
 | 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 live verified; 01.6.3 live critical path verified; 01.6.4 integrated/live verified; 01.6.5 integrated/live functional demonstration passed |
-| 01.7 | In progress | Execution journal, run controls, native tools | 01.7.1–3 accepted (264 tests; normal live managed gate passed); next 01.7.4 |
+| 01.7 | In progress | Execution journal, run controls, native tools | 01.7.1–3F integrated (278 tests; normal live recovery-enabled gate passed); #74 implements 01.7.4, final live gate pending |
 | 02 | After 01.7 | RAG knowledge and retrieval | Not started |
 | 03 | Coordinated after journal boundary | MCP + SQLite durable project memory | Not started |
 | 04 | After 01.7/02/03 | Interactive Streamlit workspace and inspector | Not started |
@@ -48,7 +48,7 @@ See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 - [x] 01.7.2 #52 actual native messages, tool I/O, candidate/review history, metrics, ordered live events and replay; PR #59 merged; 212 tests, final/main CI passed. Real provider capture remains Phase 01.7 live gate.
 - [x] 01.7.3 #53 business-grade execution controls (accepted): native admission, review whitespace normalization and separated metrics integrated (#61); model-turn cap and repeated rejection guard integrated (#62; 220 tests); application-managed candidate publication integrated (#64; 232 tests; successful live functional report); provider controls integrated (#66; 247 tests; normal live verified); shared manager, session caps, cancellation and recovery integrated (#68; 264 tests), real managed CLI gate passed (43.527s, 29/30h, actual revise/re-review and recovery).
 - [x] 01.7.3F #71 opt-in bounded automatic workflow recovery (ADR-042); PR #72 merged, 278 tests passed on final PR and merged main. No live fault induction.
-- [ ] 01.7.4 #54 three optional deterministic native tools; live observable sample and offline replay.
+- [ ] 01.7.4 #54 three optional deterministic native tools implemented in PR #74; final offline CI and live observable sample/replay evidence required. Keep unchecked until acceptance.
 Integrated RAG waits until 01.7 accepted. Independent work only with owner coordination.
 
 ## Phase 02
