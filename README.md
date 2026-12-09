@@ -82,3 +82,6 @@ Normal CLI runs persist a redacted local execution journal; detailed mode is def
     uv run --locked python -m planforge.cli --journal-show RUN_ID --output outputs/journal-RUN_ID.json
 
 Replace RUN_ID with actual ID. Export is JSON, never raw provider data; output must be a new file. Usage not exposed by provider is null, with observed coverage and subtotal; hidden reasoning excluded. Active lifecycle/queue/retry and interruption reconciliation remain #53; UI remains Phase 04. See PHASE_01_7.md.
+
+### Current operational safeguards (Phase 01.7.3A/B)
+Native delegation argument preflight and narrow review whitespace canonicalization are integrated. Default 16 charged tool calls, three specialist attempts per role, 180-second wall deadline and new 40 logical model turns; two identical rejected actions at the same accepted state stop the run. Malformed delegation attempts consume aggregate budget, not specialist budget. Journal differentiates observed dispatch/return/acceptance and invalid arguments. Provider attempt timeout/retry, managed queue/session lifecycle and restart reconciliation remain planned under #53. 220 offline tests passed; no new successful live run claimed.
