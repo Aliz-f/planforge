@@ -336,7 +336,7 @@ def validate_candidate(candidate: object, capacity_hours: Number | None,
                        *, known_source_ids: frozenset[str] = frozenset()) -> ValidationResult:
     """Validate a proposed complete plan against trusted capacity and retrieval evidence.
 
-    No capacity means no complete plan. Sources default to empty until RAG integration.
+    No capacity means no complete plan. Sources default to empty without trusted observed retrieval evidence.
     Errors contain field locations/categories only, not untrusted payload contents.
     """
     errors: list[str] = []
