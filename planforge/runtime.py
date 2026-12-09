@@ -4,8 +4,10 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Mapping
 from contextvars import ContextVar
+from dataclasses import dataclass, field
 import hashlib
 import json
+import re
 import secrets
 from time import monotonic
 
@@ -37,6 +39,37 @@ def content_text(result) -> str:
     return ""
 
 
+_REFERENCE_SHAPE = re.compile(r"CAND-[0-9a-f]{24}\Z")
+FINAL_SELECTION = "latest_published_candidate"
+
+
+@dataclass
+class ValidationReceipt:
+    """One actually admitted nested check; callback alone is insufficient."""
+    callback_seen: bool = False
+    reference: str | None = None
+    returned: bool = False
+    closed: bool = False
+    errors: list[str] = field(default_factory=list)
+
+
+@dataclass
+class PlannerInvocation:
+    architecture_digest: str
+    checks: list[ValidationReceipt] = field(default_factory=list)
+    started: bool = False
+    completed: bool = False
+    closed: bool = False
+    overlapping: bool = False
+
+    def begin_check(self):
+        if any(not item.closed for item in self.checks):
+            self.overlapping = True
+        receipt = ValidationReceipt()
+        self.checks.append(receipt)
+        return receipt
+
+
 class RunState:
     """One state per run; synchronous admission is atomic on the event loop."""
     def __init__(self, *, max_tool_calls: int, max_revisions: int, timeout: float,
@@ -50,6 +83,10 @@ class RunState:
         self.secret = secret
         self.review_target = ContextVar("review_target", default=None)
         self.active_delegation = ContextVar("active_delegation", default=None)
+        self.active_planner = ContextVar("active_planner", default=None)
+        self.active_check = ContextVar("active_check", default=None)
+        self.accepted_candidate_digests = set()
+        self.last_planner_error = None
         self.argument_rejections = Counter()
         self.latest_planner_ref = None
         self.reviews = {}
@@ -158,7 +195,7 @@ class RunState:
             self.argument_rejections[name] += 1
             return False
         if name == CRITIC_TOOL:
-            target = self.resolve_candidate(self.latest_planner_ref)
+            target = self.current_candidate()
             if target is None or self.missing_core_evidence(target):
                 self.calls += 1
                 return False
@@ -196,18 +233,30 @@ class RunState:
                 "next_action":action}
 
     def record_validation(self, candidate_json, result_json):
-        """Keep valid candidates only in this run; issue an opaque selection reference."""
+        """Issue a reference only for an invocation-bound native validation callback."""
         self.validation_callbacks += 1
+        invocation, receipt = self.active_planner.get(), self.active_check.get()
+        if (invocation is None or receipt is None or not invocation.started or invocation.closed
+                or receipt.closed or receipt.callback_seen
+                or not any(item is receipt for item in invocation.checks)):
+            return None
+        receipt.callback_seen = True
         try:
             result = json.loads(result_json)
             if result.get("valid") is not True:
                 # The callback produces fixed validator messages, never raw model values.
                 self.last_validation_errors = result["errors"][:16]
+                receipt.errors = self.last_validation_errors[:]
                 if self.capture is not None:
                     self.capture.validation(candidate_json, result)
                 return None
             if result.get("valid") is True:
                 candidate = decode_candidate(candidate_json)
+                if (self.latest_architecture is None or
+                        fingerprint(candidate["architecture"]) != invocation.architecture_digest or
+                        fingerprint(self.latest_architecture) != invocation.architecture_digest):
+                    receipt.errors = ["Planner validation architecture changed during invocation"]
+                    return None
                 digest = fingerprint(candidate)
                 self.validated.add(digest)
                 scope = result.get("scope_optimization")
@@ -215,12 +264,91 @@ class RunState:
                     self.scope_by_digest[digest] = scope
                 reference = "CAND-" + secrets.token_hex(12)
                 self.candidates[reference] = candidate
+                receipt.reference = reference
                 if self.capture is not None:
                     self.capture.validation(candidate_json, result, reference)
                 return reference
-        except (ValueError, TypeError, RecursionError):
-            pass
+        except (ValueError, TypeError, KeyError, RecursionError):
+            receipt.errors = ["Planner validation callback did not produce a candidate"]
         return None
+
+    def planner_selection(self, invocation, response):
+        """Return (reference, publication mode, failure code); never resolve a guessed ID."""
+        if (invocation is None or not invocation.started or not invocation.completed
+                or not invocation.closed or self.blocked or monotonic() >= self.deadline):
+            return None, None, "planner_execution_not_completed"
+        if self.latest_architecture is None or fingerprint(self.latest_architecture) != invocation.architecture_digest:
+            return None, None, "planner_architecture_changed"
+        if invocation.overlapping or any(not item.closed for item in invocation.checks):
+            return None, None, "planner_validation_overlap"
+        if not invocation.checks:
+            return None, None, "planner_validation_missing"
+        last = invocation.checks[-1]
+        if not last.returned or last.reference is None:
+            return None, None, "planner_latest_validation_failed"
+        if not isinstance(response, dict):
+            return None, None, "planner_response_invalid"
+        if self.secret and self.secret in json.dumps(response, ensure_ascii=False):
+            return None, None, "planner_response_unsafe"
+        reference = last.reference
+        candidate = self.candidates[reference]
+        digests = {fingerprint(self.candidates[item.reference]) for item in invocation.checks
+                   if item.returned and item.reference is not None}
+        if set(response) == {"publish"} and response["publish"] is True:
+            if len(digests) != 1:
+                return None, None, "planner_candidate_ambiguous"
+            return reference, "application_managed", None
+        if set(response) == {"candidate_ref"}:
+            echoed = response["candidate_ref"]
+            if echoed == reference:
+                return reference, "exact_reference", None
+            if (not isinstance(echoed, str) or not _REFERENCE_SHAPE.fullmatch(echoed)
+                    or echoed in self.candidates):
+                return None, None, "planner_reference_invalid_or_stale"
+            if len(digests) != 1:
+                return None, None, "planner_candidate_ambiguous"
+            # The unknown token is never looked up or published. A unique
+            # current-invocation candidate is selected from trusted receipts.
+            return reference, "recovered_reference_echo", None
+        if set(response) == {"tasks", "deferred_requirements", "decisions"}:
+            planning = {key: candidate[key] for key in response}
+            if fingerprint(response) == fingerprint(planning):
+                return reference, "legacy_exact_planning", None
+            return None, None, "planner_artifact_mismatch"
+        if set(response) == {"reason", "next_action"} or "questions" in response:
+            return None, None, "planner_declined_publication"
+        return None, None, "planner_response_invalid"
+
+    def planner_notice(self, code, invocation):
+        remaining = max(0, self.max_delegations - self.delegations[PLANNER_TOOL])
+        checks_remaining = max(0, self.max_validation_attempts - self.validation_attempts)
+        tools_remaining = max(0, self.max_tool_calls - self.calls)
+        errors = invocation.checks[-1].errors[:16] if invocation and invocation.checks else []
+        if "Mandatory requirement missing from architecture" in errors:
+            action = ("Revise the architecture to cover all original mandatory requirements using "
+                      "consult_architect, then call consult_planner only if budgets permit.")
+        elif not remaining or not checks_remaining or tools_remaining < 2:
+            action = "Planning budget exhausted; return an incomplete notice, never claim a candidate."
+        elif code == "planner_declined_publication":
+            action = ("Respect the blocked planner outcome. Revise the architecture if mandatory mapping is missing; "
+                      "otherwise return an incomplete notice or request a focused repair within budgets.")
+        else:
+            action = ("Call consult_planner for a focused repair with the original requirements and current architecture. "
+                      "Use check_candidate and the fixed publish signal; do not copy, invent or reuse candidate IDs. "
+                      "This is an internal handoff problem, not a question for the user.")
+        return {"valid":False, "error_code":code,
+                "errors":errors or ["Planner did not publish an eligible validated candidate"],
+                "planner_attempts_remaining":remaining,
+                "validation_attempts_remaining":checks_remaining,
+                "tool_calls_remaining":tools_remaining, "next_action":action}
+
+    def current_candidate(self):
+        candidate = self.resolve_candidate(self.latest_planner_ref)
+        if candidate is None or self.latest_architecture is None:
+            return None
+        if fingerprint(candidate["architecture"]) != fingerprint(self.latest_architecture):
+            return None
+        return candidate
 
     def architecture_notice(self, *, capped=False):
         remaining = max(0, self.max_delegations - self.delegations[ARCHITECT_TOOL])
@@ -301,6 +429,8 @@ class RunState:
             missing.append("Missing supervisor execution")
         if not self.successful_checks or fingerprint(candidate) not in self.validated:
             missing.append("Final candidate was not checked successfully by the planner tool")
+        if fingerprint(candidate) not in self.accepted_candidate_digests:
+            missing.append("Final candidate lacks an accepted invocation-bound planner handoff")
         if fingerprint(candidate["architecture"]) not in self.delegate_outputs[ARCHITECT_TOOL]:
             missing.append("Final architecture differs from successful architect output")
         planning = {key: candidate[key] for key in ("tasks", "deferred_requirements", "decisions")}
@@ -393,14 +523,22 @@ class ObserveAgents(AgentMiddleware):
         dispatch = self.state.active_delegation.get()
         if dispatch is not None and DELEGATES[dispatch[0]] == agent:
             dispatch[1][0] = True
+        invocation = self.state.active_planner.get() if agent == PLANNER else None
+        if invocation is not None and dispatch is not None and dispatch[0] == PLANNER_TOOL:
+            invocation.started = True
         self.state.started_agents[agent] += 1
         start = monotonic()
         self.state.event(agent, "agent_start")
         capture = self.state.capture
         handle = capture.begin_agent(agent, context.messages) if capture is not None else None
-        if handle is not None and context.stream:
-            # The pinned SDK applies result hooks after native stream finalization.
-            context.stream_result_hooks.append(lambda response: capture.end_agent(handle, response))
+        def finalized(response):
+            if invocation is not None:
+                invocation.completed = (response is not None and
+                                        getattr(response, "finish_reason", None) == "stop")
+            return capture.end_agent(handle, response) if handle is not None else response
+        if context.stream and (handle is not None or invocation is not None):
+            # Observe normal native completion even without a journal attached.
+            context.stream_result_hooks.append(finalized)
         try:
             await call_next()
         except BaseException:
@@ -412,8 +550,7 @@ class ObserveAgents(AgentMiddleware):
         # records completion after the SDK consumes the native specialist stream.
         if not context.stream:
             self.state.event(agent, "agent_end", status="ok", start=start)
-            if handle is not None:
-                capture.end_agent(handle, context.result)
+            finalized(context.result)
 
 
 class BoundModelTurns(ChatMiddleware):
@@ -496,6 +633,8 @@ class BoundTools(FunctionMiddleware):
             self.state.note_tool_result(name, arguments, accepted=False, errors=("invalid_tool_arguments",))
             return
         if not admitted and name == CRITIC_TOOL:
+            if capture is not None:
+                capture.mark_tool(False, reason_code="missing_published_candidate")
             self.state.diagnostic("Critic requires a published validated planner candidate")
             context.result = Message(role="user", contents=json.dumps(self.state.critic_notice(
                 ["Critic requires a published validated planner candidate"], prerequisite=True)
@@ -516,11 +655,24 @@ class BoundTools(FunctionMiddleware):
         dispatch = [False]
         delegation_token = (self.state.active_delegation.set((name, dispatch))
                             if name in DELEGATES else None)
+        invocation = None
+        planner_token = None
+        receipt = None
+        check_token = None
+        if name == PLANNER_TOOL:
+            invocation = PlannerInvocation(fingerprint(self.state.latest_architecture))
+            self.state.latest_planner_ref = None
+            planner_token = self.state.active_planner.set(invocation)
+        elif name == VALIDATION_TOOL:
+            invocation = self.state.active_planner.get()
+            if invocation is not None and invocation.started and not invocation.closed:
+                receipt = invocation.begin_check()
+                check_token = self.state.active_check.set(receipt)
         prior_callbacks = self.state.validation_callbacks
         target = None
         token = None
         if name == CRITIC_TOOL:
-            target = (self.state.latest_planner_ref, self.state.resolve_candidate(self.state.latest_planner_ref))
+            target = (self.state.latest_planner_ref, self.state.current_candidate())
             token = self.state.review_target.set(target)
         try:
             await call_next()
@@ -530,6 +682,12 @@ class BoundTools(FunctionMiddleware):
             self.state.event(owner, "tool_end", name, "error", start)
             raise
         finally:
+            if check_token is not None:
+                receipt.closed = True
+                self.state.active_check.reset(check_token)
+            if planner_token is not None:
+                invocation.closed = True
+                self.state.active_planner.reset(planner_token)
             if token is not None:
                 self.state.review_target.reset(token)
             if delegation_token is not None:
@@ -545,6 +703,9 @@ class BoundTools(FunctionMiddleware):
         # content is empty, malformed, or the specialist never started.
         ok = False
         planner_ref = None
+        publication_mode = None
+        planner_error = None
+        checked_reference = None
         architecture_errors = []
         critic_errors = []
         try:
@@ -563,20 +724,23 @@ class BoundTools(FunctionMiddleware):
                                  else ["critic: missing published candidate"])
                 ok = not critic_errors
             elif name == PLANNER_TOOL:
-                if set(response) == {"candidate_ref"}:
-                    reference = response["candidate_ref"]
-                    candidate = self.state.candidates.get(reference) if isinstance(reference, str) else None
-                    if candidate is not None:
-                        planner_ref = reference
-                        response = {key: candidate[key] for key in ("tasks", "deferred_requirements", "decisions")}
-                        ok = True
-                else:
-                    ok = set(response) == {"tasks","deferred_requirements","decisions"}
+                checked_reference, publication_mode, planner_error = self.state.planner_selection(invocation, response)
+                if checked_reference is not None:
+                    candidate = self.state.candidates[checked_reference]
+                    response = {key: candidate[key] for key in ("tasks", "deferred_requirements", "decisions")}
+                    planner_ref = checked_reference if publication_mode != "legacy_exact_planning" else None
+                    ok = True
             else:
-                ok = response.get("valid") is True
+                ok = (response.get("valid") is True and receipt is not None
+                      and receipt.callback_seen and receipt.reference is not None
+                      and response.get("candidate_ref") == receipt.reference)
+                if receipt is not None:
+                    receipt.returned = ok
         except (CandidateError, ValueError, TypeError, RecursionError):
             if name == CRITIC_TOOL:
                 critic_errors = ["critic: expected one strict JSON object; no Markdown, prose or duplicate keys"]
+            elif name == PLANNER_TOOL:
+                planner_error = "planner_response_invalid"
         if ok and name in DELEGATES:
             try:
                 output_digest = fingerprint(response)
@@ -593,20 +757,27 @@ class BoundTools(FunctionMiddleware):
                 self.state.delegate_outputs[name].add(output_digest)
                 if name == ARCHITECT_TOOL:
                     # Commit only a successful revision; preserve the prior artifact on rejection.
+                    if (self.state.latest_architecture is None or
+                            fingerprint(self.state.latest_architecture) != output_digest):
+                        self.state.latest_planner_ref = None
                     self.state.latest_architecture = response
                     self.state.last_architecture_errors = []
                     context.result = Message(role="user", contents=json.dumps(
                         self.state.accepted_architecture_notice(), ensure_ascii=True)).contents
+                if checked_reference is not None:
+                    self.state.accepted_candidate_digests.add(fingerprint(self.state.candidates[checked_reference]))
+                    self.state.last_planner_error = None
                 if planner_ref is not None:
                     self.state.planner_refs.add(planner_ref)
                     self.state.latest_planner_ref = planner_ref
-                    if self.state.critic_enabled:
-                        # This is an application-owned handoff, not a review.
-                        context.result = Message(role="user", contents=json.dumps({
-                            "valid": True, "candidate_ref": planner_ref, "review_required": True,
-                            "next_action": "Call consult_critic on this published candidate before final selection. "
-                                           "Only an actual approving review permits completion.",
-                        }, ensure_ascii=True)).contents
+                    # Python publishes its own exact reference, never the model's echo.
+                    context.result = Message(role="user", contents=json.dumps({
+                        "valid": True, "candidate_ref": planner_ref, "review_required": self.state.critic_enabled,
+                        "publication_mode": publication_mode,
+                        "next_action": ("Call consult_critic on this published candidate before final selection. "
+                                        "Only an actual approving review permits completion." if self.state.critic_enabled
+                                        else 'Return {"select":"latest_published_candidate"} to select the checked candidate.'),
+                    }, ensure_ascii=True)).contents
                 if name == CRITIC_TOOL:
                     reference, candidate = target
                     self.state.last_critic_errors = []
@@ -632,6 +803,12 @@ class BoundTools(FunctionMiddleware):
                     context.result = Message(role="user", contents=json.dumps(
                         self.state.critic_notice(self.state.last_critic_errors), ensure_ascii=True
                     )).contents
+                if name == PLANNER_TOOL:
+                    self.state.last_planner_error = planner_error or "planner_execution_not_completed"
+                    self.state.diagnostic(self.state.last_planner_error)
+                    context.result = Message(role="user", contents=json.dumps(
+                        self.state.planner_notice(self.state.last_planner_error, invocation), ensure_ascii=True
+                    )).contents
                 if name == ARCHITECT_TOOL:
                     self.state.last_architecture_errors = architecture_errors[:16] or [
                         "Architect did not return an accepted architecture JSON object"]
@@ -650,13 +827,18 @@ class BoundTools(FunctionMiddleware):
         if capture is not None:
             if name in DELEGATES:
                 kind = {ARCHITECT_TOOL:"architecture", PLANNER_TOOL:"candidate", CRITIC_TOOL:"review"}[name]
-                capture.specialist_artifact(kind, ok, raw_result,
+                # A wrong raw echo is never recorded as an accepted model artifact.
+                capture.specialist_artifact(kind, ok and publication_mode != "recovered_reference_echo", raw_result,
                                             reference=target[0] if target else None)
-            capture.mark_tool(ok)
+                if name == PLANNER_TOOL:
+                    capture.candidate_publication(ok, publication_mode if ok else self.state.last_planner_error,
+                                                  checked_reference if ok else None)
+            capture.mark_tool(ok, reason_code=self.state.last_planner_error if name == PLANNER_TOOL and not ok
+                              else "recovered_reference_echo" if publication_mode == "recovered_reference_echo" else None)
         self.state.event(owner, "tool_end", name, "ok" if ok else "error", start)
         errors = (self.state.last_architecture_errors if name == ARCHITECT_TOOL else
                   self.state.last_critic_errors if name == CRITIC_TOOL else
                   self.state.last_validation_errors if name == VALIDATION_TOOL else
-                  ["planner_artifact_rejected"])
+                  [self.state.last_planner_error or "planner_artifact_rejected"])
         self.state.note_tool_result(name, arguments, accepted=ok,
                                     errors=errors or ["native_tool_result_rejected"])

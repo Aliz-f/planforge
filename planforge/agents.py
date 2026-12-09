@@ -120,7 +120,7 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
         Unscheduled should/could requirements are recorded automatically as deferrals.
         Use only IDs present in the observed selected architecture for scheduled tasks.
         Capacity-only failures may be repaired by removing optional dependency-safe bundles;
-        use the returned candidate_ref for the checked result, not the original tasks.
+        After valid=true, return the fixed publish signal; application owns candidate_ref.
         Mandatory requirements cannot be deferred. Do not send architecture, capacity,
         deferred requirements or JSON strings.
         """
@@ -181,6 +181,9 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
             payload["coverage_feedback"] = coverage_feedback(requirements, tasks, architecture, settings.api_key)
         if reference is not None:
             payload["candidate_ref"] = reference
+        elif validation_observer is not None and payload["valid"]:
+            payload["valid"] = False
+            payload["errors"] = ["Validation did not receive an invocation-bound receipt"]
         return json.dumps(payload, allow_nan=False, ensure_ascii=True)
 
     shared = {"client": client}
@@ -202,7 +205,7 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
     )
     planner_tool = planner.as_tool(
         name=PLANNER_TOOL,
-        description="Plan the selected architecture and call check_candidate. Exactly one task string argument containing complete requirements, assumptions, selected design, constraints and capacity. Return candidate_ref or notice. No other keys.",
+        description="Plan the selected architecture and call check_candidate. Exactly one task string argument containing complete requirements, assumptions, selected design, constraints and capacity. Return the application-owned publication envelope or a structured rejection notice. No other keys.",
         arg_description="Single string containing complete original requirement records, assumptions, constraints, selected architecture summary, capacity and focused revision if needed.",
     )
     supervisor_instructions = _prompt("supervisor")

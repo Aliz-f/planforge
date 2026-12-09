@@ -286,10 +286,12 @@ class ExecutionCapture:
                            "result": visible_value(value)},
                   metadata={"tool_name": handle.tool_name, "stage": "native_result"})
 
-    def mark_tool(self, ok):
+    def mark_tool(self, ok, *, reason_code=None):
         handle = self.parent_tool()
         if handle:
             handle.outcome = "ok" if ok else "error"
+            if reason_code is not None:
+                handle.reason_code = reason_code
             if ok:
                 self.counts["tool_accepted"] += 1
 
@@ -328,6 +330,17 @@ class ExecutionCapture:
         self.artifact("candidate", "draft", {"stage": "before_scope_optimization", "candidate": candidate},
                       actor="ProjectPlanner", span=self.parent_tool())
 
+    def candidate_publication(self, accepted, code, reference):
+        """Separate the raw response from the application-owned handoff decision."""
+        self.counts["planner_publications" if accepted else "planner_publication_rejections"] += 1
+        if code == "recovered_reference_echo":
+            self.counts["planner_reference_recoveries"] += 1
+        meta = {"stage":"candidate_publication", "reason_code":code,
+                "reference_published":bool(reference and code != "legacy_exact_planning")}
+        self.emit("feedback", actor="ProjectPlanner", status="accepted" if accepted else "rejected",
+                  span=self.parent_tool(), metadata=meta,
+                  payload={**meta, "candidate_ref":reference})
+
     def specialist_artifact(self, kind, accepted, raw, *, reference=None):
         handle = self.parent_tool()
         # reference is mapped at storage boundary. A review links to the
@@ -358,7 +371,8 @@ class ExecutionCapture:
             "agent_invocations", "agent_ends", "agent_errors", "model_turns", "model_responses",
             "model_errors", "tool_requests", "tool_admitted", "tool_ok", "tool_error",
             "tool_blocked", "tool_dispatched", "tool_native_returned", "tool_accepted",
-            "tool_argument_rejected", "validation_callbacks", "validations_ok", "validations_error")}
+            "tool_argument_rejected", "planner_publications", "planner_publication_rejections",
+            "planner_reference_recoveries", "validation_callbacks", "validations_ok", "validations_error")}
         result.update({"wall_duration_ms": self.elapsed(), "token_usage": totals,
                        "usage_observed_subtotal": {key: self.usage_sums[key] if self.usage_coverage[key] else None
                                                   for key in _USAGE_KEYS},
