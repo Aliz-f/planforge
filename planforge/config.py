@@ -27,7 +27,7 @@ def _path(env, name, default, folder, *, reject_redirect=False):
         base = (ROOT / folder).resolve()
     except (OSError, RuntimeError, ValueError):
         raise ValueError(f"{name} has an invalid path") from None
-    if reject_redirect and lexical != path:
+    if reject_redirect and (lexical != path or base != (ROOT / folder).absolute()):
         raise ValueError(f"{name} must not use symlinks or redirected paths")
     if not path.is_relative_to(base):
         raise ValueError(f"{name} must stay inside {folder}/")

@@ -213,14 +213,14 @@ class CorpusImportTests(unittest.TestCase):
         self.assertFalse((self.root.parent/".knowledge-import.lock").exists())
 
     def test_benchmark_uses_exact_document_identity_and_reports_negative_hits(self):
-        (self.root/"prefix.md").write_text(document("alpha",body="unrelated aardvark",title="Animals"))
-        (self.root/"other.md").write_text(document("alpha-other",body="quuxxyz protocol",title="Networking"))
+        (self.root/"prefix.md").write_text(document("prefix",body="unrelated aardvark",title="Animals"))
+        (self.root/"other.md").write_text(document("prefix-other",body="quuxxyz protocol",title="Networking"))
         index=KnowledgeRetriever.from_directory(self.root)
-        dataset={"cases":[{"id":"q1","query":"quuxxyz","curated":["alpha"],"upstream":[]}],
+        dataset={"cases":[{"id":"q1","query":"quuxxyz","curated":["prefix"],"upstream":[]}],
                  "negative_queries":["quuxxyz"]}
         result=evaluate(index,dataset,5)
         self.assertEqual(result["anchor_hit_rate"],0)
         self.assertEqual(result["anchor_mrr"],0)
-        self.assertEqual(index.document_id_for_chunk("alpha-other-usage"),"alpha-other")
+        self.assertEqual(index.document_id_for_chunk("prefix-other-usage"),"prefix-other")
         self.assertIsNone(index.document_id_for_chunk("missing"))
-        self.assertEqual(result["negative_results"][0]["results"][0]["id"],"alpha-other-usage")
+        self.assertEqual(result["negative_results"][0]["results"][0]["id"],"prefix-other-usage")

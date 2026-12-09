@@ -105,3 +105,11 @@ class ConfigTests(unittest.TestCase):
             corpus.symlink_to(root/"real",target_is_directory=True)
             with patch("planforge.config.ROOT",root),self.assertRaisesRegex(ValueError,"must not use symlinks or redirected paths"):
                 Settings.from_env({})
+
+    def test_knowledge_root_alias_cannot_authorize_other_directory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root/"real").mkdir()
+            (root/"knowledge_base").symlink_to(root/"real",target_is_directory=True)
+            with patch("planforge.config.ROOT",root),self.assertRaisesRegex(ValueError,"must not use symlinks or redirected paths"):
+                Settings.from_env({"PLANFORGE_KNOWLEDGE_DIR":"real"})
