@@ -1,6 +1,6 @@
 # Local upstream knowledge corpus (P02-03)
 
-This is the pinned **source inventory**, not the downloaded corpus. The 733 selected source files contain 11,631,308 bytes in upstream Git tree metadata (plus 13 license/author notices; total 11,801,924 source bytes). 10 collections. The original 15 curated documents remain tracked. After successful import the expected total is 748 indexed documents; actual chunk count, normalized bytes, relevance and latency must be measured, not inferred from inventory.
+This is the pinned **source inventory**, not the downloaded corpus. The 733 selected source files contain 11,631,308 bytes in upstream Git tree metadata (plus 13 license/author notices; total 11,801,924 source bytes). 10 collections. The original 15 curated documents remain tracked. Owner's successful verified import on 2026-12-09 measured 748 indexed documents, 11,942 chunks, 11,751,746 indexed bytes, 90% document-anchor Hit@5, MRR .750833 and 1.819 ms median query latency. Native imported-source gate passed. See ../docs/PHASE_02.md for exact evidence and misses. A fresh clone still requires local import.
 
 | Collection | Selected documents | License (upstream notice checked) |
 |---|---:|---|

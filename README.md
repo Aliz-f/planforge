@@ -75,4 +75,4 @@ The bundled 15 curated documents are a fallback/demo. Phase 02.3 adds a pinned i
     uv run --locked --offline python -m scripts.import_knowledge --check
     uv run --locked --offline python -m scripts.evaluate_retrieval --top-k 5
 
-The importer alone uses HTTPS; normal retrieval is local and offline. No API key, embedding service or new dependency. See [source guide](knowledge_sources/README.md) for licensing, limits and benchmark interpretation. Full corpus and benchmark acceptance pending actual operator evidence.
+The importer alone uses HTTPS; normal retrieval is local and offline. No API key, embedding service or new dependency. See [source guide](knowledge_sources/README.md) for licensing, limits and benchmark interpretation. Functionally accepted: owner verified 733 imports (748 documents / 11,942 chunks total), 90% anchor Hit@5 on 40 queries, 1.819 ms median warm retrieval; actual native imported-source run COMPLETE with three exact citations and Critic approval. See docs/PHASE_02.md for limitations. A new clone still needs the explicit import.
