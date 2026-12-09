@@ -4,6 +4,7 @@ One fresh bundle per planning run. No LLM invocation occurs in this factory.
 Runtime budget, tracing and completion enforcement belong to orchestration.
 """
 from dataclasses import dataclass
+from copy import deepcopy
 import json
 import re
 from pathlib import Path
@@ -29,6 +30,31 @@ PLANNER_TOOL = "consult_planner"
 VALIDATION_TOOL = "check_candidate"
 CRITIC = "PlanCritic"
 CRITIC_TOOL = "consult_critic"
+
+
+def _strict_advisory_tool(name):
+    """Preserve raw JSON for application validation, not SDK coercion.
+
+    The SDK inferred Pydantic input model ignores extra fields before the
+    FunctionMiddleware boundary. Derive the native typed schema, close its
+    objects, then use the SDK's explicit JSON schema mode. BoundTools performs
+    strict application validation of the raw nested values.
+    """
+    def decorate(func):
+        inferred = tool(name=name, approval_mode="never_require")(func)
+        schema = deepcopy(inferred.parameters())
+        def close_objects(node):
+            if isinstance(node, dict):
+                if node.get("type") == "object" and "properties" in node:
+                    node["additionalProperties"] = False
+                for value in node.values():
+                    close_objects(value)
+            elif isinstance(node, list):
+                for value in node:
+                    close_objects(value)
+        close_objects(schema)
+        return tool(name=name, schema=schema, approval_mode="never_require")(func)
+    return decorate
 
 
 def _prompt(role: str) -> str:
@@ -196,19 +222,19 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
             payload["candidate_ref"] = reference
         return json.dumps(payload, allow_nan=False, ensure_ascii=True)
 
-    @tool(name=STATUS_TOOL, approval_mode="never_require")
-    def get_run_status() -> str:
+    @_strict_advisory_tool(STATUS_TOOL)
+    async def get_run_status() -> str:
         """Read trusted current run budgets and artifact availability. No arguments or writes."""
         result = status_provider() if status_provider is not None else rejected("run_status_unavailable")
         return json.dumps(result, allow_nan=False, ensure_ascii=True)
 
-    @tool(name=COVERAGE_TOOL, approval_mode="never_require")
+    @_strict_advisory_tool(COVERAGE_TOOL)
     def check_architecture_coverage(requirements: list[Requirement], architecture: Architecture) -> str:
         """Check draft requirement mappings before returning architecture. Advice only; no publication."""
         return json.dumps(architecture_coverage(requirements, architecture, secret=settings.api_key),
                           allow_nan=False, ensure_ascii=True)
 
-    @tool(name=SCHEDULE_TOOL, approval_mode="never_require")
+    @_strict_advisory_tool(SCHEDULE_TOOL)
     def analyze_task_schedule(tasks: list[Task]) -> str:
         """Analyze draft task graph and effort against trusted capacity. Advice only; still call check_candidate."""
         return json.dumps(task_schedule(tasks, capacity_hours, secret=settings.api_key),
