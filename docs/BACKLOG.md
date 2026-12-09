@@ -1,6 +1,6 @@
 # Work items
 
-GitHub Issues are live ownership and discussion records; IDs below are stable design references. Proposed streams A/B/C, confirm with team. Each item requires a validated PR, evidence and handover; no mandatory peer approval. All accepted PRs use a history-preserving merge commit, record the source branch and verify its original tip is reachable from main (ADR-015/047). Explicit verified cleanup of merged historical refs is allowed.
+GitHub Issues are live ownership and discussion records; IDs below are stable design references. Proposed streams A/B/C describe original team coordination; Alireza owns all unclaimed implementation until explicitly delegated. Each item requires a validated PR, evidence and handover; no mandatory peer approval. All accepted PRs use a history-preserving merge commit, record the source branch and verify its original tip is reachable from main (ADR-015/047). Explicit verified cleanup of merged historical refs is allowed.
 
 | ID | Item | Owner | Depends on | Acceptance |
 |---|---|---|---|---|
@@ -24,7 +24,9 @@ GitHub Issues are live ownership and discussion records; IDs below are stable de
 | [P01-AUDIT](https://github.com/Aliz-f/planforge/issues/79) | Post-acceptance consistency audit | A | P01-07-04 | Correct confirmed boundary/hygiene issues, passing CI, current docs and exact merged-ref cleanup manifest |
 | [P02-01](https://github.com/Aliz-f/planforge/issues/6) | Knowledge base + retriever | B | P01-07-04 (independent curation coordinated) | offline retrieval tests, source IDs |
 | [P02-02](https://github.com/Aliz-f/planforge/issues/7) | RAG integration | B/A | P01-07-04,P02-01 | journaled native retrieval, grounded answer |
-| [P03-01](https://github.com/Aliz-f/planforge/issues/8) | SQLite repository | C | P01-07-01 storage boundary coordinated | project CRUD, restart and revision conflict tests |
+| [P02-03](https://github.com/Aliz-f/planforge/issues/85) | Large local corpus, import and evaluation | A | P02-02 | Accepted: 733 verified imports, 748 docs/11,942 chunks, 90% anchor Hit@5, native imported citations; PR #86 |
+| [P02-AUDIT](https://github.com/Aliz-f/planforge/issues/88) | Pre-Phase 03 consistency audit | A | P02-03 | Correct code/doc discrepancies, regressions, exact CI and handover |
+| [P03-01](https://github.com/Aliz-f/planforge/issues/8) | SQLite repository | C | P01-07-01 storage boundary coordinated, P02-AUDIT | project CRUD, restart and revision conflict tests |
 | [P03-02](https://github.com/Aliz-f/planforge/issues/9) | MCP server | C | P03-01 | actual stdio discovery and invocation |
 | [P03-03](https://github.com/Aliz-f/planforge/issues/10) | Memory integration | C/A | P01-07-04,P03-02 | journaled authorized save/load and continuation |
 | [P04-01](https://github.com/Aliz-f/planforge/issues/11) | Interactive Streamlit shell | B/A | P01-07-03,P02-02,P03-03 | shared run controls, clarification/cancel and result |

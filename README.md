@@ -2,7 +2,7 @@
 
 A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current milestone:** Phase 01, 01.6 and 01.7 functionally accepted. The standard and targeted real Lehmus demonstrations passed; the targeted run executed all seven native tools and obtained exact-candidate Critic approval. Standalone technical retrieval (#6) is accepted; native Architect RAG (#7) is merged and functionally accepted (343 offline tests and real Lehmus retrieval/cited evidence, exact Critic approval). MCP project memory, Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
+**Current milestone:** Phases 00–02 (including 01.6, 01.7 and 02.3) functionally accepted; normal provider smoke and broader semantic/operational evaluation remain Phase 06 work. Local native RAG has 748 documents / 11,942 chunks after the explicit import; the owner measured 90% document-anchor Hit@5 and a complete native run with three exact imported citations and Critic approval. The Phase 02 runtime passed 357 offline tests. Phase 03 project repository/MCP is next; Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
 
 ## Implemented capabilities
 
@@ -10,6 +10,7 @@ A local agentic software project planning system. It turns a natural-language re
 - Dynamic native agent-as-tool orchestration, typed deterministic validation, effort/dependency analysis, optional capacity-based scope reduction and advisory risk register.
 - Optional bounded clarification and review/revision, architecture alternatives, read-only planning diagnostics.
 - Shared local managed run lifecycle, bounded transport/workflow recovery, model/tool limits, cancellation and redacted SQLite execution history with offline export.
+- Native Architect-only local retrieval with pinned, attributed upstream documentation, sparse TF-IDF and exact observed-source membership through validation, publication and review; no runtime network retrieval.
 - CLI with deterministic Markdown/JSON, no autonomous implementation or external writes.
 
 ## Quick start
@@ -75,4 +76,4 @@ The bundled 15 curated documents are a fallback/demo. Phase 02.3 adds a pinned i
     uv run --locked --offline python -m scripts.import_knowledge --check
     uv run --locked --offline python -m scripts.evaluate_retrieval --top-k 5
 
-The importer alone uses HTTPS; normal retrieval is local and offline. No API key, embedding service or new dependency. See [source guide](knowledge_sources/README.md) for licensing, limits and benchmark interpretation. Functionally accepted: owner verified 733 imports (748 documents / 11,942 chunks total), 90% anchor Hit@5 on 40 queries, 1.819 ms median warm retrieval; actual native imported-source run COMPLETE with three exact citations and Critic approval. See docs/PHASE_02.md for limitations. A new clone still needs the explicit import.
+The explicit importer uses public HTTPS; normal retrieval is local and offline (live planning still calls Lehmus). If imported/ already exists, use --check instead of rerunning the importer; do not overwrite or delete the local snapshot. No API key, embedding service or new dependency. See [source guide](knowledge_sources/README.md) for licensing, limits and benchmark interpretation. Functionally accepted: owner verified 733 imports (748 documents / 11,942 chunks total), 90% anchor Hit@5 on 40 queries, 1.819 ms median warm retrieval; actual native imported-source run COMPLETE with three exact citations and Critic approval. See docs/PHASE_02.md for limitations. A new clone still needs the explicit import.
