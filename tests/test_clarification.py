@@ -8,6 +8,8 @@ import contextlib
 from dataclasses import replace
 import io
 import json
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -26,7 +28,10 @@ REQUEST = "Plan a task manager."
 
 class ClarificationTests(unittest.TestCase):
     def setUp(self):
-        self.settings = Settings.from_env({"LEHMUS_API_KEY":"synthetic-key"})
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.settings = replace(Settings.from_env({"LEHMUS_API_KEY":"synthetic-key"}),
+                                journal_db_path=Path(folder.name)/"execution.db")
 
     def test_notice_shape_and_bounds(self):
         good = {"reason":"Missing database choice.", "next_action":"Answer.", "questions":[QUESTION]}

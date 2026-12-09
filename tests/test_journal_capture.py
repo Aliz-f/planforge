@@ -1,0 +1,245 @@
+"""Actual native SDK observable journal regressions using loopback gateway."""
+import asyncio
+from collections import Counter
+import contextlib
+from dataclasses import replace
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from agent_framework import Content, Message
+
+from planforge.cli import main
+from planforge.config import Settings
+from planforge.journal import JournalPolicy, MIB
+from planforge.journal_capture import visible_messages, usage_fields
+from planforge.journal_store import JournalStore
+from planforge.observed import run_observed_plan
+from test_orchestration import local_gateway
+
+
+class CaptureTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.settings = replace(Settings.from_env({"LEHMUS_API_KEY":"synthetic-key"}),
+                                journal_db_path=Path(folder.name)/"execution.db")
+        self.store = JournalStore.from_settings(self.settings)
+
+    def invoke(self, scenario="critic_approve", *, critic=True, stream_usage=False,
+               mode=None, store=None, history=None, capacity=10):
+        store = store or self.store
+        with local_gateway(scenario) as (gateway,client), patch("planforge.agents.create_client",return_value=client):
+            gateway.stream_usage = stream_usage
+            observed = asyncio.run(run_observed_plan("Plan a task manager",None,False,self.settings,
+                capacity_hours=capacity, critic_enabled=critic, store=store,
+                capture_mode=mode, clarification_history=history))
+            self.assertIsNone(gateway.failure)
+        return observed, store.export_run(observed.run["run_id"]), gateway
+
+    def test_native_four_agent_messages_tool_io_and_exact_review_alias(self):
+        observed,data,gateway = self.invoke()
+        self.assertEqual(observed.result["status"],"complete",observed.result)
+        events = data["events"]
+        self.assertEqual([e["seq"] for e in events],list(range(1,len(events)+1)))
+        self.assertEqual(events[0]["kind"],"run_start")
+        self.assertEqual(events[-1]["kind"],"run_end")
+        requests = [e for e in events if e["kind"]=="model_request"]
+        responses = [e for e in events if e["kind"]=="model_response"]
+        self.assertEqual(len(requests),sum(gateway.requests.values()),data["run"]["summary"])
+        self.assertEqual(len(responses),len(requests))
+        counts = Counter(e["actor"] for e in requests)
+        self.assertEqual(counts,{"RequirementsEngineer":4,"SoftwareArchitect":1,
+                                 "ProjectPlanner":2,"PlanCritic":1})
+        self.assertTrue(all(e["parent_span_id"] for e in requests))
+        starts = {e["span_id"]:e for e in events if e["kind"] in ("agent_start","model_request","tool_requested")}
+        for event in starts.values():
+            if event["parent_span_id"]:
+                self.assertIn(event["parent_span_id"],starts)
+        tools = [e for e in events if e["kind"]=="tool_requested"]
+        self.assertEqual([e["payload"]["tool_name"] for e in tools],
+                         ["consult_architect","consult_planner","check_candidate","consult_critic"])
+        self.assertTrue(all("arguments" in e["payload"] for e in tools))
+        self.assertEqual(len([e for e in events if e["kind"]=="tool_result"]),4)
+        self.assertEqual(len([e for e in events if e["kind"]=="tool_end"]),4)
+        exported = json.dumps(data)
+        self.assertIn("Independent PlanCritic",exported)
+        for actor, wire_messages in (("RequirementsEngineer",gateway.supervisor_messages),
+                                     ("SoftwareArchitect",gateway.architect_messages),
+                                     ("ProjectPlanner",gateway.planner_messages),
+                                     ("PlanCritic",gateway.critic_messages)):
+            first = next(e for e in requests if e["actor"]==actor)
+            recorded = first["payload"]["system_instructions"]
+            self.assertTrue(recorded, actor)
+            self.assertEqual(recorded[0]["role"],"system")
+            # Role marker is actual SDK options instruction text, matching
+            # the beginning of the synthetic gateway's actual system message.
+            wire_system = next(m["content"] for m in wire_messages[0] if m["role"]=="system")
+            self.assertEqual(recorded[0]["contents"][0]["text"].splitlines()[0],
+                             wire_system.splitlines()[0])
+        self.assertIn("Review or prepare the actual project candidate.",exported)
+        self.assertIn("check_candidate",exported)
+        self.assertIn("application_envelope",exported)
+        self.assertNotIn("synthetic-key",exported)
+        self.assertNotIn(gateway.reference,exported)
+        candidates = [a for a in data["artifacts"] if a["kind"]=="candidate"
+                      and a["payload"].get("stage")=="planner_validation"]
+        review = next(a for a in data["artifacts"] if a["kind"]=="review")
+        self.assertEqual(review["payload"]["reviewed_candidate_ref"],candidates[0]["artifact_id"])
+        self.assertEqual(candidates[0]["validation_status"],"accepted")
+        self.assertEqual(review["validation_status"],"accepted")
+        self.assertEqual(data["run"]["state"],"completed")
+        self.assertEqual(data["run"]["summary"]["metrics"]["tool_ok"],4)
+        self.assertIsNone(data["run"]["summary"]["metrics"]["transport_attempts"])
+        self.assertEqual(observed.result["critic_review"]["verdict"],"approve")
+
+    def test_complete_token_usage_once_per_chat_turn(self):
+        observed,data,gateway = self.invoke(stream_usage=True)
+        self.assertEqual(observed.result["status"],"complete")
+        metrics = data["run"]["summary"]["metrics"]
+        n = sum(gateway.requests.values())
+        self.assertEqual(metrics["model_turns"],n)
+        self.assertEqual(metrics["token_usage"],{"input_token_count":10*n,
+                         "output_token_count":10*n,"total_token_count":20*n})
+        self.assertEqual(metrics["usage_coverage"]["total_token_count"],{"observed_turns":n,"total_turns":n})
+
+    def test_partial_usage_is_not_fabricated(self):
+        observed,data,gateway = self.invoke(stream_usage=False)
+        self.assertEqual(observed.result["status"],"complete")
+        metrics = data["run"]["summary"]["metrics"]
+        coverage = metrics["usage_coverage"]["total_token_count"]
+        self.assertLess(coverage["observed_turns"],coverage["total_turns"])
+        self.assertIsNone(metrics["token_usage"]["total_token_count"])
+        self.assertEqual(metrics["usage_observed_subtotal"]["total_token_count"],
+                         20*coverage["observed_turns"] if coverage["observed_turns"] else None)
+
+    def test_rejected_architecture_and_revised_review_retained(self):
+        observed,data,_ = self.invoke("architect_gate_repair",critic=False)
+        self.assertEqual(observed.result["status"],"complete")
+        artifacts = [a for a in data["artifacts"] if a["kind"]=="architecture"]
+        self.assertEqual([a["validation_status"] for a in artifacts],["rejected","accepted"])
+        self.assertIn("rejected-raw-marker",json.dumps(artifacts[0]))
+        self.assertTrue(any(e["kind"]=="tool_blocked" for e in data["events"]))
+        observed,data,_ = self.invoke("critic_revise")
+        self.assertEqual(observed.result["status"],"complete")
+        reviews = [a for a in data["artifacts"] if a["kind"]=="review"]
+        self.assertEqual(len(reviews),2)
+        self.assertNotEqual(reviews[0]["payload"]["reviewed_candidate_ref"],
+                            reviews[1]["payload"]["reviewed_candidate_ref"])
+        self.assertIn("Access checks not explicit",json.dumps(reviews[0]))
+        self.assertIn("Unauthorized access rejected",json.dumps(data["artifacts"]))
+
+    def test_rejected_review_redacts_secret_even_in_native_result(self):
+        observed,data,_ = self.invoke("critic_secret")
+        self.assertEqual(observed.result["status"],"incomplete")
+        review = next(a for a in data["artifacts"] if a["kind"]=="review")
+        self.assertEqual(review["validation_status"],"rejected")
+        self.assertNotIn("synthetic-key",json.dumps(data))
+        self.assertNotIn(b"synthetic-key",self.settings.journal_db_path.read_bytes())
+
+    def test_projection_excludes_reasoning_and_raw_fields(self):
+        message = Message("assistant", contents=[Content.from_text("visible answer"),
+                       Content.from_text_reasoning(text="hidden-text",protected_data="private-protected")],
+                       additional_properties={"secret":"private-additional"},
+                       raw_representation={"secret":"private-raw"})
+        data = json.dumps(visible_messages([message]))
+        self.assertIn("visible answer",data)
+        self.assertIn("hidden_reasoning",data)
+        for marker in ("hidden-text","private-protected","private-additional","private-raw"):
+            self.assertNotIn(marker,data)
+        self.assertEqual(usage_fields({"input_token_count":3,"total_token_count":-1}),
+                         {"input_token_count":3,"output_token_count":None,"total_token_count":None})
+
+    def test_preflight_has_terminal_no_provider_call(self):
+        observed = asyncio.run(run_observed_plan("Missing capacity",None,False,self.settings,store=self.store))
+        data = self.store.export_run(observed.run["run_id"])
+        self.assertEqual(observed.result["status"],"incomplete")
+        self.assertEqual(data["run"]["state"],"incomplete")
+        self.assertEqual(data["run"]["summary"]["metrics"]["model_turns"],0)
+        self.assertFalse(any(e["kind"]=="model_request" for e in data["events"]))
+
+    def test_metadata_mode_retains_counts_not_conversation(self):
+        observed,data,gateway = self.invoke(mode="metadata")
+        self.assertEqual(observed.result["status"],"complete")
+        self.assertEqual(data["run"]["journal_status"],"metadata")
+        raw = json.dumps(data)
+        self.assertNotIn("Plan a task manager",raw)
+        self.assertNotIn("Independent PlanCritic",raw)
+        self.assertEqual(data["run"]["summary"]["metadata"]["metrics"]["model_turns"],sum(gateway.requests.values()))
+        self.assertIn("consult_critic",raw)
+
+    def test_quota_failure_fails_closed_and_reserves_terminal(self):
+        small = JournalStore(Path(self.settings.journal_db_path).with_name("small.db"),
+                policy=JournalPolicy(max_events=5,max_bytes=MIB,run_bytes=MIB,max_payload_bytes=1024),
+                secret=self.settings.api_key)
+        observed,data,_ = self.invoke(store=small)
+        self.assertEqual(observed.result["status"],"error")
+        self.assertEqual(data["run"]["journal_status"],"failed")
+        self.assertEqual(data["events"][-1]["kind"],"run_end")
+
+    def test_cli_replay_without_provider_and_linked_clarifications(self):
+        with local_gateway("clarification") as (gateway,client), \
+             patch("planforge.agents.create_client",return_value=client), \
+             patch("planforge.cli.load_settings",return_value=self.settings), \
+             patch("sys.stdin",io.StringIO("SQLite please\n")), \
+             contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+            code = main(["--sample","--interactive","--capacity-hours","10"])
+        self.assertEqual(code,0)
+        runs = self.store.list_runs()
+        self.assertEqual(len(runs),2)
+        newest = next(r for r in runs if r["attempt"]==2)
+        previous = next(r for r in runs if r["attempt"]==1)
+        self.assertEqual(newest["session_id"],previous["session_id"])
+        self.assertEqual(newest["parent_run_id"],previous["run_id"])
+        self.assertIn("SQLite please",json.dumps(self.store.export_run(newest["run_id"])))
+        output = io.StringIO()
+        with patch("planforge.cli.load_settings",return_value=self.settings), \
+             patch("planforge.orchestration.build_agents") as build, \
+             contextlib.redirect_stdout(output):
+            self.assertEqual(main(["--journal-show",newest["run_id"]]),0)
+        build.assert_not_called()
+        self.assertEqual(json.loads(output.getvalue())["run"]["run_id"],newest["run_id"])
+
+    def test_cancelled_observed_run_finalizes_without_success(self):
+        async def cancelled(*args,**kwargs):
+            raise asyncio.CancelledError
+        with self.assertRaises(asyncio.CancelledError):
+            asyncio.run(run_observed_plan("Plan",None,False,self.settings,capacity_hours=10,
+                                         store=self.store,runner=cancelled))
+        row = self.store.list_runs()[0]
+        self.assertEqual(row["state"],"cancelled")
+        self.assertEqual(self.store.events(row["run_id"])[-1]["kind"],"run_end")
+
+    def test_native_critic_format_repair_retains_all_attempts(self):
+        observed,data,gateway = self.invoke("critic_format_repair")
+        self.assertEqual(observed.result["status"],"complete")
+        reviews = [a for a in data["artifacts"] if a["kind"]=="review"]
+        self.assertEqual([a["validation_status"] for a in reviews],["rejected","rejected","accepted"])
+        self.assertEqual(len({a["payload"]["reviewed_candidate_ref"] for a in reviews}),1)
+        self.assertIn("private-format-marker",json.dumps(reviews[0]))
+        self.assertEqual(data["run"]["summary"]["metrics"]["tool_error"],2)
+        self.assertEqual(gateway.requests["critic"],3)
+
+    def test_active_run_query_and_cursor_before_terminal(self):
+        # Actual stored events are readable while the provider turn is pending.
+        from planforge.orchestration import _result
+        captured = {}
+        async def runner(*args,run_context,**kwargs):
+            captured["run_id"] = run_context.run_id
+            other = JournalStore(self.settings.journal_db_path)
+            row = other.get_run(run_context.run_id)
+            self.assertEqual(row["state"],"running")
+            first = other.events(run_context.run_id,limit=1)
+            self.assertEqual(first[0]["kind"],"run_start")
+            rest = other.events(run_context.run_id,after_seq=first[0]["seq"])
+            self.assertEqual([e["kind"] for e in rest],["request"])
+            return _result("incomplete",10,"No plan","Clarify")
+        created = []
+        observed = asyncio.run(run_observed_plan("Plan",None,False,self.settings,capacity_hours=10,
+            store=self.store,runner=runner,on_created=lambda record: created.append(record["run_id"])))
+        self.assertEqual(created,[captured["run_id"]])
+        self.assertEqual(observed.run["state"],"incomplete")
+        self.assertEqual(self.store.events(created[0])[-1]["kind"],"run_end")

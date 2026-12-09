@@ -13,7 +13,7 @@ from threading import RLock
 from planforge.journal import (
     ACTIVE_STATES, ACTORS, ARTIFACT_KINDS, Artifact, EVENT_KINDS, EVENT_STATUSES,
     JournalError, JournalEvent, JournalLimitError, JournalPolicy, MAX_EVENTS, MODES, OUTCOMES,
-    Redactor, RunRecord, TERMINAL_STATES, VALIDATION_STATUSES, VERSION,
+    Redactor, RunRecord, Sanitized, TERMINAL_STATES, VALIDATION_STATUSES, VERSION,
     check_id, check_int, encode, new_id, utc_now,
 )
 
@@ -139,9 +139,21 @@ class JournalStore:
                 self._redactors[run_id] = Redactor(self._secret, scope=run_id)
             return self._redactors[run_id]
 
-    def _clean(self, run_id, value, mode):
-        return self._redactor(run_id).clean(value, max_bytes=self.policy.max_payload_bytes,
-                                            metadata=(mode == "metadata"))
+    def reference_alias(self, run_id, reference):
+        """Stable run-local alias for an application-generated candidate reference."""
+        check_id(run_id)
+        return self._redactor(run_id).alias(reference)
+
+    def _clean(self, run_id, value, mode, *, metadata=None):
+        redactor = self._redactor(run_id)
+        if mode == "metadata" and metadata is not None:
+            # Only trusted application-owned counters/labels are provided here;
+            # never model text or tool arguments. Redact even this metadata.
+            safe = redactor.clean({"omitted": "metadata_only", "metadata": metadata},
+                                  max_bytes=self.policy.max_payload_bytes)
+            return Sanitized(safe.value, safe.redactions, safe.omissions + 1)
+        return redactor.clean(value, max_bytes=self.policy.max_payload_bytes,
+                              metadata=(mode == "metadata"))
 
     def _purge(self, db, *, reserve=0, max_terminal=None):
         cutoff = (datetime.now(timezone.utc) - timedelta(days=self.policy.retention_days)).isoformat(timespec="milliseconds")
@@ -254,10 +266,10 @@ class JournalStore:
                                (run["run_id"], seq)).fetchone())
 
     def append_event(self, run_id, *, kind, actor="application", status="info", payload=None,
-                     elapsed_ms=0, span_id=None, parent_span_id=None) -> JournalEvent:
+                     elapsed_ms=0, span_id=None, parent_span_id=None, metadata=None) -> JournalEvent:
         with self._lock, self._transaction() as db:
             run = self._active(db, run_id)
-            clean = self._clean(run_id, payload, run["capture_mode"])
+            clean = self._clean(run_id, payload, run["capture_mode"], metadata=metadata)
             return self._insert_event(db, run, kind=kind, actor=actor, status=status,
                                       elapsed_ms=elapsed_ms, span_id=span_id,
                                       parent_span_id=parent_span_id, clean=clean)
@@ -295,7 +307,7 @@ class JournalStore:
                                    (check_id(run_id), check_id(artifact_id))).fetchone())
 
     def finalize(self, run_id, *, state, outcome=None, summary=None,
-                 elapsed_ms=0, journal_failed=False) -> RunRecord:
+                 elapsed_ms=0, journal_failed=False, metadata_summary=None) -> RunRecord:
         if state not in TERMINAL_STATES or (outcome is not None and outcome not in OUTCOMES):
             raise JournalError("Invalid terminal journal state")
         check_id(run_id)
@@ -305,9 +317,8 @@ class JournalStore:
                 raise JournalError("Journal run not found")
             if row["state"] in TERMINAL_STATES:
                 return _run(row)
-            # Metadata mode deliberately keeps only fixed terminal state/outcome.
-            # Detailed mode can retain a safe deterministic summary.
-            clean = self._clean(run_id, summary or {}, row["capture_mode"])
+            # Metadata mode keeps only trusted summary counters/labels, no user/model text.
+            clean = self._clean(run_id, summary or {}, row["capture_mode"], metadata=metadata_summary)
             serialized = encode(clean.value)
             summary_size = len(serialized.encode("utf-8")) + _ROW_OVERHEAD
             # Reserved terminal space cannot be consumed by ordinary events.

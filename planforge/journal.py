@@ -254,6 +254,9 @@ class Redactor:
                         return walk(parsed, depth + 1)
                 return clean_text(v)
             if type(v) is dict:
+                if v.get("omitted") in ("projection_limit", "projection_item_limit", "unsupported_content_type",
+                                        "unsupported_value_type", "messages_unavailable", "response_unavailable") or v.get("__omitted__") == "projection_item_limit":
+                    omissions += 1
                 out = {}
                 for i, (k, item) in enumerate(v.items()):
                     if i >= 512 or nodes > 4096 or remaining <= 0:

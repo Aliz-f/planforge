@@ -230,3 +230,15 @@ Phase 01.6.5 functional live acceptance passed; all five advanced capabilities i
 
 ## Planned Phase 01.7 / 04 gates (not executable yet)
 For each #51–54 PR run uv lock --check, uv sync --locked, uv run --locked --offline python -m unittest discover -s tests -v, uv run --locked --offline python -m compileall -q planforge scripts. Use new targeted tests for journal store/redactor, native capture, lifecycle/limits and tools as implemented. Keep existing CLI sample working. After #54 integrated, run one real campus --sample --critic with managed detailed journal, inspect actual visible messages/tool args/results/rejected artifacts and metrics, verify final plan/trace, reopen persisted run offline; report exact HEAD, exit status, sanitized summary and any unavailable fields. Never share raw sensitive content. Run cancellation/timeout/retry/invalid-input and restart checks via synthetic gateway first. No command for unimplemented journal/UI flags is promised. Phase 04 demonstrate interactive Streamlit start, clarification, cancel, live timeline, history replay and explicit project save/continue; actual command added with implementation. See PHASE_01_7.md and PHASE_04.md.
+
+## Phase 01.7.1/2 implementation validation
+Phase 01.7.1 PR #58 merged at d17a503702aebc202a7d35a7b88bdd84dc61dd21; original source tip 61dee68000996a34124b69babd6ff9dd87325dc3 verified second parent and retained feat/p01-07-01-journal. Initial CI 48255519640 failed on missing MAX_EVENTS import; corrected, added cross-connection alias regression. Final CI 48255702067/job 148136754399 passed 199 tests in 3.127s, locked sync/compile/import/unchanged lock; issue #51 closed.
+Run locked offline suite; new journal tests use temporary SQLite DBs and actual SDK loopback HTTP/SSE for #52, no campus credential. Once #52 CI passes, from updated main on campus/VPN:
+
+    uv run --locked python -m planforge.cli --sample --critic
+    uv run --locked python -m planforge.cli --journal-list
+    uv run --locked python -m planforge.cli --journal-show RUN_ID
+
+Replace RUN_ID with printed stderr ID; inspect terminal record, request, actual roles/messages, tool args/results, rejected/accepted artifacts, final summary and token coverage. Never send raw sensitive journal to chat/issue; share safe summary and counts/diagnostics only. Offline replay works without VPN; live verification separate. No rerun required solely for old phase 01.6 evidence.
+
+Corrected native capture CI 48257614538 passed 211 tests. Final integration revision adds active cursor regression and run ID at creation. Use actual --journal-list/--journal-show after provider execution or in another terminal while the run is active. Do not equate complete journal status with complete plan status, nor share unreviewed full raw project text. Keep #53 lifecycle and #54 final live gate separate.

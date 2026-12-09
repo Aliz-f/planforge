@@ -71,4 +71,14 @@ Every accepted complete plan includes rule-based risk screening with qualitative
 Use --critic to require an approving native semantic review of the exact accepted candidate. The supervisor can revise and revalidate within existing bounds; without approval, the run is incomplete. Default --sample still uses three agents. --interactive and --critic can be combined. No new .env variables or dependencies. Approval is advisory, not proof of correctness. See ADR-030.
 
 ## Approved next milestones (not implemented)
-Phase 01.7 adds durable redacted execution journal, visible agent conversations/tool inputs/outputs, rejected and revised artifacts, usage metrics when available, live ordered events, cancellation, bounded retry/model/session controls and three optional deterministic native tools. Current tools are 3 default/4 with Critic; target 6/7 after 01.7.4. Phase 04 becomes a full interactive Streamlit workspace with Activity, Conversations, Feedback, Plan, Metrics, run history, project management and exports. Existing CLI and compact trace work unchanged until implementation. Next #51 journal contracts/storage; RAG integration follows #54. See ADR-033/034.
+Phase 01.7 adds durable redacted execution journal, visible agent conversations/tool inputs/outputs, rejected and revised artifacts, usage metrics when available, live ordered events, cancellation, bounded retry/model/session controls and three optional deterministic native tools. Current tools are 3 default/4 with Critic; target 6/7 after 01.7.4. Phase 04 becomes a full interactive Streamlit workspace with Activity, Conversations, Feedback, Plan, Metrics, run history, project management and exports. Journal v1 storage integrated (#51); native observable CLI capture offline verified in #52 (PR #59; campus capture gate pending). Compact PlanResult trace remains compatible. Next #53 after #52 acceptance; RAG integration follows #54. See ADR-033/034.
+
+### Execution journal (Phase 01.7.2)
+Normal CLI runs persist a redacted local execution journal; detailed mode is default. Run ID appears at start and capture status at completion on stderr; stdout remains the plan. To omit message/tool payloads, use --journal-mode metadata (or set PLANFORGE_JOURNAL_MODE=metadata). Never enter secrets; redaction is best-effort and project text remains private. Inspect stored runs without VPN or LLM:
+
+    uv run --locked python -m planforge.cli --journal-list
+    uv run --locked python -m planforge.cli --journal-show RUN_ID
+    mkdir -p outputs
+    uv run --locked python -m planforge.cli --journal-show RUN_ID --output outputs/journal-RUN_ID.json
+
+Replace RUN_ID with actual ID. Export is JSON, never raw provider data; output must be a new file. Usage not exposed by provider is null, with observed coverage and subtotal; hidden reasoning excluded. Active lifecycle/queue/retry and interruption reconciliation remain #53; UI remains Phase 04. See PHASE_01_7.md.

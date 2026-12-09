@@ -98,7 +98,8 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
                  validation_observer: Callable[[str, str], str | None] | None = None,
                  architecture_provider: Callable[[], dict | None] | None = None,
                  clarification_enabled: bool = False,
-                 critic_enabled: bool = False) -> AgentBundle:
+                 critic_enabled: bool = False,
+                 proposal_observer: Callable[[dict], None] | None = None) -> AgentBundle:
     """Construct three native agents, optionally a fourth critic with least-privilege tool wiring.
 
     client injection permits offline tests; middleware is trusted application
@@ -150,6 +151,8 @@ def build_agents(settings: Settings, *, capacity_hours: Number,
                 result = json.dumps({"valid":False,"total_hours":None,"capacity_hours":capacity_hours,
                                      "errors":["Invalid planning fields"]})
             else:
+                if proposal_observer is not None:
+                    proposal_observer(original)
                 # Do not let optimization hide an unsafe original payload.
                 if settings.api_key and settings.api_key in json.dumps(original, ensure_ascii=False):
                     candidate_json = ""
