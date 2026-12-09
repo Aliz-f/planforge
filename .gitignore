@@ -22,3 +22,8 @@ outputs/
 # Local diagnostic exports (use outputs/ for other generated reports).
 /journal-*.json
 /fresh-run.json
+
+# Operator-downloaded licensed documentation; not automatically redistributed.
+/knowledge_base/imported/
+/.knowledge-import-*/
+/.knowledge-import.lock
