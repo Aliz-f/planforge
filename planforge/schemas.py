@@ -303,7 +303,6 @@ def _shape(value, errors):
     if not isinstance(value, dict) or set(value) != top:
         errors.append("candidate: missing or unexpected fields")
         return False
-    id_list = lambda v: _list(v, _id, unique=True)
     text_list = lambda v: _list(v, _text)
     requirement_errors = validate_requirement_records(value["requirements"])
     errors.extend(requirement_errors)

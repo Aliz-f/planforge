@@ -14,6 +14,7 @@ from planforge.planning_tools import (architecture_coverage, task_schedule,
                                       advisory_arguments_valid, STATUS_TOOL,
                                       COVERAGE_TOOL, SCHEDULE_TOOL)
 from planforge.runtime import RunState
+from agent_framework import MiddlewareTermination
 from test_orchestration import local_gateway
 from test_schemas import sample
 
@@ -77,11 +78,16 @@ class PlanningToolTests(unittest.TestCase):
         self.assertEqual(s.advisory_status()["advisory_attempts_remaining"][STATUS_TOOL],0)
         self.assertFalse(s.advisory_status()["candidate_available"])
         self.assertEqual(s.validation_attempts,0)
+        self.assertTrue(s.admit(COVERAGE_TOOL))
+        with self.assertRaises(MiddlewareTermination):
+            s.admit(SCHEDULE_TOOL)
+        self.assertEqual(s.calls,4)
 
-    def invoke(self, scenario, *, status_calls=1, critic=False):
+    def invoke(self, scenario, *, status_calls=1, critic=False, malformed=False):
         with tempfile.TemporaryDirectory() as folder, local_gateway(scenario) as (gateway,_):
             gateway.advisory = True
             gateway.advisory_status_calls = status_calls
+            gateway.advisory_malformed = malformed
             settings = replace(Settings.from_env({"LEHMUS_API_KEY":"synthetic-key"}),
                 base_url=gateway.base_url,journal_db_path=Path(folder)/"execution.db")
             store = JournalStore.from_settings(settings)
@@ -124,3 +130,27 @@ class PlanningToolTests(unittest.TestCase):
         counters = data["run"]["summary"]["metrics"]["runtime_counters"]
         self.assertEqual(counters["advisory_attempts"][STATUS_TOOL],2)
         self.assertEqual(counters["charged_tool_calls"],9)
+
+
+    def test_native_malformed_advisory_arguments_are_refused_and_redacted(self):
+        result,data = self.invoke("critic_fixed",critic=True,malformed=True)
+        self.assertEqual(result["status"],"complete",result)
+        events = [e for e in data["events"] if e["kind"]=="tool_blocked"]
+        rejected = [e for e in events if e["payload"]["tool_name"] in
+                    (STATUS_TOOL,COVERAGE_TOOL,SCHEDULE_TOOL)]
+        self.assertEqual(len(rejected),3)
+        self.assertTrue(all(not e["payload"]["dispatched"] and
+                            e["payload"]["reason_code"]=="invalid_tool_arguments"
+                            for e in rejected))
+        self.assertNotIn("synthetic-key",json.dumps(data))
+        self.assertEqual(data["run"]["summary"]["metrics"]["validation_callbacks"],1)
+        self.assertEqual(result["critic_review"]["verdict"],"approve")
+
+    def test_status_advice_cannot_bypass_native_acceptance(self):
+        result,data = self.invoke("no_delegation")
+        self.assertNotEqual(result["status"],"complete")
+        self.assertEqual(result["tasks"],[])
+        counters = data["run"]["summary"]["metrics"]
+        self.assertEqual(counters["runtime_counters"]["advisory_attempts"],{STATUS_TOOL:1})
+        self.assertEqual(counters["validation_callbacks"],0)
+        self.assertEqual(counters["planner_publications"],0)

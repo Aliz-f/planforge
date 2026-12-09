@@ -719,7 +719,9 @@ class BoundTools(FunctionMiddleware):
             capture.raw_tool_result(context.result)
             capture.mark_tool(ok,reason_code=None if ok else "advisory_draft_rejected")
         state.event(owner,"tool_end",name,"ok" if ok else "error",start)
-        state.note_tool_result(name,arguments,accepted=ok,errors=("advisory_draft_rejected",))
+        # Advisory success alone does not repair a rejected native action.
+        if not ok:
+            state.note_tool_result(name,arguments,accepted=False,errors=("advisory_draft_rejected",))
 
     async def process(self, context, call_next):
         name = context.function.name
@@ -727,15 +729,15 @@ class BoundTools(FunctionMiddleware):
         # Check before reserving the specialist slot; malformed calls remain charged
         # against the aggregate budget, and no unknown fields are silently discarded.
         arguments = context.arguments
-        if name in ADVISORY_TOOLS:
-            await self.advisory(context, call_next, name, arguments)
-            return
         if self.state.secret and isinstance(arguments, Mapping):
             try:
                 if self.state.secret in json.dumps(dict(arguments), ensure_ascii=False):
                     self.state.recovery_forbidden = True
             except (TypeError, ValueError, RecursionError):
                 self.state.recovery_forbidden = True
+        if name in ADVISORY_TOOLS:
+            await self.advisory(context, call_next, name, arguments)
+            return
         arguments_valid = (name not in DELEGATES or
             (isinstance(arguments, Mapping) and set(arguments) == {"task"}
              and isinstance(arguments["task"], str) and bool(arguments["task"].strip())))

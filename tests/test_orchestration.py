@@ -43,6 +43,8 @@ class SyntheticGateway:
         self.faults = {}
         self.advisory = False
         self.advisory_status_calls = 1
+        self.advisory_malformed = False
+        self.estimate_revision = None
         self.arrival_times = []
         if scenario in ("scope_reduce","scope_blocked","critic_scope","critic_echo_scope"):
             self.candidate["requirements"][1]["description"] = "Send email reminders"
@@ -111,11 +113,17 @@ class SyntheticGateway:
                         1 if role in ("architect","planner") else 0) if self.advisory else 0
         if n <= advice_count:
             if role == "supervisor":
-                call = ("get_run_status",{})
+                call = ("get_run_status",{"capacity_hours":100} if self.advisory_malformed else {})
             elif role == "architect":
-                call = ("check_architecture_coverage",{"requirements":c["requirements"],"architecture":c["architecture"]})
+                arch = dict(c["architecture"])
+                if self.advisory_malformed:
+                    arch["rationale"] = "synthetic-key"
+                call = ("check_architecture_coverage",{"requirements":c["requirements"],"architecture":arch})
             else:
-                call = ("analyze_task_schedule",{"tasks":c["tasks"]})
+                args = {"tasks":c["tasks"]}
+                if self.advisory_malformed:
+                    args["capacity_hours"] = 100
+                call = ("analyze_task_schedule",args)
         else:
             n -= advice_count
         if call is not None:
@@ -209,6 +217,10 @@ class SyntheticGateway:
                         c["tasks"][0]["acceptance_criteria"].append("Unauthorized access rejected")
                         if self.scenario == "critic_downgrade":
                             c["requirements"][0]["priority"] = "should"
+                        if self.estimate_revision:
+                            c["tasks"][0]["estimated_hours"] -= 1
+                            if self.estimate_revision == "documented":
+                                c["decisions"].append("Estimate revision T1: reuse existing test fixture to avoid setup")
                     call = (VALIDATION_TOOL,self.tool_args(c))
                 else:
                     text = json.dumps({"candidate_ref":self.reference or "CAND-invented"})
