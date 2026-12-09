@@ -61,6 +61,6 @@ Record actual date, tool/model if known, task, assistance, verification and PR. 
 
 | 2026-12-09 | ChatGPT | Rechecked remote repository and implemented journal v1 schemas, redaction, SQLite store, retention/quota and offline tests (#51 / ADR-035) | 199 tests passed (48255702067), PR #58 merged; no native capture in #51 |
 
-| 2026-12-09 | ChatGPT | Implemented native SDK visible message/model/tool capture, streamed response hooks, usage coverage, linked clarification runs, CLI replay, fail-closed storage and synthetic gateway regressions (#52) | CI/live pending; no hidden reasoning or raw transport capture |
+| 2026-12-09 | ChatGPT | Implemented native SDK visible message/model/tool capture, streamed response hooks, usage coverage, linked clarification runs, CLI replay, fail-closed storage and synthetic gateway regressions (#52) | 211 tests passed (48257614538) after role-instruction capture correction; final handover CI/live gate pending; no hidden reasoning or raw transport capture |
 
 Each student adds their own factual record. The report requires an accurate AI declaration. The personal reflection must be written without AI, including no AI writing or polishing. Keep student IDs and personal reflections out of public repository.

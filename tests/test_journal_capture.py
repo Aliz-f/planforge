@@ -222,3 +222,24 @@ class CaptureTests(unittest.TestCase):
         self.assertIn("private-format-marker",json.dumps(reviews[0]))
         self.assertEqual(data["run"]["summary"]["metrics"]["tool_error"],2)
         self.assertEqual(gateway.requests["critic"],3)
+
+    def test_active_run_query_and_cursor_before_terminal(self):
+        # Actual stored events are readable while the provider turn is pending.
+        from planforge.orchestration import _result
+        captured = {}
+        async def runner(*args,run_context,**kwargs):
+            captured["run_id"] = run_context.run_id
+            other = JournalStore(self.settings.journal_db_path)
+            row = other.get_run(run_context.run_id)
+            self.assertEqual(row["state"],"running")
+            first = other.events(run_context.run_id,limit=1)
+            self.assertEqual(first[0]["kind"],"run_start")
+            rest = other.events(run_context.run_id,after_seq=first[0]["seq"])
+            self.assertEqual([e["kind"] for e in rest],["request"])
+            return _result("incomplete",10,"No plan","Clarify")
+        created = []
+        observed = asyncio.run(run_observed_plan("Plan",None,False,self.settings,capacity_hours=10,
+            store=self.store,runner=runner,on_created=lambda record: created.append(record["run_id"])))
+        self.assertEqual(created,[captured["run_id"]])
+        self.assertEqual(observed.run["state"],"incomplete")
+        self.assertEqual(self.store.events(created[0])[-1]["kind"],"run_end")

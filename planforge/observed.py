@@ -36,7 +36,7 @@ def _journal_failure(capacity, critic_enabled):
 async def run_observed_plan(request, project_id, allow_save, settings, *,
                             capacity_hours=None, clarification_history=None, critic_enabled=False,
                             store=None, session_id=None, parent_run_id=None, attempt=1,
-                            capture_mode=None, runner=None):
+                            capture_mode=None, runner=None, on_created=None):
     """The CLI and future run manager share the same native run_plan.
 
     Creates a terminal record even for preflight failure. On a journal failure,
@@ -55,6 +55,8 @@ async def run_observed_plan(request, project_id, allow_save, settings, *,
     runner = runner or run_plan
     result = None
     try:
+        if on_created is not None:
+            on_created(record)
         capture.emit("run_start", status="started", metadata={"capture_mode": mode},
                      payload={"capture_mode": mode})
         capture.emit("request", actor="user",

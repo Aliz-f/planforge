@@ -62,7 +62,8 @@ async def _interactive_plan(request, capacity, settings, critic_enabled=False, c
         observed = await run_observed_plan(request, None, False, settings, capacity_hours=capacity,
                                 clarification_history=history, critic_enabled=critic_enabled,
                                 store=store, session_id=session_id, parent_run_id=parent_run_id,
-                                attempt=len(history)+1, capture_mode=capture_mode, runner=run_plan)
+                                attempt=len(history)+1, capture_mode=capture_mode, runner=run_plan,
+                                on_created=_journal_notice)
         result = observed.result
         _journal_notice(observed.run)
         parent_run_id = observed.run["run_id"]
@@ -108,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 observed = asyncio.run(run_observed_plan(request, None, False, settings,
                     capacity_hours=capacity, critic_enabled=args.critic,
-                    capture_mode=args.journal_mode, runner=run_plan))
+                    capture_mode=args.journal_mode, runner=run_plan, on_created=_journal_notice))
                 result = observed.result
                 _journal_notice(observed.run)
             output = result["markdown"] if args.format == "markdown" else json.dumps(
