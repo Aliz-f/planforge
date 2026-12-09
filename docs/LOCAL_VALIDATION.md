@@ -251,3 +251,5 @@ For a real sample, update main, uv sync --locked, then uv run --locked python -m
 
 ## Phase 01.7.3C live regression
 After the implementation PR passes CI and merges, pull main, uv sync --locked, run uv run --locked python -m planforge.cli --sample --critic. Inspect --journal-show RUN_ID for the exact publication decision (stage candidate_publication), actual Critic invocation/review and final validation. Do not overwrite failed-run-02; keep prior records for comparison. No budget increase. Offline test evidence does not establish live acceptance. Share a sanitized summary rather than private raw logs.
+
+#64 is merged; final 232-test PR CI and merged-main CI passed. Use the same synthetic task-manager request with current defaults, not increased limits. Prior failed journal remains immutable. Check whether a native Critic review and final acceptance actually occur.
