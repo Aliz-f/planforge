@@ -6,7 +6,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 |---|---|---|---|
 | 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Integrated; separate smoke tracked for Phase 06 |
 | 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 live verified; 01.6.3 live critical path verified; 01.6.4 integrated/live verified; 01.6.5 integrated/live functional demonstration passed |
-| 01.7 | In progress | Execution journal, run controls, native tools | 01.7.1 integrated; 01.7.2 offline verified (PR #59); live gate pending |
+| 01.7 | In progress | Execution journal, run controls, native tools | 01.7.1 integrated; 01.7.2 integrated/offline verified (PR #59; 212 tests); live gate pending |
 | 02 | After 01.7 | RAG knowledge and retrieval | Not started |
 | 03 | Coordinated after journal boundary | MCP + SQLite durable project memory | Not started |
 | 04 | After 01.7/02/03 | Interactive Streamlit workspace and inspector | Not started |
@@ -45,7 +45,7 @@ User approved all five enhancements on 2026-12-08. Implement sequentially before
 ## Phase 01.7 — Observable and reliable operations (in progress)
 See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 - [x] 01.7.1 #51 journal schema, redaction, durable SQLite storage, retention/export; PR #58 merged, 199 tests passed.
-- [x] 01.7.2 #52 actual native messages, tool I/O, candidate/review history, metrics, ordered live events and replay; offline gate verified in PR #59, real provider capture remains Phase 01.7 live gate.
+- [x] 01.7.2 #52 actual native messages, tool I/O, candidate/review history, metrics, ordered live events and replay; PR #59 merged; 212 tests, final/main CI passed. Real provider capture remains Phase 01.7 live gate.
 - [ ] 01.7.3 #53 shared run manager, lifecycle, model/session caps, cancellation, bounded retry and no-progress recovery.
 - [ ] 01.7.4 #54 three optional deterministic native tools; live observable sample and offline replay.
 Integrated RAG waits until 01.7 accepted. Independent work only with owner coordination.
