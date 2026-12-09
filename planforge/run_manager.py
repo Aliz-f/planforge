@@ -353,6 +353,9 @@ class RunManager:
         for rid in done[:-self.settings.journal_max_runs]:
             self._jobs.pop(rid,None)
 
+    def _cancel_journal_failure(self,job):
+        job.cancel_write_failed = self._failed = True
+
     async def _execute(self,job):
         session = job.session
         if session is None or job.cancel_requested:
@@ -364,7 +367,8 @@ class RunManager:
             clarification_history=session.history,critic_enabled=session.options.critic_enabled,
             store=self.store,capture_mode=session.mode,runner=self.runner,
             _managed_record=job.record,cancel_check=lambda:job.cancel_requested,
-            cancel_write_failed=lambda:job.cancel_write_failed,prior_usage=session.usage)
+            cancel_write_failed=lambda:job.cancel_write_failed,
+            on_cancel_journal_failure=lambda:self._cancel_journal_failure(job),prior_usage=session.usage)
 
     async def _drain(self):
         while self._queue:

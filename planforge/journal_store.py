@@ -454,10 +454,13 @@ class JournalStore:
             serialized = encode(clean.value)
             summary_size = len(serialized.encode("utf-8")) + _ROW_OVERHEAD
             # Reserved terminal space cannot be consumed by ordinary events.
-            terminal_meta = Redactor(self._secret).clean({"state": state, "outcome": outcome,
-                                                         "journal_failed": bool(journal_failed)})
+            terminal_data = {"state":state,"outcome":outcome,"journal_failed":bool(journal_failed)}
+            if control is not None:
+                terminal_data["session_state"] = session_state or state
+            terminal_meta = Redactor(self._secret).clean(terminal_data)
             self._insert_event(db, row, kind="run_end", actor="application",
-                status="ok" if state == "completed" else "error", elapsed_ms=elapsed_ms,
+                status="ok" if state=="completed" else "cancelled" if control is not None and state=="cancelled" else "error",
+                elapsed_ms=elapsed_ms,
                 span_id=None, parent_span_id=None, clean=terminal_meta, terminal=True)
             latest = db.execute("SELECT * FROM runs WHERE run_id=?", (run_id,)).fetchone()
             status = ("failed" if journal_failed else "metadata" if row["capture_mode"] == "metadata"

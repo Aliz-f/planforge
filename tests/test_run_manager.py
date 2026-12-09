@@ -264,6 +264,8 @@ class RunManagerTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(gateway.wire_requests,3)
             rows = [self.store.get_run(rid) for rid in (a,b,c)]
             self.assertEqual(len({row["session_id"] for row in rows}),1)
+            self.assertEqual(self.store.events(a,limit=2000)[-1]["payload"]["session_state"],"waiting_for_input")
+            self.assertEqual(self.store.events(b,limit=2000)[-1]["payload"]["session_state"],"waiting_for_input")
             self.assertEqual([row["attempt"] for row in rows],[1,2,3])
             self.assertEqual([row["parent_run_id"] for row in rows],[None,a,b])
             caps = rows[-1]["settings_snapshot"]["session_limits"]
@@ -276,6 +278,7 @@ class RunManagerTests(unittest.IsolatedAsyncioTestCase):
     async def test_native_cancel_during_nested_architect_provider_attempt(self):
         entered,release = threading.Event(),threading.Event()
         with local_gateway("critic_fixed") as (gateway,_):
+            gateway.expected_disconnect = True
             original = gateway.reply
             def hold(body):
                 if gateway.wire_requests==2:
@@ -336,3 +339,43 @@ class RunManagerTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(row["outcome"])
         with self.assertRaises(JournalError):
             self.store.transition_managed(a["run_id"],"running")
+
+    async def test_cancel_capture_failure_still_finalizes_truthfully(self):
+        entered = asyncio.Event()
+        async def runner(*args,**kwargs):
+            kwargs["run_context"].begin_agent("RequirementsEngineer",[])
+            entered.set()
+            await asyncio.sleep(10)
+        async with RunManager(self.settings,store=self.store,runner=runner) as manager:
+            rid = manager.start("Plan",self.options,new_id())
+            await asyncio.wait_for(entered.wait(),2)
+            original = self.store.append_event
+            def fail_close(run_id,**kwargs):
+                if kwargs["kind"]=="agent_end":
+                    raise JournalError("fixed capture failure")
+                return original(run_id,**kwargs)
+            with patch.object(self.store,"append_event",side_effect=fail_close):
+                manager.cancel(rid)
+                observed = await manager.wait(rid)
+            self.assertEqual(observed.run["state"],"cancelled")
+            self.assertEqual(observed.run["journal_status"],"failed")
+            self.assertTrue(self.store.events(rid,limit=2000)[-1]["payload"]["journal_failed"])
+            with self.assertRaises(ManagerError):
+                manager.start("Not safe",self.options,new_id())
+
+    async def test_actual_process_exit_releases_lock_and_recovers_partial(self):
+        code = ("import os,sys\nfrom planforge.run_manager import WorkspaceLease\n"
+                "from planforge.journal_store import JournalStore\n"
+                "from planforge.journal import new_id\n"
+                "lease=WorkspaceLease(sys.argv[1]); lease.acquire()\n"
+                "store=JournalStore(sys.argv[1]); row=store.create_run(submission_id=new_id())\n"
+                "store.transition_managed(row['run_id'],'running')\n"
+                "print(row['run_id'],flush=True)\nos._exit(0)\n")
+        proc = await asyncio.to_thread(subprocess.run,[sys.executable,"-c",code,str(self.store.path)],
+                                      capture_output=True,text=True,timeout=5)
+        self.assertEqual(proc.returncode,0,proc.stderr)
+        rid = proc.stdout.strip()
+        async with RunManager(self.settings,store=self.store) as manager:
+            self.assertEqual(manager.recovered,[rid])
+            self.assertEqual(manager.status(rid)["run"]["state"],"interrupted")
+            self.assertEqual(manager.status(rid)["run"]["journal_status"],"partial")

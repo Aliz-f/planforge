@@ -42,7 +42,8 @@ async def run_observed_plan(request, project_id, allow_save, settings, *,
                             capacity_hours=None, clarification_history=None, critic_enabled=False,
                             store=None, session_id=None, parent_run_id=None, attempt=1,
                             capture_mode=None, runner=None, on_created=None,
-                            _managed_record=None, cancel_check=None, cancel_write_failed=None, prior_usage=None):
+                            _managed_record=None, cancel_check=None, cancel_write_failed=None,
+                            on_cancel_journal_failure=None, prior_usage=None):
     """The shared run manager and compatibility callers use the same native run_plan.
 
     Creates a terminal record even for preflight failure. On a journal failure,
@@ -134,18 +135,23 @@ async def run_observed_plan(request, project_id, allow_save, settings, *,
     except asyncio.CancelledError:
         # CLI Ctrl-C and external cancellation preserve a truthful terminal row
         # where storage is healthy. In-flight upstream processing may continue.
-        try:
-            if not capture.failed:
+        journal_failed = capture.failed or (cancel_write_failed is not None and cancel_write_failed())
+        if not capture.failed:
+            try:
                 capture.close_open(cancelled=True)
-            metrics = capture.metrics()
-            if prior_usage is not None:
-                metrics["session_usage"] = session_usage(prior_usage,metrics)
+            except JournalError:
+                journal_failed = True
+        metrics = capture.metrics()
+        if prior_usage is not None:
+            metrics["session_usage"] = session_usage(prior_usage,metrics)
+        try:
             store.finalize(record["run_id"], state="cancelled", elapsed_ms=capture.elapsed(),
                            summary={"status": "cancelled", "metrics": metrics},
                            metadata_summary={"status": "cancelled", "metrics": metrics},
-                           journal_failed=capture.failed or (cancel_write_failed is not None and cancel_write_failed()))
+                           journal_failed=journal_failed)
         except JournalError:
-            pass
+            if on_cancel_journal_failure is not None:
+                on_cancel_journal_failure()
         raise
     except Exception as exc:
         # Never serialize exception text, traceback, provider transport or headers.
