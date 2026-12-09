@@ -554,11 +554,14 @@ class ObserveAgents(AgentMiddleware):
         capture = self.state.capture
         handle = capture.begin_agent(agent, context.messages) if capture is not None else None
         def finalized(response):
+            if dispatch is not None and DELEGATES[dispatch[0]] == agent:
+                dispatch[1][1] = (response is not None and
+                                  getattr(response, "finish_reason", None) == "stop")
             if invocation is not None:
                 invocation.completed = (response is not None and
                                         getattr(response, "finish_reason", None) == "stop")
             return capture.end_agent(handle, response) if handle is not None else response
-        if context.stream and (handle is not None or invocation is not None):
+        if context.stream and (handle is not None or invocation is not None or dispatch is not None):
             # Observe normal native completion even without a journal attached.
             context.stream_result_hooks.append(finalized)
         try:
@@ -642,6 +645,12 @@ class BoundTools(FunctionMiddleware):
         # Check before reserving the specialist slot; malformed calls remain charged
         # against the aggregate budget, and no unknown fields are silently discarded.
         arguments = context.arguments
+        if self.state.secret and isinstance(arguments, Mapping):
+            try:
+                if self.state.secret in json.dumps(dict(arguments), ensure_ascii=False):
+                    self.state.recovery_forbidden = True
+            except (TypeError, ValueError, RecursionError):
+                self.state.recovery_forbidden = True
         arguments_valid = (name not in DELEGATES or
             (isinstance(arguments, Mapping) and set(arguments) == {"task"}
              and isinstance(arguments["task"], str) and bool(arguments["task"].strip())))
@@ -684,7 +693,8 @@ class BoundTools(FunctionMiddleware):
             self.state.note_tool_result(name, arguments, accepted=False,
                                         errors=("architect_cap" if capped else "missing_architecture",))
             return
-        dispatch = [False]
+        # Recovery requires native start and normally finalized response evidence.
+        dispatch = [False, False]
         delegation_token = (self.state.active_delegation.set((name, dispatch))
                             if name in DELEGATES else None)
         invocation = None
@@ -845,7 +855,7 @@ class BoundTools(FunctionMiddleware):
                     }, ensure_ascii=True)).contents
             else:
                 self.state.diagnostic(f"{name} returned no accepted specialist artifact")
-                if (not observed or (isinstance(response, dict) and
+                if (not observed or not dispatch[1] or (isinstance(response, dict) and
                         (set(response) == {"reason", "next_action"} or "questions" in response))):
                     # No proven malformed specialist output, or an explicit decline.
                     self.state.recovery_hints.pop(name,None)

@@ -4,11 +4,13 @@ from dataclasses import replace
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from planforge.config import Settings
-from planforge.journal import new_id
+from planforge.journal import JournalError, new_id
 from planforge.journal_store import JournalStore
 from planforge.run_manager import ManagerError, RunManager, RunOptions
+from planforge.observed import run_observed_plan
 from test_orchestration import local_gateway
 
 
@@ -135,3 +137,67 @@ class AutomaticRecoveryTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(final.run["state"], "cancelled")
                 self.assertEqual(final.run["parent_run_id"], first)
                 self.assertEqual(final.result["tasks"], [])
+
+
+    async def test_native_publication_rejection_is_classified(self):
+        with local_gateway("critic_malformed_echo") as (gateway, _):
+            first, final = await self.execute(gateway)
+        self.assertNotEqual(first, final.run["run_id"])
+        self.assertEqual(final.run["settings_snapshot"]["recovery_code"], "candidate_publication_failed")
+        self.assertEqual(final.run["parent_run_id"], first)
+        self.assertEqual(final.result["status"], "incomplete")
+
+    async def test_unsafe_and_semantic_review_not_retried(self):
+        for scenario in ("critic_secret", "critic_major", "scope_blocked"):
+            with self.subTest(scenario=scenario), local_gateway(scenario) as (gateway, _):
+                first, final = await self.execute(gateway)
+                self.assertEqual(first, final.run["run_id"])
+                self.assertNotEqual(final.result["status"], "complete")
+                self.assertIsNone(final.recovery_code)
+
+    async def test_storage_failure_prevents_recovery_dispatch(self):
+        with local_gateway("critic_fixed") as (gateway, _):
+            gateway.faults = {1:(503,{},{}), 2:(503,{},{})}
+            settings = replace(self.settings, base_url=gateway.base_url)
+            original = self.store.create_run
+            def reject_child(**kwargs):
+                if kwargs.get("recovery_run_id") is not None:
+                    raise JournalError("synthetic journal failure")
+                return original(**kwargs)
+            with patch.object(self.store, "create_run", side_effect=reject_child):
+                async with RunManager(settings, store=self.store) as manager:
+                    first = manager.start("Plan", RunOptions(10), new_id())
+                    final = await manager.wait(first)
+                    self.assertEqual(first, final.run["run_id"])
+                    with self.assertRaises(ManagerError):
+                        manager.start("Plan again", RunOptions(10), new_id())
+            self.assertEqual(gateway.wire_requests, 2)
+        self.assertEqual(len(self.store.list_runs()), 1)
+        self.assertEqual(self.store.managed_status(first)["control"]["session_state"], "failed")
+
+    async def test_low_level_api_remains_single_execution(self):
+        with local_gateway("critic_fixed") as (gateway, _):
+            gateway.faults = {1:(503,{},{}), 2:(503,{},{})}
+            settings = replace(self.settings, base_url=gateway.base_url)
+            final = await run_observed_plan("Plan", None, False, settings,
+                                            capacity_hours=10, store=self.store)
+            self.assertEqual(gateway.wire_requests, 2)
+        self.assertEqual(final.result["status"], "error")
+        self.assertEqual(final.recovery_code, "transient_provider_exhausted")
+        self.assertEqual(len(self.store.list_runs()), 1)
+
+    async def test_restart_interrupts_linked_queued_run_without_replay(self):
+        first = self.store.create_run(submission_id=new_id())
+        rid = first["run_id"]
+        self.store.transition_managed(rid, "running")
+        self.store.finalize(rid, state="failed", outcome="error")
+        child = self.store.create_run(submission_id=new_id(), session_id=first["session_id"],
+                                      parent_run_id=rid, attempt=2, recovery_run_id=rid,
+                                      recovery_code="transient_provider_exhausted")
+        async def runner(*args, **kwargs):
+            self.fail("Restart cannot replay a queued recovery")
+        async with RunManager(self.settings, store=self.store, runner=runner) as manager:
+            self.assertEqual(manager.recovered, [child["run_id"]])
+            self.assertEqual(manager.status(child["run_id"])["run"]["state"], "interrupted")
+            self.assertEqual(manager.status(rid)["run"]["state"], "failed")
+        self.assertEqual(len(self.store.list_runs()), 2)
