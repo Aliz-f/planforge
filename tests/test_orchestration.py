@@ -549,6 +549,22 @@ class OrchestrationTests(unittest.TestCase):
         self.assertNotIn("synthetic-key",json.dumps(result))
         self.assertNotIn("Build a task manager",json.dumps(result["trace"]))
 
+    def test_native_architecture_with_escaped_configured_credential_is_rejected(self):
+        secret = 'fixture"secret'
+        settings = replace(self.settings,api_key=secret)
+        with local_gateway("success") as (gateway,client):
+            gateway.candidate["architecture"]["rationale"] = secret
+            with patch("planforge.agents.create_client",return_value=client):
+                result = asyncio.run(run_plan("Build a task manager",None,False,
+                                             settings,capacity_hours=10))
+            self.assertIsNone(gateway.failure)
+            self.assertEqual(gateway.requests["planner"],0)
+            self.assertFalse(any(secret in json.dumps(message,ensure_ascii=False).replace('\\\"','"')
+                                 for message in gateway.supervisor_messages))
+        self.assertNotEqual(result["status"],"complete")
+        self.assertEqual(result["tasks"],[])
+        self.assertNotIn(json.dumps(secret)[1:-1],json.dumps(result))
+
     def test_rejects_candidate_without_native_calls(self):
         result, gateway = self.run_scenario("no_delegation")
         self.assertEqual(result["status"],"incomplete",result)

@@ -112,6 +112,15 @@ class PlanningToolTests(unittest.TestCase):
                     self.assertEqual(matches[0]["actor"],owner)
                     self.assertEqual(matches[0]["status"],"ok")
                     self.assertTrue(matches[0]["payload"]["dispatched"])
+                # The actual model-facing envelope must retain both the
+                # current-tool scalar and the full application-owned map.
+                expected = {STATUS_TOOL:2,COVERAGE_TOOL:2,SCHEDULE_TOOL:2}
+                for name in (STATUS_TOOL,COVERAGE_TOOL,SCHEDULE_TOOL):
+                    expected[name] -= 1
+                    end = next(e for e in calls if e["payload"]["tool_name"]==name)
+                    envelope = end["payload"]["result"][0]["text"]
+                    self.assertEqual(envelope["advisory_attempts_remaining"],1)
+                    self.assertEqual(envelope["advisory_attempts_remaining_by_tool"],expected)
                 metrics = data["run"]["summary"]["metrics"]
                 self.assertEqual(metrics["runtime_counters"]["advisory_attempts"],
                                  {STATUS_TOOL:1,COVERAGE_TOOL:1,SCHEDULE_TOOL:1})
@@ -128,6 +137,10 @@ class PlanningToolTests(unittest.TestCase):
         self.assertEqual(len(events),1)
         self.assertEqual(events[0]["payload"]["reason_code"],"advisory_attempt_limit")
         self.assertFalse(events[0]["payload"]["dispatched"])
+        notice = events[0]["payload"]["result"][0]["text"]
+        self.assertEqual(notice["advisory_attempts_remaining_by_tool"],
+                         {STATUS_TOOL:0,COVERAGE_TOOL:2,SCHEDULE_TOOL:2})
+        self.assertEqual(notice["advisory_attempts_remaining"],0)
         counters = data["run"]["summary"]["metrics"]["runtime_counters"]
         self.assertEqual(counters["advisory_attempts"][STATUS_TOOL],2)
         self.assertEqual(counters["charged_tool_calls"],9)

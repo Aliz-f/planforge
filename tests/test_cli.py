@@ -3,6 +3,8 @@ import asyncio
 import contextlib
 import io
 import json
+import os
+import stat
 from pathlib import Path
 from dataclasses import replace
 import tempfile
@@ -76,6 +78,22 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(code,2)
                 run.assert_not_called()
                 self.assertEqual(path.read_text(encoding="utf-8"),output)
+
+    def test_exports_are_owner_only_under_permissive_umask(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            old_umask = os.umask(0)
+            try:
+                code,_,_,_ = self.call(["--sample","--output",str(root/"plan.md")])
+                self.assertEqual(code,0)
+                run_id = JournalStore.from_settings(self.settings).list_runs()[0]["run_id"]
+                code,_,_,run = self.call(["--journal-show",run_id,"--output",str(root/"journal.json")])
+                self.assertEqual(code,0)
+                run.assert_not_called()
+                for path in (root/"plan.md",root/"journal.json"):
+                    self.assertEqual(stat.S_IMODE(path.stat().st_mode),0o600)
+            finally:
+                os.umask(old_umask)
 
     def test_invalid_export_preflight(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -179,6 +197,18 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result["status"],"error")
         self.assertNotIn("synthetic-key",json.dumps(result))
         self.assertNotIn("synthetic\\-key",result["markdown"])
+
+    def test_credential_with_json_punctuation_cannot_escape_final_notice(self):
+        secret = 'fixture"secret'
+        settings = replace(self.settings,api_key=secret)
+        response = SimpleNamespace(text=json.dumps({"reason":secret,"next_action":"Retry"}))
+        bundle = SimpleNamespace(supervisor=SimpleNamespace(run=AsyncMock(return_value=response)))
+        with patch("planforge.orchestration.build_agents",return_value=bundle):
+            result = asyncio.run(run_plan("Plan app",None,False,settings,capacity_hours=10))
+        self.assertEqual(result["status"],"error")
+        self.assertNotIn(secret,result["reason"])
+        self.assertNotIn(secret,result["markdown"])
+        self.assertNotIn(json.dumps(secret)[1:-1],json.dumps(result))
 
     def test_hours_display_preserves_precision(self):
         result = _result("incomplete",1.000001,"No plan","Retry",
