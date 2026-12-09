@@ -27,22 +27,59 @@ def safe_payload(value, secret=""):
         return False
 
 
-def advisory_arguments_valid(name, arguments, secret=""):
-    """Exact raw argument fields before SDK coercion; bound size and shapes."""
+ADVISORY_FIELDS = {
+    STATUS_TOOL: (),
+    COVERAGE_TOOL: ("requirements", "architecture"),
+    SCHEDULE_TOOL: ("tasks",),
+}
+
+def advisory_argument_errors(name, arguments, secret=""):
+    """Safe, bounded diagnostics before SDK coercion; never echo raw values."""
+    if name not in ADVISORY_FIELDS:
+        return ["Unknown advisory tool"]
     if not isinstance(arguments, Mapping):
-        return False
+        return ["Arguments must be a JSON object"]
     args = dict(arguments)
     if not safe_payload(args, secret):
-        return False
-    if name == STATUS_TOOL:
-        return not args
+        return ["Unsafe, oversized or non-JSON arguments"]
+    if set(args) != set(ADVISORY_FIELDS[name]):
+        return ["Expected exactly these top-level fields: " +
+                (", ".join(ADVISORY_FIELDS[name]) or "none (empty object)")]
     if name == COVERAGE_TOOL:
-        return (set(args) == {"requirements","architecture"}
-                and not validate_requirement_records(args["requirements"])
-                and not validate_architecture(args["architecture"]))
+        errors = validate_requirement_records(args["requirements"]) + validate_architecture(args["architecture"])
+        if any(e.startswith("requirements") for e in errors):
+            errors.insert(0, "requirements: each record requires exactly id, description, priority (must/should/could); not type or a bare ID")
+        return errors[:16]
     if name == SCHEDULE_TOOL:
-        return set(args) == {"tasks"} and not validate_task_records(args["tasks"])
-    return False
+        errors = validate_task_records(args["tasks"])
+        if errors:
+            errors.insert(0, "tasks: each record requires exactly id, title, estimated_hours, priority, depends_on, requirement_ids, acceptance_criteria")
+        return errors[:16]
+    return []
+
+
+def advisory_arguments_valid(name, arguments, secret=""):
+    return not advisory_argument_errors(name, arguments, secret)
+
+
+def advisory_feedback(name, response, remaining, global_remaining):
+    """Enrich an actual advisory result, without granting acceptance or new calls."""
+    value = dict(response)
+    value["advisory_attempts_remaining"] = remaining
+    value["tool_calls_remaining"] = global_remaining
+    if remaining <= 0 or global_remaining <= 0:
+        value["next_action"] = ("Do not call this optional tool again in this run. "
+                                "Continue the normal required workflow if feasible; "
+                                "otherwise return a truthful incomplete result.")
+    elif value.get("ok") is not True:
+        value["next_action"] = ("Correct the listed argument or draft errors only if useful. "
+                                "Do not repeat unchanged arguments; optional advice may be skipped.")
+    elif value.get("valid") is not True:
+        value["next_action"] = ("Use the advisory findings to improve the draft. "
+                                "Do not treat this result as candidate acceptance.")
+    else:
+        value["next_action"] = "Continue the required workflow; this advice does not accept or publish an artifact."
+    return value
 
 
 def architecture_coverage(requirements, architecture, *, secret=""):
