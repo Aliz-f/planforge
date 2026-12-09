@@ -3,6 +3,7 @@ import asyncio
 from dataclasses import replace
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -11,8 +12,8 @@ from planforge.config import ROOT, Settings
 from planforge.journal_store import JournalStore
 from planforge.observed import run_observed_plan
 from planforge.rag import KnowledgeRetriever
-from planforge.runtime import RunState
-from planforge.agents import SEARCH_TOOL, evaluate_candidate_json
+from planforge.runtime import RunState, BoundTools, content_text
+from planforge.agents import ARCHITECT_TOOL, SEARCH_TOOL, evaluate_candidate_json
 from planforge.planning_analysis import fit_scope
 from planforge.planning_tools import architecture_coverage
 from planforge.risks import analyze_risks
@@ -52,7 +53,7 @@ class NativeRagTests(unittest.TestCase):
 
     def retrieval_events(self, data, kind):
         return [e for e in data["events"] if e["kind"]==kind
-                and e["payload"].get("tool_name")==SEARCH_TOOL]
+                and e["payload"].get("metadata",e["payload"]).get("tool_name")==SEARCH_TOOL]
 
     def test_native_grounded_critic_and_coverage(self):
         result,data,gateway = self.invoke([{"query":"SQLite concurrent writes","top_k":2}],advisory=True)
@@ -138,7 +139,8 @@ class NativeRagTests(unittest.TestCase):
         result,data,_ = self.invoke([{"query":"SQLite concurrent writes"}],mode="metadata")
         self.assertEqual(result["status"],"complete",result)
         row = self.retrieval_events(data,"tool_result")[0]["payload"]
-        self.assertEqual(row["returned_count"],3)
+        self.assertEqual(row["metadata"]["returned_count"],3)
+        self.assertEqual(row["omitted"],"metadata_only")
         self.assertNotIn("result",row)
         self.assertNotIn("arguments",self.retrieval_events(data,"tool_requested")[0]["payload"])
         result2,_,_ = self.invoke([],cite=False,source_ids=result["architecture"]["source_ids"])
@@ -162,3 +164,54 @@ class NativeRagTests(unittest.TestCase):
         self.assertTrue(state.admit(SEARCH_TOOL))
         self.assertFalse(state.admit(SEARCH_TOOL))
         self.assertEqual(state.calls,4)
+
+    def test_retained_architecture_evidence_survives_rejected_revision(self):
+        result,data,gateway = self.invoke([{"query":"SQLite concurrent writes"}],
+            scenario="failed_arch_revision",critic=False)
+        self.assertEqual(result["status"],"complete",result)
+        self.assertTrue(result["knowledge_sources"])
+        self.assertEqual(len(self.retrieval_events(data,"tool_result")),1)
+        self.assertIn("previously accepted cited chunks",json.dumps(gateway.architect_messages))
+        self.assertEqual(result["architecture"]["source_ids"],[x["id"] for x in result["knowledge_sources"]])
+
+    def test_rejected_architecture_does_not_authorize_next_revision(self):
+        result,data,_ = self.invoke([{"query":"SQLite concurrent writes"}],
+            scenario="repair_comparison",critic=False)
+        self.assertNotEqual(result["status"],"complete",result)
+        self.assertEqual(len(self.retrieval_events(data,"tool_result")),1)
+        self.assertIn("Unobserved knowledge source",json.dumps(data))
+
+    def test_shared_budget_includes_retrieval(self):
+        result,data,_ = self.invoke([{"query":"SQLite concurrent writes"}],
+            scenario="fixed_selection",critic=False,settings_changes={"max_tool_calls":3})
+        self.assertNotEqual(result["status"],"complete",result)
+        self.assertIn("Tool-call budget exhausted",json.dumps(data))
+        self.assertEqual(len(self.retrieval_events(data,"tool_result")),1)
+
+    def test_direct_middleware_refuses_wrong_owner_before_dispatch(self):
+        state = RunState(max_tool_calls=16,max_revisions=2,timeout=60)
+        context = SimpleNamespace(function=SimpleNamespace(name=SEARCH_TOOL),
+                                  arguments={"query":"sqlite"},result=None)
+        async def must_not_dispatch():
+            self.fail("Unauthorized callback dispatched")
+        asyncio.run(BoundTools(state).process(context,must_not_dispatch))
+        self.assertEqual(json.loads(content_text(context.result))["error_code"],"unexpected_tool_owner")
+        self.assertEqual(state.calls,1)
+        self.assertEqual(state.observed_knowledge,{})
+
+    def test_direct_middleware_requires_exact_callback_receipt(self):
+        state = RunState(max_tool_calls=16,max_revisions=2,timeout=60)
+        state.active_delegation.set((ARCHITECT_TOOL,[True,False]))
+        scope = {}
+        state.active_retrieval_scope.set(scope)
+        context = SimpleNamespace(function=SimpleNamespace(name=SEARCH_TOOL),
+                                  arguments={"query":"sqlite"},result=None)
+        native = {"ok":True,"error_code":None,"chunks":[
+            {"id":"forged","text":"sqlite","source":"https://example.org/doc","score":0.5}]}
+        async def forged_return():
+            state.record_retrieval_callback({"ok":True,"error_code":None,"chunks":[]})
+            context.result = json.dumps(native)
+        asyncio.run(BoundTools(state).process(context,forged_return))
+        self.assertEqual(json.loads(content_text(context.result))["error_code"],"invalid_knowledge_result")
+        self.assertEqual(state.observed_knowledge,{})
+        self.assertEqual(scope,{})
