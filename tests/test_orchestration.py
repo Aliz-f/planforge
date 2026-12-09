@@ -10,6 +10,7 @@ from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -38,6 +39,9 @@ class SyntheticGateway:
         self.critic_messages = []
         self.critic_tool_names = []
         self.stream_usage = False
+        self.wire_requests = 0
+        self.faults = {}
+        self.arrival_times = []
         if scenario in ("scope_reduce","scope_blocked","critic_scope","critic_echo_scope"):
             self.candidate["requirements"][1]["description"] = "Send email reminders"
             self.candidate["architecture"]["components"][0]["requirement_ids"].append("R2")
@@ -402,6 +406,20 @@ def local_gateway(scenario):
         def do_POST(self):
             try:
                 payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                gateway.wire_requests += 1
+                gateway.arrival_times.append(time.monotonic())
+                fault = gateway.faults.get(gateway.wire_requests)
+                if fault is not None:
+                    status, headers, error = fault
+                    content = json.dumps(error).encode()
+                    self.send_response(status)
+                    self.send_header("Content-Type","application/json")
+                    self.send_header("Content-Length",str(len(content)))
+                    for key,value in headers.items():
+                        self.send_header(key,value)
+                    self.end_headers()
+                    self.wfile.write(content)
+                    return
                 content_type, content = gateway.reply(payload)
                 self.send_response(200)
                 self.send_header("Content-Type", content_type)
@@ -414,6 +432,7 @@ def local_gateway(scenario):
     server = ThreadingHTTPServer(("127.0.0.1",0), Handler)
     worker = threading.Thread(target=server.serve_forever, kwargs={"poll_interval":0.01}, daemon=True)
     worker.start()
+    gateway.base_url = f"http://127.0.0.1:{server.server_port}/v1"
     try:
         client = OpenAIChatCompletionClient(model="offline-test", api_key="synthetic-key",
                                           base_url=f"http://127.0.0.1:{server.server_port}/v1")
