@@ -159,7 +159,7 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
     state = RunState(max_tool_calls=settings.max_tool_calls,
                      max_revisions=settings.max_revisions, timeout=settings.run_timeout_seconds,
                      critic_enabled=critic_enabled is True, review_context=review_context, secret=settings.api_key,
-                     capture=run_context, max_model_turns=settings.max_model_turns)
+                     capture=run_context, max_model_turns=settings.max_model_turns, rag_top_k=settings.rag_top_k)
     policy = ProviderPolicy(state,settings)
     state.provider_policy = policy
     try:
