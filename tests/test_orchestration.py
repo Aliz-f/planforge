@@ -36,6 +36,7 @@ class SyntheticGateway:
         self.architect_messages = []
         self.critic_messages = []
         self.critic_tool_names = []
+        self.stream_usage = False
         if scenario in ("scope_reduce","scope_blocked","critic_scope"):
             self.candidate["requirements"][1]["description"] = "Send email reminders"
             self.candidate["architecture"]["components"][0]["requirement_ids"].append("R2")
@@ -310,6 +311,9 @@ class SyntheticGateway:
                 {**common,"object":"chat.completion.chunk","choices":[{"index":0,"delta":delta,"finish_reason":None}]},
                 {**common,"object":"chat.completion.chunk","choices":[{"index":0,"delta":{},"finish_reason":finish}]},
             ]
+            if self.stream_usage:
+                chunks.append({**common,"object":"chat.completion.chunk","choices":[],
+                               "usage":{"prompt_tokens":10,"completion_tokens":10,"total_tokens":20}})
             return "text/event-stream", ("".join("data: "+json.dumps(x)+"\n\n" for x in chunks)+"data: [DONE]\n\n").encode()
         response = {**common,"object":"chat.completion","choices":[{"index":0,"message":message,"finish_reason":finish}],
                     "usage":{"prompt_tokens":10,"completion_tokens":10,"total_tokens":20}}

@@ -12,6 +12,7 @@ from agent_framework import AgentMiddleware, ChatMiddleware, FunctionMiddleware,
 
 from planforge.agents import ARCHITECT, ARCHITECT_TOOL, PLANNER, PLANNER_TOOL, SUPERVISOR, VALIDATION_TOOL, CRITIC, CRITIC_TOOL
 from planforge.critic import review_errors
+from planforge.journal import JournalError
 from planforge.risks import analyze_risks
 from planforge.planning_analysis import analyze_schedule
 from planforge.schemas import TraceEvent, decode_candidate, CandidateError, validate_architecture
@@ -39,8 +40,11 @@ def content_text(result) -> str:
 class RunState:
     """One state per run; synchronous admission is atomic on the event loop."""
     def __init__(self, *, max_tool_calls: int, max_revisions: int, timeout: float,
-                 critic_enabled=False, review_context=None, secret=""):
+                 critic_enabled=False, review_context=None, secret="", capture=None):
         self.critic_enabled = critic_enabled
+        self.capture = capture
+        if capture is not None:
+            capture.runtime = self
         self.review_context = review_context or {}
         self.secret = secret
         self.review_target = ContextVar("review_target", default=None)
@@ -83,9 +87,15 @@ class RunState:
         if self.blocked is None:
             self.blocked = reason
             self.event(agent, "limit", tool_name, "blocked")
+            if self.capture is not None:
+                self.capture.emit("limit", actor=agent, status="blocked",
+                                  payload={"reason":reason,"tool_name":tool_name},
+                                  metadata={"reason":reason,"tool_name":tool_name})
         raise MiddlewareTermination("Planning execution limit reached")
 
     def check_deadline(self):
+        if self.capture is not None:
+            self.capture.guard()
         if self.blocked:
             self.deny(self.blocked)
         if monotonic() >= self.deadline:
@@ -131,6 +141,8 @@ class RunState:
             if result.get("valid") is not True:
                 # The callback produces fixed validator messages, never raw model values.
                 self.last_validation_errors = result["errors"][:16]
+                if self.capture is not None:
+                    self.capture.validation(candidate_json, result)
                 return None
             if result.get("valid") is True:
                 candidate = decode_candidate(candidate_json)
@@ -141,6 +153,8 @@ class RunState:
                     self.scope_by_digest[digest] = scope
                 reference = "CAND-" + secrets.token_hex(12)
                 self.candidates[reference] = candidate
+                if self.capture is not None:
+                    self.capture.validation(candidate_json, result, reference)
                 return reference
         except (ValueError, TypeError, RecursionError):
             pass
@@ -206,6 +220,9 @@ class RunState:
     def diagnostic(self, message):
         if message not in self.diagnostics:
             self.diagnostics.append(message)
+            if self.capture is not None:
+                self.capture.emit("feedback", payload={"diagnostic":message},
+                                  span=self.capture.parent_tool())
 
     def resolve_candidate(self, reference):
         """Only a successful native planner return may publish a reference."""
@@ -314,15 +331,24 @@ class ObserveAgents(AgentMiddleware):
         self.state.started_agents[agent] += 1
         start = monotonic()
         self.state.event(agent, "agent_start")
+        capture = self.state.capture
+        handle = capture.begin_agent(agent, context.messages) if capture is not None else None
+        if handle is not None and context.stream:
+            # The pinned SDK applies result hooks after native stream finalization.
+            context.stream_result_hooks.append(lambda response: capture.end_agent(handle, response))
         try:
             await call_next()
         except BaseException:
             self.state.event(agent, "agent_end", status="error", start=start)
+            if handle is not None and not capture.failed:
+                capture.end_agent(handle, failed=True)
             raise
         # A streaming response may not yet be consumed. Its delegate's tool_end
         # records completion after the SDK consumes the native specialist stream.
         if not context.stream:
             self.state.event(agent, "agent_end", status="ok", start=start)
+            if handle is not None:
+                capture.end_agent(handle, context.result)
 
 
 class BoundModelTurns(ChatMiddleware):
@@ -332,7 +358,45 @@ class BoundModelTurns(ChatMiddleware):
 
     async def process(self, context, call_next):
         self.state.check_deadline()
-        await call_next()
+        capture = self.state.capture
+        if capture is None:
+            await call_next()
+            return
+        handle = capture.begin_model(context.messages, stream=context.stream)
+        if context.stream:
+            context.stream_result_hooks.append(lambda response: capture.end_model(handle, response))
+        try:
+            await call_next()
+        except BaseException:
+            if not capture.failed:
+                capture.end_model(handle, failed=True)
+            raise
+        if not context.stream:
+            capture.end_model(handle, context.result, failed=context.result is None)
+
+
+class JournalFunctionBoundary(FunctionMiddleware):
+    """Outer observed invocation; BoundTools retains admission/final authority."""
+    def __init__(self, state):
+        self.state = state
+
+    async def process(self, context, call_next):
+        capture = self.state.capture
+        name = context.function.name
+        # Unknown names are not admitted; avoid recording untrusted arbitrary names.
+        handle = capture.begin_tool(name if name in OWNERS else "unknown_tool",
+                                   OWNERS.get(name, "application"), context.arguments)
+        token = capture.current_tool.set(handle)
+        try:
+            await call_next()
+        except BaseException:
+            if not capture.failed:
+                capture.end_tool(handle, failed=True)
+            raise
+        else:
+            capture.end_tool(handle, context.result)
+        finally:
+            capture.current_tool.reset(token)
 
 
 class BoundTools(FunctionMiddleware):
@@ -342,6 +406,11 @@ class BoundTools(FunctionMiddleware):
     async def process(self, context, call_next):
         name = context.function.name
         admitted = self.state.admit(name)
+        capture = self.state.capture
+        if capture is not None:
+            capture.admit_tool(admitted, {"charged_tool_calls":self.state.calls,
+                                         "validation_attempts":self.state.validation_attempts,
+                                         "specialist_attempts":dict(self.state.delegations)})
         owner = OWNERS[name]
         start = monotonic()
         self.state.event(owner, "tool_start", name)
@@ -377,6 +446,9 @@ class BoundTools(FunctionMiddleware):
         finally:
             if token is not None:
                 self.state.review_target.reset(token)
+        raw_result = context.result
+        if capture is not None:
+            capture.raw_tool_result(raw_result)
         # Successful SDK dispatch alone is insufficient if the returned tool
         # content is empty, malformed, or the specialist never started.
         ok = False
@@ -479,4 +551,10 @@ class BoundTools(FunctionMiddleware):
                 self.state.diagnostic("Planner tool arguments rejected before validation callback")
             else:
                 self.state.diagnostic("Planner validation tool rejected a candidate")
+        if capture is not None:
+            if name in DELEGATES:
+                kind = {ARCHITECT_TOOL:"architecture", PLANNER_TOOL:"candidate", CRITIC_TOOL:"review"}[name]
+                capture.specialist_artifact(kind, ok, raw_result,
+                                            reference=target[0] if target else None)
+            capture.mark_tool(ok)
         self.state.event(owner, "tool_end", name, "ok" if ok else "error", start)

@@ -10,6 +10,9 @@ import sys
 from planforge.config import load_settings
 from planforge.clarification import MAX_ROUNDS, MAX_ANSWER_CHARS, valid_answer
 from planforge.orchestration import run_plan
+from planforge.observed import run_observed_plan
+from planforge.journal import new_id
+from planforge.journal_store import JournalStore
 
 SAMPLE_REQUEST = (
     "Plan a small Python web task manager for a solo developer. "
@@ -26,6 +29,9 @@ def parser() -> argparse.ArgumentParser:
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument("--request", help="Project description (never include credentials).")
     source.add_argument("--sample", action="store_true", help="Run the real planner on a synthetic task-manager request; default capacity 30 hours.")
+    source.add_argument("--journal-list", action="store_true", help="List local journal runs as JSON without calling a model.")
+    source.add_argument("--journal-show", metavar="RUN_ID", help="Export the redacted journal for a run as JSON, without calling a model.")
+    p.add_argument("--journal-mode", choices=("detailed","metadata"), help="Capture policy; operator metadata policy cannot be overridden.")
     p.add_argument("--capacity-hours", type=float, help="Available effort in hours; required for a complete custom request.")
     p.add_argument("--interactive", action="store_true", help="Let the supervisor ask focused questions before planning (up to two answered rounds).")
     p.add_argument("--critic", action="store_true", help="Require independent native Critic review of the final candidate.")
@@ -43,11 +49,23 @@ def _check_destination(path: Path, output_format: str) -> None:
         raise ValueError("Output must be a new file in an existing directory")
 
 
-async def _interactive_plan(request, capacity, settings, critic_enabled=False):
+def _journal_notice(run):
+    suffix = " (terminal persistence unverified)" if run.get("terminal_persisted") is False else ""
+    print("Journal run: " + run["run_id"] + " [" + run["journal_status"] + "]" + suffix, file=sys.stderr)
+
+
+async def _interactive_plan(request, capacity, settings, critic_enabled=False, capture_mode=None):
     history = []
+    session_id, parent_run_id = new_id(), None
+    store = JournalStore.from_settings(settings)
     while True:
-        result = await run_plan(request, None, False, settings, capacity_hours=capacity,
-                                clarification_history=history, **({"critic_enabled":True} if critic_enabled else {}))
+        observed = await run_observed_plan(request, None, False, settings, capacity_hours=capacity,
+                                clarification_history=history, critic_enabled=critic_enabled,
+                                store=store, session_id=session_id, parent_run_id=parent_run_id,
+                                attempt=len(history)+1, capture_mode=capture_mode, runner=run_plan)
+        result = observed.result
+        _journal_notice(observed.run)
+        parent_run_id = observed.run["run_id"]
         questions = result["clarification_questions"]
         if result["status"] != "incomplete" or not questions or len(history) >= MAX_ROUNDS:
             return result
@@ -67,9 +85,10 @@ async def _interactive_plan(request, capacity, settings, critic_enabled=False):
 
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
+    journal_query = args.journal_list or args.journal_show is not None
     if args.output is not None:
         try:
-            _check_destination(args.output, args.format)
+            _check_destination(args.output, "json" if journal_query else args.format)
         except (ValueError, OSError):
             print("ERROR: Choose a new output file with the correct extension in an existing directory.", file=sys.stderr)
             return 2
@@ -77,13 +96,25 @@ def main(argv: list[str] | None = None) -> int:
     capacity = SAMPLE_CAPACITY if args.sample and args.capacity_hours is None else args.capacity_hours
     try:
         settings = load_settings()
-        if args.interactive:
-            result = asyncio.run(_interactive_plan(request, capacity, settings, args.critic))
+        if journal_query:
+            store = JournalStore.from_settings(settings)
+            result = store.list_runs() if args.journal_list else store.export_run(args.journal_show)
+            output = json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False) + "\n"
+            exit_code = 0
         else:
-            result = asyncio.run(run_plan(request, None, False, settings, capacity_hours=capacity, **({"critic_enabled":True} if args.critic else {})))
-        output = result["markdown"] if args.format == "markdown" else json.dumps(
-            result, ensure_ascii=True, indent=2, allow_nan=False
-        ) + "\n"
+            print("Local journal capture enabled; do not enter secrets. Use --journal-mode metadata to omit message payloads.", file=sys.stderr)
+            if args.interactive:
+                result = asyncio.run(_interactive_plan(request, capacity, settings, args.critic, args.journal_mode))
+            else:
+                observed = asyncio.run(run_observed_plan(request, None, False, settings,
+                    capacity_hours=capacity, critic_enabled=args.critic,
+                    capture_mode=args.journal_mode, runner=run_plan))
+                result = observed.result
+                _journal_notice(observed.run)
+            output = result["markdown"] if args.format == "markdown" else json.dumps(
+                result, ensure_ascii=True, indent=2, allow_nan=False
+            ) + "\n"
+            exit_code = EXIT_CODES.get(result["status"], 1)
         # stdout is one document only. Export is an explicit user action,
         # never a model-selected path or a persistence/MCP operation.
         if args.output is not None:
@@ -94,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
                 print("ERROR: Could not create the requested output file; no existing file was overwritten.", file=sys.stderr)
                 return 1
         print(output, end="")
-        return EXIT_CODES.get(result["status"], 1)
+        return exit_code
     except KeyboardInterrupt:
         print("Interrupted.", file=sys.stderr)
         return 130

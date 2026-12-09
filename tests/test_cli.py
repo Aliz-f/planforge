@@ -4,10 +4,11 @@ import contextlib
 import io
 import json
 from pathlib import Path
+from dataclasses import replace
 import tempfile
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import ANY, AsyncMock, patch
 
 from planforge.cli import main, SAMPLE_REQUEST
 from planforge.config import Settings
@@ -19,7 +20,10 @@ from test_orchestration import local_gateway
 
 class CliTests(unittest.TestCase):
     def setUp(self):
-        self.settings = Settings.from_env({"LEHMUS_API_KEY":"synthetic-key"})
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.settings = replace(Settings.from_env({"LEHMUS_API_KEY":"synthetic-key"}),
+                                journal_db_path=Path(folder.name)/"execution.db")
         self.result = _result("complete", 10, "Passed", "Review estimates",
                               candidate=sample(), validation={
                                   "valid":True,"total_hours":8,"capacity_hours":10,"errors":[]})
@@ -34,27 +38,27 @@ class CliTests(unittest.TestCase):
 
     def test_sample_invokes_shared_run(self):
         code, output, error, run = self.call(["--sample"])
-        run.assert_awaited_once_with(SAMPLE_REQUEST,None,False,self.settings,capacity_hours=30)
+        run.assert_awaited_once_with(SAMPLE_REQUEST,None,False,self.settings,capacity_hours=30,run_context=ANY)
         self.assertEqual(code,0)
         self.assertEqual(output,self.result["markdown"])
-        self.assertEqual(error,"")
+        self.assertIn("Journal run:",error)
 
     def test_custom_capacity_and_json(self):
         code, output, _, run = self.call(["--request","plan app","--capacity-hours","12.5","--format","json"])
-        run.assert_awaited_once_with("plan app",None,False,self.settings,capacity_hours=12.5)
+        run.assert_awaited_once_with("plan app",None,False,self.settings,capacity_hours=12.5,run_context=ANY)
         self.assertEqual(code,0)
         self.assertEqual(json.loads(output),self.result)
 
     def test_sample_capacity_override(self):
         _,_,_,run = self.call(["--sample","--capacity-hours","5"])
-        run.assert_awaited_once_with(SAMPLE_REQUEST,None,False,self.settings,capacity_hours=5)
+        run.assert_awaited_once_with(SAMPLE_REQUEST,None,False,self.settings,capacity_hours=5,run_context=ANY)
 
     def test_status_exit_codes(self):
         for status, expected in (("incomplete",2),("infeasible",2),("error",1)):
             with self.subTest(status=status):
                 result = _result(status,None,"No plan","Clarify")
                 code,output,_,run = self.call(["--request","plan app"],result)
-                run.assert_awaited_once_with("plan app",None,False,self.settings,capacity_hours=None)
+                run.assert_awaited_once_with("plan app",None,False,self.settings,capacity_hours=None,run_context=ANY)
                 self.assertEqual(code,expected)
                 self.assertIn(status.upper(),output)
                 self.assertNotIn("## Development tasks",output)
@@ -184,7 +188,7 @@ class CliTests(unittest.TestCase):
 
     def test_critic_option_invokes_shared_run(self):
         _,_,_,run = self.call(["--sample","--critic"])
-        run.assert_awaited_once_with(SAMPLE_REQUEST,None,False,self.settings,capacity_hours=30,critic_enabled=True)
+        run.assert_awaited_once_with(SAMPLE_REQUEST,None,False,self.settings,capacity_hours=30,critic_enabled=True,run_context=ANY)
 
     def test_critic_native_cli(self):
         output = io.StringIO()

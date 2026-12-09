@@ -12,7 +12,8 @@ from planforge.config import Settings
 from planforge.rendering import render_markdown
 from planforge.planning_analysis import analyze_schedule
 from planforge.risks import analyze_risks
-from planforge.runtime import BoundModelTurns, BoundTools, ObserveAgents, RunState, fingerprint
+from planforge.runtime import BoundModelTurns, BoundTools, ObserveAgents, JournalFunctionBoundary, RunState, fingerprint
+from planforge.journal_capture import ExecutionCapture
 from planforge.schemas import (
     CandidateError, ClarificationAnswer, Number, PlanCandidate, PlanResult, Status, ValidationResult,
     decode_candidate, validate_candidate,
@@ -99,7 +100,7 @@ def _premature_review_reference(text, state, capacity, settings):
 async def run_plan(request: str, project_id: str | None, allow_save: bool,
                    settings: Settings, *, capacity_hours: Number | None = None,
                    clarification_history: list[list[ClarificationAnswer]] | None = None,
-                   critic_enabled: bool = False) -> PlanResult:
+                   critic_enabled: bool = False, run_context: ExecutionCapture | None = None) -> PlanResult:
     """Run one new-project request with application-owned capacity and limits.
 
     The supervisor chooses native specialist tools; middleware enforces a
@@ -141,15 +142,20 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
     review_context = {"request":request, "capacity_hours":capacity, "clarification_history":history or []}
     state = RunState(max_tool_calls=settings.max_tool_calls,
                      max_revisions=settings.max_revisions, timeout=settings.run_timeout_seconds,
-                     critic_enabled=critic_enabled is True, review_context=review_context, secret=settings.api_key)
+                     critic_enabled=critic_enabled is True, review_context=review_context, secret=settings.api_key,
+                     capture=run_context)
     try:
         # The validated provider factory and SDK are used only after preflight.
         async with asyncio.timeout(settings.run_timeout_seconds):
+            middleware = [ObserveAgents(state), BoundTools(state), BoundModelTurns(state)]
+            if run_context is not None:
+                middleware.insert(1, JournalFunctionBoundary(state))
             bundle = build_agents(settings, capacity_hours=capacity,
-                                  middleware=[ObserveAgents(state), BoundTools(state), BoundModelTurns(state)],
+                                  middleware=middleware,
                                   validation_observer=state.record_validation,
                                   architecture_provider=lambda: state.latest_architecture,
-                                  clarification_enabled=history is not None, critic_enabled=critic_enabled is True)
+                                  clarification_enabled=history is not None, critic_enabled=critic_enabled is True,
+                                  **({"proposal_observer":run_context.proposal} if run_context is not None else {}))
             data = {"request": request}
             mode = ""
             if history is not None:
@@ -223,11 +229,19 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                                    validation={"valid":False,"total_hours":None,"capacity_hours":capacity,
                                                "errors":state.failure_errors("No accepted candidate selected")})
             checked = validate_candidate(draft, capacity)
+            if run_context is not None:
+                run_context.emit("validation", status="ok" if checked["valid"] else "error",
+                                 payload={"stage":"final_structural_validation","validation":checked},
+                                 metadata={"stage":"final_structural_validation","valid":checked["valid"]})
             if not checked["valid"]:
                 checked["errors"].extend(e for e in [*state.last_validation_errors, *state.diagnostics] if e not in checked["errors"])
                 return finish("incomplete", capacity, "Proposed plan failed deterministic validation.",
                                "Retry planning with the same constraints, or clarify scope if needed.", state=state, validation=checked)
             missing = state.missing_evidence(draft)
+            if run_context is not None:
+                run_context.emit("validation", status="error" if missing else "ok",
+                                 payload={"stage":"final_native_evidence","errors":missing},
+                                 metadata={"stage":"final_native_evidence","valid":not missing})
             if missing:
                 failed: ValidationResult = {**checked, "valid": False, "errors": list(dict.fromkeys(
                     [*missing, *state.last_validation_errors, *state.diagnostics]))}
