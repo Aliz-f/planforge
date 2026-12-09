@@ -26,10 +26,10 @@ No new environment variables. --interactive is an explicit CLI option, not model
 ## Critic mode (Phase 01.6.5)
 No additional environment variables. CLI --critic explicitly requests review; shared run_plan keyword critic_enabled=True. Uses same provider/model and existing per-run timeout, tool budget, specialist revision allowance and planner validation cap. Critic has its own specialist counter (1 + max_revisions), shares aggregate tool budget; premature review calls count toward aggregate but not specialist cap. Default mode unchanged. No model-controlled setting.
 
-## Planned Phase 01.7 settings (not accepted by current Settings yet)
-Implementation #51–54 must add Settings fields, .env.example, range validation and tests in the same scoped PR; this planning change does not add inactive environment variables. Operator-only, no model overrides; effective safe snapshot per run. Proposed names/defaults/ranges (review against pinned SDK during implementation):
+## Phase 01.7 settings — journal foundation implemented; lifecycle settings planned
+#51 adds the six PLANFORGE_JOURNAL_* Settings fields and example with validation. #52 consumes them in managed CLI capture; #53 runtime controls below remain proposed and not accepted yet. Operator-only, no model overrides; effective safe snapshot per run. Proposed names/defaults/ranges (review against pinned SDK during implementation):
 
-| Variable | Proposed default | Range / policy |
+| Variable | Default (proposed for non-journal settings) | Range / policy |
 |---|---:|---|
 | PLANFORGE_JOURNAL_DB_PATH | data/execution.sqlite3 | inside data, separate from project DB |
 | PLANFORGE_JOURNAL_MODE | detailed | detailed/metadata; explicit user choice within operator policy |

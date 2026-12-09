@@ -2,7 +2,7 @@
 
 ## Start every session
 1. Inspect git status, current branch, recent commits and remote main. Never discard changes. Inspect GitHub issues, pull requests, CI and review comments.
-2. Read this file, README, docs/STATUS.md, ROADMAP.md, BACKLOG.md, SPECIFICATION.md, ARCHITECTURE.md, CONTRACTS.md, CONFIGURATION.md, DECISIONS.md, LOCAL_VALIDATION.md, DEVELOPMENT.md, PHASE_01.md PHASE_01_6.md, PHASE_01_7.md and PHASE_04.md (while working on core, observability or UI) and CONTRIBUTING.md. Read relevant code and tests. Do not read actual .env values or unrelated user files.
+2. Read this file, README, docs/STATUS.md, ROADMAP.md, BACKLOG.md, SPECIFICATION.md, ARCHITECTURE.md, CONTRACTS.md, CONFIGURATION.md, DECISIONS.md, LOCAL_VALIDATION.md, DEVELOPMENT.md, PHASE_01.md, PHASE_01_6.md, PHASE_01_7.md and PHASE_04.md (while working on core, observability or UI) and CONTRIBUTING.md. Read relevant code and tests. Do not read actual .env values or unrelated user files.
 3. Identify the assigned issue, current gate, owners and dependencies. Summarize the task and acceptance criteria before changing code. Do not duplicate or take over a teammate's work without coordination.
 4. Repository evidence is authoritative. Old chats are not. Resolve conflicts through a documented decision and a validated PR. If a chat changes a requirement, record the decision before implementation.
 

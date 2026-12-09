@@ -6,7 +6,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 |---|---|---|---|
 | 00 | Dec 8–9 | Shared repo, design/contracts, live compatibility | Integrated; separate smoke tracked for Phase 06 |
 | 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 live verified; 01.6.3 live critical path verified; 01.6.4 integrated/live verified; 01.6.5 integrated/live functional demonstration passed |
-| 01.7 | Next (estimate TBD) | Execution journal, run controls, native tools | Approved; not started |
+| 01.7 | In progress | Execution journal, run controls, native tools | 01.7.1 implementation submitted; CI/acceptance pending |
 | 02 | After 01.7 | RAG knowledge and retrieval | Not started |
 | 03 | Coordinated after journal boundary | MCP + SQLite durable project memory | Not started |
 | 04 | After 01.7/02/03 | Interactive Streamlit workspace and inspector | Not started |
@@ -42,7 +42,7 @@ User approved all five enhancements on 2026-12-08. Implement sequentially before
 - [x] 01.6.4 Risk register and mitigation (#27 / PR #41): integrated, 169 tests, final/main CI and ancestry verified; live sample complete with seven risks, 28/30h, 21.423s.
 - [x] 01.6.5 Native Critic agent, opt-in review (#28 / PR #43): integrated at 634aa286, 182 offline tests passed; final CI 48177893076 and main CI 48178039515 passed; source ancestry/retention verified. First live demonstration failed closed (no Critic call); #45 / PR #46 correction merged, CI passed 184 tests, second live test reached all four agents but both Critic reviews rejected; #48 / PR #49 correction merged, 187 tests passed, third live sample COMPLETE with approving native review (28/30h, 38.463s). Live revision and semantic quality evaluation remain Phase 06.
 
-## Phase 01.7 — Observable and reliable operations (approved, not started)
+## Phase 01.7 — Observable and reliable operations (in progress)
 See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 - [ ] 01.7.1 #51 journal schema, redaction, durable SQLite storage, retention/export.
 - [ ] 01.7.2 #52 actual native messages, tool I/O, candidate/review history, metrics, ordered live events and replay.
