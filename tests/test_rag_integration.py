@@ -37,8 +37,14 @@ class NativeRagTests(unittest.TestCase):
             store = JournalStore.from_settings(settings)
             with patch("planforge.agents.create_client",return_value=client):
                 if corpus is None:
-                    observed = asyncio.run(run_observed_plan("Plan a Python task manager",None,False,
-                        settings,capacity_hours=10,critic_enabled=critic,store=store,capture_mode=mode))
+                    if settings.knowledge_dir == ROOT/"knowledge_base":
+                        index = KnowledgeRetriever.from_directory(settings.knowledge_dir,include_imported=False)
+                        with patch("planforge.rag.KnowledgeRetriever.from_settings",return_value=index):
+                            observed = asyncio.run(run_observed_plan("Plan a Python task manager",None,False,
+                                settings,capacity_hours=10,critic_enabled=critic,store=store,capture_mode=mode))
+                    else:
+                        observed = asyncio.run(run_observed_plan("Plan a Python task manager",None,False,
+                            settings,capacity_hours=10,critic_enabled=critic,store=store,capture_mode=mode))
                 else:
                     root = Path(folder)/"fixture"
                     root.mkdir()

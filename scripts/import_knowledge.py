@@ -10,7 +10,6 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
-import shutil
 import tempfile
 from time import monotonic
 from urllib.error import HTTPError, URLError
@@ -157,7 +156,17 @@ def download(collection, row, deadline):
             with opener.open(request, timeout=min(20, remaining)) as response:
                 if response.geturl() != url or response.status != 200:
                     raise ImportFailure("invalid_source_response")
-                data = response.read(row["size"] + 1)
+                chunks = []
+                count = 0
+                while count <= row["size"]:
+                    if monotonic() >= deadline:
+                        raise ImportFailure("source_download_deadline")
+                    part = response.read(min(16384,row["size"]+1-count))
+                    if not part:
+                        break
+                    chunks.append(part)
+                    count += len(part)
+                data = b"".join(chunks)
             return data
         except HTTPError as exc:
             if exc.code not in (408, 429, 500, 502, 503, 504) or attempt == 2:
@@ -370,13 +379,22 @@ def verify_import(manifest, root):
         raw = stream.read(4*1024*1024+1)
     if len(raw)>4*1024*1024:
         raise ImportFailure("attribution_limit")
-    meta = json.loads(raw)
+    try:
+        meta = json.loads(raw)
+    except (ValueError,UnicodeError):
+        raise ImportFailure("invalid_installed_attribution") from None
+    if not isinstance(meta,dict) or not isinstance(meta.get("records"),list):
+        raise ImportFailure("invalid_installed_attribution")
     if meta.get("manifest_sha256") != manifest_digest(manifest):
         raise ImportFailure("installed_manifest_mismatch")
     expected = {(c["id"],key,row["path"]):(c,row)
                 for c in manifest["collections"] for key in ("notices","documents") for row in c[key]}
     seen = set()
     for record in meta["records"]:
+        if (not isinstance(record,dict) or set(record) != {"kind","collection","path","source",
+                "source_blob","source_bytes","file","local_sha256","license","attribution"}
+                or any(not isinstance(record[k],str) for k in ("kind","collection","path","file","local_sha256"))):
+            raise ImportFailure("installed_record_mismatch")
         key = (record["collection"],record["kind"],record["path"])
         if key in seen or key not in expected:
             raise ImportFailure("installed_record_mismatch")
