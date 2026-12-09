@@ -7,20 +7,20 @@ This is the current handover, not a chronological development diary. For complet
 - Phase 00 and 01 core integrated; Phase 01.6 advanced planning and 01.7 operational controls functionally accepted. Issue [#54](https://github.com/Aliz-f/planforge/issues/54) closed after [PR #78](https://github.com/Aliz-f/planforge/pull/78).
 - Baseline 79f760f91dd2f8238125bbe097e01e5b3a5928fd, merged-main CI [48336178454](https://github.com/Aliz-f/planforge/actions/runs/48336178454) passed. 302 tests at baseline. Standard and targeted post-correction live runs both COMPLETE, targeted c71ade10bb7a423fa0c141a3cb3ac470 used all three optional planning tools and all required acceptance tools, 35.421s, 41,345 tokens, zero errors/retries, exact Critic approval.
 - Post-acceptance audit [#79](https://github.com/Aliz-f/planforge/issues/79) / [PR #80](https://github.com/Aliz-f/planforge/pull/80): advisory counters, escaped credential checks, owner-only exports, generated-file hygiene, concise current guidance and verified historical branch manifest. Initial code CI [48338587609](https://github.com/Aliz-f/planforge/actions/runs/48338587609) passed 307 tests; final exact-head CI and merge recorded on PR #80. No live provider calls or dependency upgrades in the audit. No branch deletion claimed until operator command is executed and verified.
-- Runtime remains three native roles, optional fourth Critic, seven registered tools in Critic mode/six default, deterministic validation, redacted local journal and shared RunManager. No actual RAG, MCP server, persistent project repository, UI or Docker yet.
+- Runtime remains three native roles, optional fourth Critic, seven registered tools in Critic mode/six default, deterministic validation, redacted local journal and shared RunManager. Standalone knowledge retriever implemented in #6; no native RAG, MCP server, persistent project repository, UI or Docker yet.
 
 ## Next coordinated implementation
 
 | Phase | Current state | Work items |
 |---|---|---|
-| 02 | Ready for coordinated implementation | [#6](https://github.com/Aliz-f/planforge/issues/6) knowledge/retriever (B); [#7](https://github.com/Aliz-f/planforge/issues/7) native RAG (B/A) |
+| 02 | Standalone implementation; acceptance via #6 PR, native #7 pending | [#6](https://github.com/Aliz-f/planforge/issues/6) knowledge/retriever (B); [#7](https://github.com/Aliz-f/planforge/issues/7) native RAG (B/A) |
 | 03 | Planned | [#8](https://github.com/Aliz-f/planforge/issues/8), [#9](https://github.com/Aliz-f/planforge/issues/9), [#10](https://github.com/Aliz-f/planforge/issues/10) memory/MCP (C/A) |
 | 04 | Planned | #11, #55, #56 shared interactive workspace (B/A/C) |
 | 05 | Planned | #12 Docker and persistence (C) |
 | 06 | Open evaluation | #3 selected-mode smoke, #13 operational/security/semantic evaluation (all) |
 | 07 | Planned | #14, #15 report, agent table and clean submission (all) |
 
-Confirm teammate ownership before implementing a parallel stream. Keep Phase 01 gates intact; future source IDs must be verified against observed retrieval, not model text. Review source allowlist propagation through scope fitting, risk screening, advisory tools and final validation when implementing #7; do not weaken the Phase 01 empty-source boundary today.
+Alireza confirmed ownership of all unclaimed implementation work on 2026-12-09; coordinate explicit delegation if teammates join. Historical proposed A/B/C streams remain planning context. Keep Phase 01 gates intact; future source IDs must be verified against observed retrieval, not model text. Review source allowlist propagation through scope fitting, risk screening, advisory tools and final validation when implementing #7; do not weaken the Phase 01 empty-source boundary today.
 
 ## Remaining limitations
 

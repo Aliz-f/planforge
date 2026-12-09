@@ -1,6 +1,9 @@
 """P02-01 offline contract and retrieval regression tests."""
 import json
 import math
+import os
+from dataclasses import replace
+from planforge.config import Settings
 from pathlib import Path
 import tempfile
 import unittest
@@ -165,3 +168,46 @@ class RagTests(unittest.TestCase):
                 self.assertTrue(any(h["id"].startswith(expected+"-") for h in hits), hits)
                 self.assertEqual(hits, search_knowledge(query))
         self.assertEqual(search_knowledge("chocolate cake recipe"), [])
+
+    def test_settings_and_default_snapshot(self):
+        settings = Settings.from_env({})
+        index = KnowledgeRetriever.from_settings(settings)
+        self.assertEqual(index.search_knowledge("SQLite"), search_knowledge("SQLite"))
+        with self.assertRaises(KnowledgeCorpusError):
+            KnowledgeRetriever.from_settings(replace(settings, knowledge_dir=self.root))
+
+    def test_special_file_and_symlinked_root(self):
+        if hasattr(os, "mkfifo"):
+            path = self.root / "fifo.md"
+            os.mkfifo(path)
+            with self.assertRaises(KnowledgeCorpusError):
+                self.index()
+            path.unlink()
+        actual = self.root / "actual"
+        actual.mkdir()
+        link = self.root / "link"
+        link.symlink_to(actual, target_is_directory=True)
+        with self.assertRaises(KnowledgeCorpusError):
+            KnowledgeRetriever.from_directory(link)
+
+    def test_document_and_total_byte_limits(self):
+        for i in range(65):
+            self.put(f"{i}.md", document(f"doc-{i}"))
+        with self.assertRaises(KnowledgeCorpusError):
+            self.index()
+        for path in self.root.glob("*.md"):
+            path.unlink()
+        for i in range(17):
+            self.put(f"{i}.md", document(f"doc-{i}", body="x"*63000))
+        with self.assertRaises(KnowledgeCorpusError):
+            self.index()
+
+    def test_weak_match_excluded(self):
+        self.put("a.md", document(body="alpha " + "beta "*200))
+        self.assertEqual(self.index().search_knowledge("alpha"), [])
+
+    def test_chunk_count_limit(self):
+        body = "\n".join(f"## Section {i} {{#s{i}}}\nText" for i in range(257))
+        self.put("a.md", document(body=body))
+        with self.assertRaises(KnowledgeCorpusError):
+            self.index()

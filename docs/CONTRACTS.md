@@ -12,7 +12,7 @@ Framework-independent JSON-compatible interfaces. The opening table is the curre
 | A | planforge/orchestration.py | async run_plan(request: str, project_id: str or None, allow_save: bool, settings: Settings, *, capacity_hours: float or None = None, clarification_history=None, critic_enabled=False, run_context=None) -> PlanResult |
 | A | planforge/clarification.py | validate_history(history), valid_notice(value), valid_answer(value); pure bounds for opt-in clarification |
 | A | planforge/runtime.py | RunState and native ObserveAgents, BoundTools, BoundModelTurns middleware (internal per-run infrastructure) |
-| B | planforge/rag.py (planned) | search_knowledge(query: str, top_k: int = 3) -> list[dict]; initialize once from settings |
+| B | planforge/rag.py (standalone implemented; native integration pending) | search_knowledge(query: str, top_k: int = 3) -> list[dict]; KnowledgeRetriever.from_settings(settings) for trusted composition |
 | C | planforge/memory.py (planned) | ProjectRepository(db_path); create/get/list/save with optimistic revision; parameterized SQL |
 | C | planforge/mcp_server.py (planned) | actual stdio MCP server, only project tools below |
 | A | planforge/rendering.py | render_markdown(result: PlanResult) -> str; pure deterministic, escapes untrusted Markdown text |
@@ -146,3 +146,6 @@ ADR-046: All native advisory application envelopes now include advisory_attempts
 
 ## Post-acceptance boundary reconciliation (ADR-048)
 Every advisory application envelope keeps advisory_attempts_remaining as the current-tool scalar and includes advisory_attempts_remaining_by_tool with all three role-scoped tool counters derived from RunState, plus tool_calls_remaining and next_action. Raw get_run_status result retains its original per-tool advisory_attempts_remaining map. No native argument or PlanResult change. A configured credential's literal or JSON-escaped spelling is rejected at relevant payload/acceptance boundaries; unknown secrets remain outside the guarantee. CLI explicit export uses exclusive creation, owner-only POSIX permissions, no overwrite; write failure may leave partial new output. CLI journal-list returns up to 100 newest records. Future RAG must pass observed source membership through every acceptance and analysis boundary; Phase 01 rejects nonempty source IDs.
+
+## P02-01 standalone retrieval (ADR-049)
+Exact four-field chunk result; default snapshot and explicitly configured immutable index. Invalid query/top_k raises ValueError, missing directory KnowledgeUnavailableError, invalid corpus KnowledgeCorpusError, empty/no-match []. Source HTTPS URL is attribution, not proof of validity; only actual native observations may authorize architecture citations in #7. See PHASE_02.md for bounds and ranking. No changes to candidate, result, tool schemas or Phase 01 acceptance.

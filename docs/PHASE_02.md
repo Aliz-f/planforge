@@ -25,3 +25,7 @@ Offline unit and curated-query tests for contract, boundaries/types, determinist
 ### Status
 
 Specification and tests first; implementation, actual test results and final integration recorded separately. No local authenticated clone: DNS unavailable; local interpreter is 3.13 rather than project 3.12. GitHub Actions is the locked Python 3.12 verification path. AI assistance: ChatGPT reviewed contracts, drafted this specification and test cases; human corpus review and Phase 06 semantic evaluation remain separate.
+
+## Initial implementation
+
+15 attributed documents, three sections each (45 initial chunks); original AI-assisted summaries based on checked primary source locations, pending human content review. Standard-library immutable index, exact four-key search output and explicit safe loader failures. Specification and test definitions committed before implementation; failing pre-implementation test run was not executed. No runtime/agent/prompt, dependency or lock changes. CI/merge evidence is tracked in the scoped PR; this record does not claim successful validation before actual results. Next: verify offline tests, then #7 native integration with observed-source snapshots, journal and all deterministic validation boundaries.
