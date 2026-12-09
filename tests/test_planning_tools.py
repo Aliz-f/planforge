@@ -11,7 +11,7 @@ from planforge.config import Settings
 from planforge.journal_store import JournalStore
 from planforge.observed import run_observed_plan
 from planforge.planning_tools import (architecture_coverage, task_schedule,
-                                      advisory_arguments_valid, STATUS_TOOL,
+                                      advisory_arguments_valid, advisory_argument_errors, STATUS_TOOL,
                                       COVERAGE_TOOL, SCHEDULE_TOOL)
 from planforge.runtime import RunState
 from agent_framework import MiddlewareTermination
@@ -83,11 +83,12 @@ class PlanningToolTests(unittest.TestCase):
             s.admit(SCHEDULE_TOOL)
         self.assertEqual(s.calls,4)
 
-    def invoke(self, scenario, *, status_calls=1, critic=False, malformed=False):
+    def invoke(self, scenario, *, status_calls=1, critic=False, malformed=False, coverage_sequence=()):
         with tempfile.TemporaryDirectory() as folder, local_gateway(scenario) as (gateway,_):
             gateway.advisory = True
             gateway.advisory_status_calls = status_calls
             gateway.advisory_malformed = malformed
+            gateway.advisory_coverage_sequence = coverage_sequence
             settings = replace(Settings.from_env({"LEHMUS_API_KEY":"synthetic-key"}),
                 base_url=gateway.base_url,journal_db_path=Path(folder)/"execution.db")
             store = JournalStore.from_settings(settings)
@@ -154,3 +155,62 @@ class PlanningToolTests(unittest.TestCase):
         self.assertEqual(counters["runtime_counters"]["advisory_attempts"],{STATUS_TOOL:1})
         self.assertEqual(counters["validation_callbacks"],0)
         self.assertEqual(counters["planner_publications"],0)
+
+
+    def test_exact_live_bad_requirement_shapes_have_safe_diagnostics(self):
+        c = sample()
+        for requirements in ([{"id":"R1","type":"must","private-marker":"secret"}], ["R1"]):
+            args = {"requirements":requirements,"architecture":c["architecture"]}
+            errors = advisory_argument_errors(COVERAGE_TOOL,args)
+            self.assertFalse(advisory_arguments_valid(COVERAGE_TOOL,args))
+            self.assertIn("id, description, priority",errors[0])
+            self.assertIn("requirements[0]",errors[1])
+            self.assertNotIn("private-marker",json.dumps(errors))
+        errors = advisory_argument_errors(SCHEDULE_TOOL,{"tasks":[{"id":"T1"}]})
+        self.assertIn("estimated_hours",errors[0])
+        self.assertIn("tasks[0]",errors[1])
+
+    def test_native_bad_coverage_shape_repaired_within_existing_limit(self):
+        result,data = self.invoke("critic_fixed",critic=True,coverage_sequence=["type","valid"])
+        self.assertEqual(result["status"],"complete",result)
+        events = [e for e in data["events"] if e["kind"] in ("tool_blocked","tool_end")
+                  and e["payload"]["tool_name"]==COVERAGE_TOOL]
+        self.assertEqual([e["status"] for e in events],["blocked","ok"])
+        bad,good = [e["payload"]["result"][0]["text"] for e in events]
+        self.assertEqual(bad["error_code"],"invalid_tool_arguments")
+        self.assertIn("id, description, priority",bad["errors"][0])
+        self.assertEqual(bad["advisory_attempts_remaining"],1)
+        self.assertEqual(good["advisory_attempts_remaining"],0)
+        self.assertTrue(good["valid"])
+        self.assertIn("Do not call this optional tool again",good["next_action"])
+        self.assertNotIn("candidate_ref",good)
+        self.assertEqual(result["critic_review"]["verdict"],"approve")
+
+    def test_native_exhausted_optional_coverage_does_not_prevent_required_work(self):
+        result,data = self.invoke("critic_fixed",critic=True,coverage_sequence=["type","ids","type"])
+        self.assertEqual(result["status"],"complete",result)
+        events = [e for e in data["events"] if e["kind"]=="tool_blocked"
+                  and e["payload"]["tool_name"]==COVERAGE_TOOL]
+        notices = [e["payload"]["result"][0]["text"] for e in events]
+        self.assertEqual([n["error_code"] for n in notices],
+                         ["invalid_tool_arguments","invalid_tool_arguments","advisory_attempt_limit"])
+        self.assertEqual([n["advisory_attempts_remaining"] for n in notices],[1,0,0])
+        self.assertTrue(all(n["errors"] for n in notices))
+        self.assertIn("Do not call this optional tool again",notices[-1]["next_action"])
+        metrics = data["run"]["summary"]["metrics"]
+        self.assertEqual(metrics["runtime_counters"]["advisory_attempts"][COVERAGE_TOOL],2)
+        self.assertEqual(metrics["validation_callbacks"],1)
+        self.assertEqual(metrics["planner_publications"],1)
+        self.assertEqual(result["critic_review"]["verdict"],"approve")
+
+    def test_native_repeated_capped_advice_still_stops_fail_closed(self):
+        result,data = self.invoke("critic_fixed",critic=True,
+                                  coverage_sequence=["type","ids","type","type"])
+        self.assertEqual(result["status"],"incomplete",result)
+        self.assertEqual(result["reason"],"Repeated unsuccessful action without progress")
+        self.assertEqual(result["tasks"],[])
+        metrics = data["run"]["summary"]["metrics"]
+        self.assertEqual(metrics["runtime_counters"]["advisory_attempts"][COVERAGE_TOOL],2)
+        self.assertEqual(metrics["runtime_counters"]["charged_tool_calls"],6)
+        self.assertEqual(metrics["validation_callbacks"],0)
+        self.assertIsNone(metrics["workflow_recovery_code"])

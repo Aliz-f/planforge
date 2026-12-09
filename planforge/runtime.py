@@ -20,7 +20,7 @@ from planforge.planning_analysis import analyze_schedule
 from planforge.schemas import TraceEvent, decode_candidate, CandidateError, validate_architecture
 
 from planforge.planning_tools import (STATUS_TOOL, COVERAGE_TOOL, SCHEDULE_TOOL,
-                                      ADVISORY_TOOLS, ADVISORY_LIMIT, advisory_arguments_valid, rejected, safe_payload)
+                                      ADVISORY_TOOLS, ADVISORY_LIMIT, advisory_argument_errors, advisory_feedback, rejected, safe_payload)
 
 DELEGATES = {ARCHITECT_TOOL: ARCHITECT, PLANNER_TOOL: PLANNER, CRITIC_TOOL: CRITIC}
 OWNERS = {ARCHITECT_TOOL: SUPERVISOR, PLANNER_TOOL: SUPERVISOR, VALIDATION_TOOL: PLANNER, CRITIC_TOOL: SUPERVISOR,
@@ -703,8 +703,8 @@ class BoundTools(FunctionMiddleware):
         owner = OWNERS[name]
         dispatch = state.active_delegation.get()
         actor = DELEGATES[dispatch[0]] if dispatch is not None else SUPERVISOR
-        shape_ok = advisory_arguments_valid(name, arguments, state.secret)
-        allowed = shape_ok and actor == owner
+        errors = advisory_argument_errors(name, arguments, state.secret)
+        allowed = not errors and actor == owner
         capped = state.advisory_attempts[name] >= ADVISORY_LIMIT
         admitted = state.admit(name, arguments_valid=allowed)
         capture = state.capture
@@ -716,7 +716,12 @@ class BoundTools(FunctionMiddleware):
         if not admitted:
             code = ("advisory_attempt_limit" if capped else
                     "unexpected_tool_owner" if actor != owner else "invalid_tool_arguments")
-            context.result = Message(role="user",contents=json.dumps(rejected(code))).contents
+            diagnostics = (["This optional tool has no attempts remaining"] if capped else
+                           ["Tool is not available to the current role"] if actor != owner else errors)
+            notice = advisory_feedback(name, rejected(code, diagnostics),
+                max(0,ADVISORY_LIMIT-state.advisory_attempts[name]),
+                max(0,state.max_tool_calls-state.calls))
+            context.result = Message(role="user",contents=json.dumps(notice,ensure_ascii=True)).contents
             if capture is not None:
                 if code == "invalid_tool_arguments":
                     capture.mark_argument_rejected()
@@ -732,9 +737,11 @@ class BoundTools(FunctionMiddleware):
             await call_next()
             state.check_deadline()
             response = decode_candidate(content_text(context.result))
-            ok = response.get("advisory") is True and response.get("ok") is True
+            if response.get("advisory") is not True or not isinstance(response.get("ok"),bool):
+                raise CandidateError("Invalid advisory result")
+            ok = response["ok"]
         except (CandidateError, ValueError, TypeError, RecursionError):
-            context.result = Message(role="user",contents=json.dumps(rejected("invalid_advisory_result"))).contents
+            response = rejected("invalid_advisory_result", ["Optional tool returned invalid output"])
             ok = False
         except BaseException:
             state.event(owner,"tool_end",name,"error",start)
@@ -742,6 +749,10 @@ class BoundTools(FunctionMiddleware):
         if capture is not None:
             capture.raw_tool_result(context.result)
             capture.mark_tool(ok,reason_code=None if ok else "advisory_draft_rejected")
+        notice = advisory_feedback(name, response,
+            max(0,ADVISORY_LIMIT-state.advisory_attempts[name]),
+            max(0,state.max_tool_calls-state.calls))
+        context.result = Message(role="user",contents=json.dumps(notice,ensure_ascii=True)).contents
         state.event(owner,"tool_end",name,"ok" if ok else "error",start)
         # Advisory success alone does not repair a rejected native action.
         if not ok:
