@@ -9,7 +9,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | 01.7 | Accepted | Execution journal, run controls, native tools | #51–54 and #71 integrated; PR #76 302 tests; standard and targeted live gates passed |
 | 02 | Accepted | RAG knowledge and retrieval | #6/#7/#85 accepted; PR #86, 357 tests, 748 docs/11,942 chunks, 90% Hit@5, native live passed |
 | 03 | #88 consistency audit accepted | MCP + SQLite durable project memory | #8/#9/#10 accepted; PR #95, 428 tests and live revision history |
-| 04 | After 01.7/02/03 | Figma-approved React + FastAPI workspace | Legacy 04.1–3 integrated; #104 WEB.0 preparation, WEB.1–5 planned |
+| 04 | After 01.7/02/03 | Figma-approved React + FastAPI workspace | Legacy 04.1–3 integrated; #104 WEB.0 accepted (#105, 465 tests); WEB.1 active, WEB.2–5 planned |
 | 05 | After 04 | Docker and both databases volume | Not started |
 | 06 | After integration | Operational/security/semantic evaluation | Not started |
 | 07 | After 06 | Report, agent table, submission | Not started |
@@ -65,7 +65,7 @@ See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 
 ## Phase 04 — Custom frontend migration
 See [PHASE_04_WEB.md](PHASE_04_WEB.md) for active staged plan (#104); [PHASE_04.md](PHASE_04.md) is historical. Owner approved Figma. No merge of rejected #103 presentation branch.
-- [ ] WEB.0 preparation: neutral shared boundary, architecture/contract docs and CI.
+- [x] WEB.0 preparation: #105 merged, exact PR/main CI 465 tests, source retained and identical tree verified.
 - [ ] WEB.1 FastAPI single owner, local security, commands/queries and live cursor stream.
 - [ ] WEB.2 React/TypeScript shell, routes, project/library/request flow and locked frontend.
 - [ ] WEB.3 Execution Studio, all evidence drill-downs and live/replay.

@@ -4,7 +4,7 @@ This is the current handover, not a chronological development diary. For complet
 
 ## Current gate — custom web migration (#104)
 
-Owner approved the 17-screen Figma design on 2026-12-10; current target React/TypeScript + FastAPI, with two clearly separated workspaces. See [PHASE_04_WEB.md](PHASE_04_WEB.md), [WEB_API.md](WEB_API.md), ADR-061. WEB.0 preparation on feat/p04-web-foundation; exact CI and integration pending. Next WEB.1 API foundation. Existing Streamlit remains temporary fallback; no new web runtime yet. #103/#102 superseded; exact draft CI 48554564438 passed 472 tests, not merged and no final browser acceptance. Phase 04.3 PR #101 merged 8f60b0ab595ab52000fa3e92d48adb193ab40a80; PR CI 463 passed; main CI 48534278164 failed one save/navigation AppTest. Preparation corrects test readiness and extracts shared adapter without changing manager semantics. #55/#56 functional acceptance transfers to WEB.5; #12 Docker waits. No new provider run.
+Owner approved the 17-screen Figma design on 2026-12-10; current target React/TypeScript + FastAPI, with two clearly separated workspaces. See [PHASE_04_WEB.md](PHASE_04_WEB.md), [WEB_API.md](WEB_API.md), ADR-061. WEB.0 accepted via PR #105 standard merge `f95d7021657de5fd973c1239c15b82a6d968a61b`; retained exact source `f7af5a0f4bd4b6a8c2562ca182ee491b05f01b00` is second parent and tree identical (`6af9c0d66a850ff10ee6f01fea91a4b52aa33292`). [PR CI](https://github.com/Aliz-f/planforge/actions/runs/48560857608) 465 tests in 84.134s; [main CI](https://github.com/Aliz-f/planforge/actions/runs/48562510492) 465 tests in 89.048s, compilation, SDK and unchanged lock passed. No live/browser claim. WEB.1 API foundation in progress on `feat/p04-web-api`, not accepted. Existing Streamlit remains temporary fallback; no new web runtime yet. #103/#102 superseded; exact draft CI 48554564438 passed 472 tests, not merged and no final browser acceptance. Phase 04.3 PR #101 merged 8f60b0ab595ab52000fa3e92d48adb193ab40a80; PR CI 463 passed; main CI 48534278164 failed one save/navigation AppTest. Preparation corrects test readiness and extracts shared adapter without changing manager semantics. #55/#56 functional acceptance transfers to WEB.5; #12 Docker waits. No new provider run.
 
 ## Historical Phase 04 baseline
 
@@ -23,7 +23,7 @@ Pre-UI audit #97 closed after PR #98 standard merge 539511753c1606dc49b2b45744ef
 |---|---|---|
 | 02 | Accepted (02.1–02.3) | [#6](https://github.com/Aliz-f/planforge/issues/6) closed, PR #81, 328 tests; [#7](https://github.com/Aliz-f/planforge/issues/7) native RAG (A), PR #83 merged, 343 tests, targeted live passed; #85 / PR #86 closed, 357 tests, 748 docs / 11,942 chunks, benchmark and native live gate passed |
 | 03 | Accepted (03.1–03.3; PR #95, 428 tests, live continuation) | [#8](https://github.com/Aliz-f/planforge/issues/8), [#9](https://github.com/Aliz-f/planforge/issues/9), [#10](https://github.com/Aliz-f/planforge/issues/10) memory/MCP (C/A) |
-| 04 | #11 historical acceptance; #55/#56 integrated legacy, custom migration #104 planned/preparation | WEB.1–5 after WEB.0; combined acceptance transfers |
+| 04 | #11 historical acceptance; #55/#56 integrated legacy, custom migration #104 planned/preparation | WEB.0 accepted; WEB.1 active; WEB.2–5 pending; combined acceptance transfers |
 | 05 | Planned | #12 Docker and persistence (C) |
 | 06 | Open evaluation | #3 selected-mode smoke, #13 operational/security/semantic evaluation (all) |
 | 07 | Planned | #14, #15 report, agent table and clean submission (all) |
