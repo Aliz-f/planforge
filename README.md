@@ -113,3 +113,5 @@ Open http://127.0.0.1:8501 (or the configured PLANFORGE_UI_PORT). The launcher b
 ### Custom web API (WEB.1)
 
 The approved local web transport is integrated. Run `uv sync --locked` and `uv run --locked python -m planforge.api` (close Streamlit first; loopback configured port). `/health` and `/api/v1/openapi.json` expose readiness and the versioned schema. See [WEB_API](docs/WEB_API.md) for trusted local write protocol. React and final browser acceptance remain future stages.
+
+**WEB.2 frontend foundation:** [source audit and staged import](docs/WEB2_FRONTEND_IMPORT.md), #110 / draft PR #111. The dev-only preview preserves the design; production remains unavailable until real API integration. The locked frontend build and tests are verified separately from Python. See PR CI for exact-head results.
