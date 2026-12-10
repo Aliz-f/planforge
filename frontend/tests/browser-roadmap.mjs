@@ -57,8 +57,11 @@ async function plan(critic){
   await until(async()=>{const r=await read("/runs/"+rid);return r.result?.status==="complete"&&!r.live_pending&&r.save_available;},"native accepted result",30000);
   await contains("Plan generated successfully");
   assert.ok(!(await text()).includes("Admission is not a completed plan."),"completed admission notice replaces stale text");
-  await click("Open roadmap");await contains("Live accepted result");await click("Dismiss");
+  await click("Open roadmap");await contains("Live accepted result");
   const beforeNavigation=await read("/runs?limit=20"),projectBefore=await read("/projects/native-browser");
+  await click("Save & export");await contains("Save accepted project plan");await contains("Plan generated successfully");
+  await checked("I explicitly approve saving",true);assert.equal(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Save approved plan').disabled"),false);
+  await checked("I explicitly approve saving",false);await click("Overview");
   await evaluate("[...document.querySelectorAll('#workspace-navigation a')].find(a=>a.getAttribute('href')==='/').click()");
   await contains("Dashboard");await click("Runs");await contains("Recorded executions");
   const exact="/projects/native-browser/runs/"+rid+"/roadmap";
@@ -136,7 +139,8 @@ try{
   await click("Download task CSV");const csv=await until(async()=>await readFile(join(downloads,"planforge-"+rid+"-tasks.csv"),"utf8"),"CSV download");assert.ok(csv.includes('"T1"'));assert.ok(csv.startsWith('"id","title"'));
   await click("Download Markdown");assert.ok((await until(async()=>await readFile(join(downloads,"planforge-"+rid+".md"),"utf8"),"Markdown download")).includes("live accepted result"));
   assert.deepEqual(await read("/projects/native-browser"),current);
-  await checked("I explicitly approve saving",true);await twice("Save approved plan");await contains("Project operation: committed.");await contains("Revision "+(revision+1)+".");
+  if(mode==="continuation")await contains("Plan generated successfully");
+   await checked("I explicitly approve saving",true);await twice("Save approved plan");await contains("Project operation: committed.");await contains("Revision "+(revision+1)+".");
   const saved=await read("/projects/native-browser/revisions/"+(revision+1));assert.equal(saved.run_id,rid);assert.deepEqual(saved.tasks,observed.result.tasks);
   await click("Open saved revision");await contains("Native browser project · revision "+(revision+1));await contains("Saved immutable revision");await click("Dismiss");
   await click("Save & export");await contains("Read-only source; no save authority.");await click("Compare saved revisions");await contains("Changes between saved snapshots");assert.equal(await evaluate("document.querySelectorAll('main pre').length"),0,"revision comparison uses readable fields");await contains("Revision "+revision+" → "+(revision+1));if(mode==="continuation")await capture("17-revision-comparison");

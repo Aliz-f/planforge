@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {savedSchedule,savedRoadmap,liveRoadmap,recordedRoadmap,coverage,riskMatrix,compareRevisions,revisionNumber,taskCsv,csvCell,planJson,planMarkdown} from "../src/features/roadmap/model.ts";
-import {WorkspaceCommands,canSave} from "../src/features/workspace/commands.ts";
+import {WorkspaceCommands,canSave,saveSlotAvailable} from "../src/features/workspace/commands.ts";
 import {ApiFailure} from "../src/api/client.ts";
 const req={id:"R1",description:"Task system",priority:"must"};
 const task=(id,estimated_hours,depends_on=[],extra={})=>({id,title:"Task "+id,estimated_hours,depends_on,priority:"must",requirement_ids:["R1"],acceptance_criteria:["Check "+id],...extra});
@@ -68,6 +68,30 @@ test("save requires exact live receipt/current revision and real consent, reject
   c.dismiss();current=snapshot(0);
   await Promise.all([c.save(target,0,true),c.save(target,0,true)]);assert.equal(writes,1);assert.equal(c.snapshot().phase,"operation");
   await c.save(target,0,true);assert.equal(writes,1);
+});
+test("matching admission notice permits only explicit exact save after fresh eligibility checks",async()=>{
+  for(const scenario of ["valid","busy","pending-run","stale","missing-receipt","wrong-identity","unapproved-critic"]){
+    let writes=0,reads=0;
+    const observed=scenario==="pending-run"?{...detail,live_pending:true}:scenario==="missing-receipt"?{...detail,save_available:false}:scenario==="wrong-identity"?{...detail,run:{...run,run_id:"other"}}:scenario==="unapproved-critic"?{...detail,result:{...result,critic_review:{...result.critic_review,verdict:"revise"}}}:detail;
+    const api={start:async()=>({accepted:true,run_id:"r"}),workspace:async()=>({...info,idle:scenario!=="busy"||reads===0}),run:async()=>observed,project:async()=>snapshot(scenario==="stale"?1:0),save:async(id,body)=>{writes++;assert.equal(id,"r");assert.deepEqual(body,{approved:true});return operation;}};
+    const coordinator=new WorkspaceCommands(api,()=>"a".repeat(32));
+    await coordinator.start({request:"Plan",capacity_hours:1,project_id:"p",capture_mode:"detailed",critic_enabled:true,interactive:false});
+    reads++;
+    assert.equal(coordinator.snapshot().phase,"accepted");
+    assert.equal(saveSlotAvailable(coordinator.snapshot(),target),true);
+    for(const other of [{runId:"other",projectId:"p"},{runId:"r",projectId:"other"},{runId:"r",projectId:null}]){
+      assert.equal(saveSlotAvailable(coordinator.snapshot(),other),false);
+      await coordinator.save(other,0,true);
+    }
+    await coordinator.save(target,0,false);assert.equal(writes,0);assert.equal(coordinator.snapshot().phase,"accepted");
+    const first=coordinator.save(target,0,true);
+    assert.equal(coordinator.snapshot().phase,"pending");assert.equal(saveSlotAvailable(coordinator.snapshot(),target),false);
+    await Promise.all([first,coordinator.save(target,0,true)]);
+    assert.equal(writes,scenario==="valid"?1:0,scenario);
+    assert.equal(coordinator.snapshot().phase,scenario==="valid"?"operation":"rejected",scenario);
+    assert.equal(saveSlotAvailable(coordinator.snapshot(),target),false);
+  }
+  assert.equal(saveSlotAvailable({phase:"unknown"},target),false);
 });
 test("unknown save never replays; exact next revision and linked journal are observed",async()=>{
   let writes=0;const api={workspace:async()=>info,run:async(id)=>id==="j"?{...detail,run:{...run,run_id:"j"}}:detail,project:async()=>snapshot(0),runs:async()=>[],revision:async(id,n)=>{assert.equal(id,"p");assert.equal(n,1);return snapshot(1);},save:async(id,body)=>{assert.equal(id,"r");assert.deepEqual(body,{approved:true});writes++;return {...operation,status:"unknown",revision:null};}};

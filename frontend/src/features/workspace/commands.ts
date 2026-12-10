@@ -61,6 +61,10 @@ export function createBody(id:string,name:string,capture:"detailed"|"metadata",l
 }
 export function errorMessage(error:unknown):string {return error instanceof ApiFailure?error.message:"Local operation unavailable.";}
 export function blocked(state:CommandState):boolean {return state.phase==="pending"||state.phase==="unknown";}
+// An admission notice is not authority: only the exact admitted run may replace it with a save command.
+export function saveSlotAvailable(state:CommandState,target:Target):boolean {
+  return state.phase==="idle"||(state.phase==="accepted"&&target.projectId!==null&&state.projectId===target.projectId&&state.run.run_id===target.runId);
+}
 export class WorkspaceCommands {
   readonly api:PlanForgeApi;
   #state:CommandState={phase:"idle"};
@@ -94,7 +98,7 @@ export class WorkspaceCommands {
     return this.#execute({kind:"cancel",target:{...target}},false);
   }
   save(target:Target,expectedRevision:number,approved:boolean):Promise<void>{
-    if(approved!==true||!target.projectId||!Number.isSafeInteger(expectedRevision)||expectedRevision<0||expectedRevision>=Number.MAX_SAFE_INTEGER||this.#state.phase!=="idle")return Promise.resolve();
+    if(approved!==true||!target.projectId||!Number.isSafeInteger(expectedRevision)||expectedRevision<0||expectedRevision>=Number.MAX_SAFE_INTEGER||!saveSlotAvailable(this.#state,target))return Promise.resolve();
     return this.#execute({kind:"save",target:{...target},expectedRevision},false);
   }
   deleteJournal(target:Target,confirmation:string):Promise<void>{

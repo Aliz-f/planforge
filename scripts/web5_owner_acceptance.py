@@ -250,7 +250,7 @@ def main():
                   "Continue revision 0. Request: Design a small Python Flask task manager using SQLite, "
                   "with task creation and listing. Retrieve local guidance on safe SQLite concurrent writes. "
                   "Use 30 hours, enable Independent review, generate and inspect the completed roadmap, "
-                  "RAG and Critic evidence. Do not save yet. Dismiss the admission notice.")
+                  "RAG and Critic evidence. Do not save yet. The success notice may remain visible.")
             rid1, live1 = live_plan(port, PROJECT, 0)
             pause("Save & export: explicitly approve and save the exact live plan as revision 1. Wait for committed outcome.")
             first = api(port, "/projects/" + PROJECT)
