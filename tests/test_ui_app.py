@@ -126,3 +126,36 @@ class AppTests(unittest.TestCase):
         self.assertEqual(calls,["Original synthetic request","Explicit revised request"])
         child = worker.query("runs")[0]["run_id"]
         self.assertEqual(worker.query("snapshot",child)["run"]["parent_run_id"],original)
+
+    def test_inspector_retained_filters_artifacts_and_export(self):
+        from planforge.journal_store import JournalStore
+        async def runner(*args,**kwargs):
+            self.fail("Replay must not invoke provider")
+        store = JournalStore.from_settings(self.settings)
+        rid = store.create_run()["run_id"]
+        store.append_event(rid,kind="agent_start",actor="RequirementsEngineer",span_id="agent")
+        store.append_event(rid,kind="model_request",actor="RequirementsEngineer",
+            span_id="model",parent_span_id="agent",payload={"text":"synthetic unique marker"})
+        store.put_artifact(rid,kind="candidate",validation_status="rejected",payload={"task":"old"})
+        store.put_artifact(rid,kind="candidate",validation_status="accepted",payload={"task":"new"})
+        store.finalize(rid,state="incomplete",outcome="incomplete")
+        at,worker = self.app(runner)
+        at.radio[0].set_value("Execution inspector").run()
+        self.assertFalse(at.exception,at.exception)
+        def select(view):
+            next(r for r in at.radio if r.label=="Inspector view").set_value(view).run()
+            self.assertFalse(at.exception,at.exception)
+        select("Activity")
+        next(t for t in at.text_input if t.label=="Search recorded events").set_value("unique marker").run()
+        self.assertFalse(at.exception,at.exception)
+        self.assertTrue(any("1 matching recorded events" in c.value for c in at.caption))
+        select("Feedback & revisions")
+        self.assertTrue(any(x.value=="Compare recorded artifacts" for x in at.subheader))
+        self.assertTrue(any("old" in x.value and "new" in x.value for x in at.code))
+        select("Metrics")
+        self.assertEqual(next(m.value for m in at.metric if m.label=="Total tokens"),"Unavailable")
+        select("Export")
+        self.button(at,"Prepare redacted journal").click().run()
+        self.assertFalse(at.exception,at.exception)
+        self.assertTrue(at.get("download_button"))
+        self.assertEqual(len(worker.query("journal_runs")),1)

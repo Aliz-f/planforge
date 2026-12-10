@@ -1,8 +1,6 @@
 """Streamlit views of stored, redacted execution; no agent or persistence actions."""
 from __future__ import annotations
 
-import json
-
 import streamlit as st
 
 from planforge.ui.inspection import (JournalView, TERMINAL, MESSAGE_KINDS, TOOL_KINDS,
@@ -29,10 +27,7 @@ def _number(value):
 
 
 def _event_title(e):
-    meta = payload(e)
-    tool = meta.get("tool_name")
-    return f"#{e['seq']} · {e['kind']} · {e['actor']} · {e['status']}" + (
-        f" · {tool}" if isinstance(tool,str) else "")
+    return f"#{e['seq']} · {e['kind']} · {e['actor']} · {e['status']}"
 
 
 def _events(view,namespace,allowed=None):
@@ -56,9 +51,9 @@ def _events(view,namespace,allowed=None):
         st.session_state[key] = last
     page = st.number_input("Event page",min_value=1,max_value=last,step=1,key=key)
     for e in rows[(page-1)*PAGE_SIZE:page*PAGE_SIZE]:
-        # Titles are controlled metadata except the recorded tool label. Render
-        # only escaped plain label text in the expander, payload separately.
-        with st.expander(_event_title(e).replace("$","\\$").replace("<","&lt;")):
+        # Titles contain only controlled event metadata; untrusted tool labels
+        # and visible model content are displayed as inert text/JSON.
+        with st.expander(_event_title(e)):
             st.text(f"{e['timestamp_utc']} · {e['elapsed_ms']} ms")
             st.caption(f"Redactions: {e['redactions']} · Omissions: {e['omissions']}")
             st.text("Span: "+str(e.get("span_id") or "Unavailable")+
@@ -241,7 +236,7 @@ def render_inspector(workspace,run_id,*,namespace="inspect"):
             try:
                 exported = workspace.query("journal_export",run_id)
                 st.download_button("Download journal JSON",journal_bytes(exported),
-                    file_name=f"journal-{run_id}.json",mime="application/json",key=scope+"-download")
+                    file_name=f"journal-{run_id}.json",mime="application/json",key=scope+"-download",on_click="ignore")
             except WorkspaceError:
                 st.warning("Journal export unavailable.")
 
