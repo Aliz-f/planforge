@@ -201,3 +201,12 @@ def historical_result(view):
 
 def journal_bytes(export):
     return json.dumps(export,ensure_ascii=True,indent=2,allow_nan=False).encode("utf-8")
+
+
+def journal_jsonl(export):
+    """Lossless typed JSON Lines representation of the existing redacted export."""
+    header = {k:v for k,v in export.items() if k not in ("events","artifacts")}
+    rows = [{"type":"header","data":header}]
+    rows.extend({"type":"event","data":e} for e in export["events"])
+    rows.extend({"type":"artifact","data":a} for a in export["artifacts"])
+    return ("\n".join(json.dumps(row,ensure_ascii=True,allow_nan=False) for row in rows)+"\n").encode("utf-8")

@@ -11,7 +11,7 @@ from planforge.journal import JournalError, new_id
 from planforge.journal_store import JournalStore
 from planforge.run_manager import RunManager, RunOptions
 from planforge.ui.inspection import (JournalView, observed_metrics, observed_spans, graph_dot,
-    filtered, artifact_diff, comparable_artifacts, historical_result, journal_bytes)
+    filtered, artifact_diff, comparable_artifacts, historical_result, journal_bytes, journal_jsonl)
 from planforge.ui.workspace import Workspace, WorkspaceError
 from test_orchestration import local_gateway
 from test_ui_workspace import until
@@ -49,6 +49,10 @@ class InspectorTests(unittest.TestCase):
         self.assertEqual(view.events,export["events"])
         self.assertEqual(view.artifacts,export["artifacts"])
         self.assertEqual(json.loads(journal_bytes(export)),export)
+        rows = [json.loads(line) for line in journal_jsonl(export).splitlines()]
+        rebuilt = {**rows[0]['data'], 'events':[x['data'] for x in rows if x['type']=='event'],
+                   'artifacts':[x['data'] for x in rows if x['type']=='artifact']}
+        self.assertEqual(rebuilt,export)
         with self.assertRaises(JournalError):
             self.store.inspection_page(rid,limit=101)
         self.assertTrue(self.store.delete_run(rid,confirm=True))

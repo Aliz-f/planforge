@@ -190,7 +190,7 @@ class AppTests(unittest.TestCase):
         with local_gateway("critic_fixed") as (gateway,_):
             gateway.memory_calls = [("get_project",{})]
             at,worker = self.app(None,replace(self.settings,base_url=gateway.base_url))
-            at.radio[0].set_value("Projects").run()
+            next(r for r in at.radio if r.label=="Navigation").set_value("Projects").run()
             next(t for t in at.text_input if t.label=="Project ID").set_value("p1")
             next(t for t in at.text_input if t.label=="Project name").set_value("Synthetic project")
             self.button(at,"Create project").click().run()
@@ -198,7 +198,7 @@ class AppTests(unittest.TestCase):
             self.assertEqual(worker.query("project_revision","p1",None)["revision"],0)
             self.button(at,"Continue current revision in Planner").click().run()
             self.assertFalse(at.exception,at.exception)
-            self.assertEqual(at.radio[0].value,"Planner")
+            self.assertEqual(next(r for r in at.radio if r.label=="Navigation").value,"Planner")
             self.assertEqual(next(x.value for x in at.selectbox if x.label=="Project"),"p1")
             at.text_area[0].set_value("Plan the project")
             next(c for c in at.checkbox if c.label=="Require independent Critic review").check()
@@ -213,9 +213,9 @@ class AppTests(unittest.TestCase):
             self.refresh_until(at,lambda:worker.query("project_revision","p1",None)["revision"]==1
                 and not any(b.label=="Save new revision" for b in at.button))
             self.assertEqual(worker.query("project_revision","p1",None)["revision"],1)
-            at.radio[0].set_value("Projects").run()
+            next(r for r in at.radio if r.label=="Navigation").set_value("Projects").run()
             self.assertFalse(at.exception,at.exception)
             self.assertTrue(any(x.value=="Compare immutable revisions" for x in at.subheader))
-            at.radio[0].set_value("Run history").run()
+            next(r for r in at.radio if r.label=="Navigation").set_value("Run history").run()
             self.assertFalse(at.exception,at.exception)
             self.assertTrue(any(x.value=="Compare retained terminal runs" for x in at.subheader))

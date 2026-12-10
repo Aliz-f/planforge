@@ -182,3 +182,33 @@ uv run --locked python -m planforge.ui.launch
 ```
 
 Use the same synthetic UI journal from #11 for offline replay first. Navigate to Execution inspector and select fd235f3601c14dfb89b38cac3fe0ee7d. Verify actual 80 events, six artifacts, nine model turns, five successful tools, two cited retrieved chunks, 33,909 tokens, 36.146s measured wall duration, exact recorded Critic approval, and 38/40h recorded result. In Planner reopen retained run to verify elapsed ~36.1s. Activity search/filter, Conversations, Tools, Feedback & revisions, RAG evidence, Metrics, Recorded result, Export; explicitly prepare and download JSON, compare parsed object to CLI --journal-show for the same ID. Restart app and verify exact same retained data without a model call. Check resizing, Tab navigation and meaningful control labels. For actual live update evidence, start one fresh synthetic request with Critic and detailed capture; observe live graph/timeline grow during execution, then final summary and replay. If no provider or run fails, keep actual failure evidence, do not claim live acceptance. Share synthetic screenshots and journal only, not credentials or private data. No project write or plan export in #55.
+
+## Consolidated Phase 04 local acceptance (#55/#56)
+
+Owner requested complete Phase 04 implementation before local testing. Use integrated main after successful PR/main CI (or the exact passing PR #101 branch if integration pending). Stop all earlier app/CLI managers first.
+
+```bash
+git fetch origin
+git switch main
+git pull --ff-only origin main
+git rev-parse HEAD
+uv sync --locked
+uv run --locked --offline python -m unittest discover -s tests -p 'test_ui*.py' -v
+```
+
+A. Optional prior journal replay: preserve the prior UI DB environment and start `uv run --locked python -m planforge.ui.launch`. In Execution inspector select fd235f3601c14dfb89b38cac3fe0ee7d if retained. Expect 80 events, six artifacts, 33,909 tokens, 9 model turns, 5/5 native tools, 38/40h, two cited retrieved records. Reopen in Planner, elapsed about 36.1s, no live save permission after restart. Check filters, graph, recorded result and terminal JSON/JSONL/summary export. No new model call. Stop the app.
+
+B. New synthetic workspace (do not overwrite existing DBs):
+
+```bash
+DEMO_TAG=$(date +%Y%m%d-%H%M%S)
+export PLANFORGE_DB_PATH="data/p04-projects-${DEMO_TAG}.sqlite3"
+export PLANFORGE_JOURNAL_DB_PATH="data/p04-journal-${DEMO_TAG}.sqlite3"
+uv run --locked python -m planforge.ui.launch
+```
+
+Open configured loopback port (default 8501). Projects → Create project, ID p04-demo, name Synthetic task manager, detailed mode. Confirm revision zero and separate committed create journal. Continue current revision in Planner. Use capacity 60h, Critic on, detailed, clarification off (selected project), request: "Design a Python FastAPI and SQLite modular monolith task manager for a solo developer. Mandatory task CRUD, input validation, unit and integration tests. Keep the scope small and local. Use stable requirement IDs and preserve the selected architecture for later continuation." Start once. Observe live graph/Activity while running, then inspect Conversations, Tools, Feedback, Metrics and RAG evidence if observed. Complete required exact Critic approval; if incomplete keep actual diagnostics and do not save. Review all plan panels and exports, verify project remains revision zero before consent. Check the consent checkbox and Save new revision once; expect committed revision 1 and linked operation journal. Download revision 1 JSON from Projects (keep it unchanged for comparison).
+
+C. Restart app using same env, inspect revision 1 and old run, verify no reconstructed save grant. Continue current revision with capacity 80h, Critic and detailed capture; request: "Continue the saved project. Preserve all prior requirement IDs, descriptions and priorities, architectural decisions, selected architecture pattern and technology stack. Add a new mandatory requirement for task status management (pending, in progress, completed), including unit and integration tests. Update the roadmap within capacity and obtain Critic approval of the final candidate." Review and explicitly save only if complete. Expect base revision 1 and committed revision 2; verify revision 1 unchanged, prior requirements/decisions/pattern/stack retained, new requirement and tasks, compare revisions and planning runs. Inspect linked native read and save journals. Download saved revision 2, both planning journals and both save journals. No additional provider invocation needed to check export or replay. If an operation is unknown/conflict, inspect actual state and do not replay.
+
+D. Check browser resize, keyboard Tab navigation and elapsed display. Retention/deletion: use a disposable terminal journal only, not the acceptance records. Wrong typed ID must not delete; exact confirmation removes only that journal and saved revisions remain. Offline tests already cover conflict, cancellation, clarification and protected records. Do not induce live faults unless needed. Stop app and optionally run CLI --journal-list, --project-show p04-demo --revision 1 and --revision 2 with same environment to compare immutable snapshots. Share exact HEAD, synthetic screenshots and downloaded redacted journals/records, not .env or private data. No claim that all live checks have passed until evidence verified.
