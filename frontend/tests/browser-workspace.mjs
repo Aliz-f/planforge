@@ -117,6 +117,11 @@ try{
   await until(async()=>{const r=await (await fetch(root+"/api/v1/runs/"+cancelId)).json();return r.run.state==="cancelled";},"exact cancelled state");
   await click("Dismiss");
   console.log("Execution Studio browser passed: 8 views, exact downloaded journal, linked retry, linked clarification, cooperative cancellation.");
+  const beforeSelection=await (await fetch(root+"/api/v1/runs?limit=20")).json();
+  await go("/execution");await contains("No run selected");await contains("Open run history");
+  await go("/roadmap");await contains("No plan selected");await contains("Open saved projects");
+  await go("/missing-page");await contains("This route does not exist.");
+  assert.deepEqual(await (await fetch(root+"/api/v1/runs?limit=20")).json(),beforeSelection);
   await go("/settings");await contains("Execution limits");await contains("Journal status");assert.ok(!(await text()).includes("csrf_token"));
   await go("/projects/sample"+standaloneRun);await contains("This run does not belong to the requested project context");
   await go("/planning/new?context=project&project=missing");await contains("Data unavailable");

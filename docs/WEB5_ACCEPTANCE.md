@@ -1,0 +1,29 @@
+# WEB.5 — Final frontend acceptance and production cutover (#116)
+
+WEB.4 accepted on 2026-12-10: [PR #115](https://github.com/Aliz-f/planforge/pull/115) standard merge `e9a1873c94240c01faba212d134a0c0b8987441b`, exact second parent and retained remote source `688ee33d4a35487bb6464ab14137e13533346fa1`, identical tree `2816fd8e2227883e232599416577c2728675fb52`. Exact PR [frontend](https://github.com/Aliz-f/planforge/actions/runs/48599817911) and [Python](https://github.com/Aliz-f/planforge/actions/runs/48599816742), merged-main [frontend](https://github.com/Aliz-f/planforge/actions/runs/48603040757) and [Python](https://github.com/Aliz-f/planforge/actions/runs/48603040525) all passed. Main logs: 47/47 frontend, 478/478 Python in 84.535s, real Chromium Workspace/Execution Studio/native Roadmap, actual MCP save revision 1/restart/additive revision 2/unchanged revision 1. Native agents used a synthetic loopback model gateway, not Lehmus; no real provider or private DB acceptance. #114 closed completed. #104/#55/#56 stay open through WEB.5.
+
+## Scope and gates
+
+Parent #104; functional acceptance #55/#56. Work on `feat/web5-frontend-acceptance`. Maintain native agents, RAG, MCP persistent memory, exact native acceptance/save authorization, single local manager, immutable revisions, explicit consent, no automatic ambiguous replay and no production preview data. Preserve Streamlit until real-provider replacement acceptance. No direct main push or history rewrite.
+
+| Stage | Required work | Acceptance |
+|---|---|---|
+| A | Repository/functional parity audit; selection guidance; journal maintenance | Read-only route tests; exact retention/delete consent, terminal/idle guards, same coordinator, explicit uncertainty reconciliation and no replay; temporary-store tests |
+| B | Compare all 17 approved Figma screens | Runtime screenshots at 1440px plus representative narrow screens; record intentional departures and missing/omitted evidence |
+| C | Serve compiled SPA through FastAPI | Explicit local GET/HEAD routes, static containment, missing-build handling, API/health errors never served as HTML, scoped CSP and unchanged API protections |
+| D | Regression, security, accessibility | Compiled browser/HTTP tests, keyboard navigation, focus, responsive layout, dependency/security review; native save/RAG/MCP and CLI regression |
+| E | Owner real Lehmus acceptance | Isolated test stores, actual native agents, RAG and exact Critic evidence, authorized save/restart/additive revision, immutable prior snapshot, no private exports or secrets |
+| F | Retire Streamlit | Only after E and functional parity; uv-managed lock and tests, remove obsolete launcher and shims, CLI preserved |
+| G | Final integration | Exact-head PR/main CI, standard merge, source retained, docs and issue closure; then Phase 05 |
+
+## Preliminary audit (source and design inventory, not runtime acceptance)
+
+- All 17 approved Figma frames located in read-only metadata; handoff 13:53. Desktop width 1440. Production route counterparts exist; actual screenshot comparison remains 0/17.
+- Journal purge/delete already exist in FastAPI and typed client but lack production UI and shared command intents; legacy project_page provides them. Keep exact PURGE/run-ID consent and existing server protection. Never replay after a lost response.
+- Unselected execution/roadmap landing pages used misleading future-stage placeholders. This first candidate replaces them with selection guidance and separate not-found UI; Settings accurately describes detailed review. New source and real-browser regression assertions are staged, not yet executed.
+- API CSP default-src none is unsuitable for SPA HTML; scope UI policy without loosening API security. No static hosting yet.
+- Offscreen mobile sidebar links potentially focusable when closed; missing Escape, focus management and aria-expanded; settings link lacks navigation-close callback. Verify in real browser before acceptance.
+
+## Verification and handover
+
+Baseline main CI above is verified. New branch changes require exact PR CI; no new local tests, live provider, private database, dependency change or design modification. Next implement journal maintenance with shared command coordinator and temporary-store regressions. Do not remove Streamlit. Record actual test evidence and AI usage.

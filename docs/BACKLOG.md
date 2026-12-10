@@ -63,4 +63,10 @@ Core must work if optional integrations delayed. No teammate claims another's wo
 
 | Issue | Scope | Owner | Dependency | Gate |
 |---|---|---|---|---|
-| [#114](https://github.com/Aliz-f/planforge/issues/114) | Seven real roadmap/revision views, exact live save, immutable comparison and safe plan exports | Alireza | Accepted WEB.3 #113 | Draft #115; exact final frontend/native loopback browser/Python CI and standard merge/main checks required |
+| [#114](https://github.com/Aliz-f/planforge/issues/114) | Seven real roadmap/revision views, exact live save, immutable comparison and safe plan exports | Alireza | Accepted WEB.3 #113 | Accepted #115; exact PR and main frontend/native loopback browser/Python CI passed |
+
+## WEB.5 Final Frontend Acceptance
+
+| Issue | Scope | Owner | Dependency | Status |
+|---|---|---|---|---|
+| [#116](https://github.com/Aliz-f/planforge/issues/116) | Functional parity, design comparison, static serving, security/accessibility, owner live acceptance, legacy retirement and integration | Alireza | Accepted WEB.4 #115 | In progress; see [WEB5_ACCEPTANCE.md](WEB5_ACCEPTANCE.md) |

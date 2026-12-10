@@ -70,8 +70,8 @@ See [PHASE_04_WEB.md](PHASE_04_WEB.md) for active staged plan (#104); [PHASE_04.
 - [x] Pre-WEB.2 audit #108/#109: exact PR and merged-main CI, schema equality, retained source ref; #108 closed. See [audit](PRE_WEB2_AUDIT.md).
 - [x] WEB.2 #110/#111: imported design, locked frontend, typed API and real Workspace; exact PR and merged-main CI passed, #110 closed. See [workspace handover](WEB2_WORKSPACE.md).
 - [x] WEB.3 #112/#113: eight exact execution views, live/replay and explicit controls; exact PR and merged-main CI passed, #112 closed. See [execution handover](WEB3_EXECUTION.md).
-- [ ] WEB.4 #114/#115 Project Roadmap, seven real views, native save and immutable revision comparison implemented; final exact CI/merge pending. See [roadmap handover](WEB4_ROADMAP.md).
-- [ ] WEB.5 E2E acceptance, cutover and remove temporary Streamlit; then #12.
+- [x] WEB.4 #114/#115 Project Roadmap, seven real views, native save and immutable revision comparison accepted on exact PR/main CI. See [roadmap handover](WEB4_ROADMAP.md).
+- [ ] WEB.5 #116 E2E acceptance, cutover and remove temporary Streamlit only after replacement acceptance; then #12. See [WEB5 acceptance plan](WEB5_ACCEPTANCE.md).
 
 Historical legacy milestones:
 - [x] 04.1 #11 interactive app shell and shared run controls. PR #99, 451 PR/main tests and actual browser run; manual post-fix timing/layout/keyboard checks carried into #55.
