@@ -33,7 +33,8 @@ GitHub Issues are live ownership and discussion records; IDs below are stable de
 | [P04-01](https://github.com/Aliz-f/planforge/issues/11) | Interactive Streamlit shell | B/A | P01-07-03,P02-02,P03-03,P03-AUDIT | shared run controls, clarification/cancel and result; #11 closed, PR #99 merged, 451 tests |
 | [P04-02](https://github.com/Aliz-f/planforge/issues/55) | Live execution inspector | B/A | P04-01,P01-07-02/03 | actual timeline, messages, artifacts, metrics, replay; PR #100 integrated, combined local acceptance pending |
 | [P04-03](https://github.com/Aliz-f/planforge/issues/56) | Project workspace/history | B/C | P04-01/02,P03-03 | project/revision management, comparisons and exports; PR #101 implementation, combined local acceptance pending |
-| [P05-01](https://github.com/Aliz-f/planforge/issues/12) | Docker + volume | C | P04-03,P03-03 | clean uv-locked build and both persisted databases |
+| [P04-WEB](https://github.com/Aliz-f/planforge/issues/104) | Figma-approved custom frontend migration WEB.0–5 | A | P04-01/02/03 legacy baseline | staged API, React shell, Execution Studio, Project Roadmap, parity/cutover; #55/#56 functional acceptance stays open; #102/#103 superseded |
+| [P05-01](https://github.com/Aliz-f/planforge/issues/12) | Docker + volume | C | P04-WEB.5,P03-03 | clean locked npm build and uv runtime, both persisted databases |
 | [P06-01](https://github.com/Aliz-f/planforge/issues/13) | Integration, security, evaluation | all | P01–05 including 01.7 and expanded UI | real evidence, journal safety, operational and semantic evaluation |
 | [P07-01](https://github.com/Aliz-f/planforge/issues/14) | Report and agent table | all | P06-01 | templates, declaration, own reflection |
 | [P07-02](https://github.com/Aliz-f/planforge/issues/15) | Release/submission | A/all | P07-01 | clean ZIP including pyproject.toml/uv.lock, public URL only if applicable |

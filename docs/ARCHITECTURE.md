@@ -1,4 +1,7 @@
-# Architecture — accepted Phases 01–02 and future integration target
+# Architecture — accepted native backend and approved web target
+
+> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is temporary legacy fallback. Existing native backend and data contracts remain. No custom web service/frontend is runnable yet.
+
 
 ## Current implemented architecture
 
@@ -247,3 +250,20 @@ The read-only JournalStore.inspection_page returns exact retained run/control, a
 ## Phase 04.3 project workspace (ADR-060)
 
 Trusted explicit project create/save and journal maintenance commands marshal to the same owner loop. The UI receives only the detached result and save_available flag, not the receipt. RunManager uses a shared private eligibility check and rechecks authorization when saving; repository and MCP maintain actual scope and optimistic concurrency. Existing-only revision reads and exact terminal comparison artifacts are separate from writes. plan_views renders structured accepted live results and immutable saved records, reuses deterministic analyze_schedule for saved task schedules, and exports local bytes without arbitrary file paths. project_page handles project navigation, consent, operation outcomes, immutable revision comparisons and bounded retained history/maintenance. No separate agent orchestration, dependency or schema change.
+
+## ADR-061 — Target web architecture (not yet implemented)
+
+```mermaid
+flowchart TD
+  B[Browser: React and TypeScript] -->|same-origin JSON and SSE| A[FastAPI local API]
+  A --> W[Single shared Workspace owner]
+  CLI[CLI: separate exclusive process] --> M[RunManager]
+  W --> M
+  M --> N[Native agent orchestration and deterministic tools]
+  N --> R[Local RAG]
+  N --> C[Scoped MCP stdio]
+  M --> J[(Execution journal)]
+  C --> P[(Immutable project SQLite)]
+```
+
+The arrows show reuse, not concurrent CLI/web ownership. Existing shared bridge/projections are moved to planforge/workspace.py and planforge/inspection.py; legacy UI wrappers retained. Target single HTTP process, one manager, built frontend served same origin; Vite proxy in development. See WEB_API.md for planned strict endpoints and security. No new provider, agent, DB or public service. Use exact observed evidence. No legacy removal until WEB.5. Phase 05 adds multi-stage build and volume, not independent microservices.

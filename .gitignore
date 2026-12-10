@@ -27,3 +27,13 @@ outputs/
 /knowledge_base/imported/
 /.knowledge-import-*/
 /.knowledge-import.lock
+
+# Planned custom frontend: only manifests/lock and source are tracked.
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.vite/
+/frontend/coverage/
+/frontend/playwright-report/
+/frontend/test-results/
+/frontend/.env.local
+/frontend/.env.*.local

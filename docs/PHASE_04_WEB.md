@@ -1,0 +1,64 @@
+# Phase 04 replacement — Figma-approved custom web application
+
+Owner approved the Figma design 2026-12-10. Issue #104; migration preparation, not finished replacement. ADR-061 supersedes Streamlit as the target; existing CLI, native agents, deterministic planning, RAG, MCP, RunManager and both SQLite stores remain authoritative.
+
+## Baseline and integration
+
+Main 8f60b0ab595ab52000fa3e92d48adb193ab40a80 integrates #101. PR CI 48533905346 passed 463 tests; main CI 48534278164 failed one AppTest after a committed save but before operation settlement. Draft UX PR #103 exact head 476abd5da3cd30ecabe70952cb8316f9bfe16ecc CI 48554564438 passed 472 tests in 77.228s; owner rejected Streamlit UX and approved new design. Do not merge rejected presentation branch. Keep commits and source ref; preserve failure history. Port test-readiness correction independently (not cherry-pick). Phase 04.1 historical live acceptance stands; #55/#56 consolidated browser acceptance transfers to replacement.
+
+Standard merge PRs, no force push/direct main update. Owner Alireza; one implementation branch per stage from passing integrated main. Legacy UI temporary fallback, not second final product; cannot run simultaneously with another manager on same journal. Remove only after parity; never delete existing data. WEB.0 moves shared adapter/projections to planforge/workspace.py and planforge/inspection.py, legacy imports re-export same objects. No new dependencies/lock/schema/settings.
+
+## Approved design
+
+[Figma](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y) — 17 editable desktop screens, illustrative content, 215 verified navigation links, three starting points, no real backend invocation. [Handoff](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y?node-id=13-53). Shared explicit project/run identity; navigation never starts/cancels/saves. Primary mode switch separates **Execution Studio** (how generated, blue #3156D3) and **Project Roadmap** (what to build, teal #087E76). Inter, navy sidebar #142238, light surface #F4F6FA, accessible status text, not color alone. Design samples never become production data.
+
+| Screen | Figma node | Stage |
+|---|---|---|
+| Workspace overview / projects & history | 8:1005 | WEB.2 |
+| New request | 8:783 | WEB.2 |
+| Live execution | 11:50 | WEB.3 |
+| Execution overview / timeline / agent graph | 3:12 | WEB.3 |
+| Event stream / selected event | 5:26 | WEB.3 |
+| Messages | 5:377 | WEB.3 |
+| Native tools and knowledge | 5:625 | WEB.3 |
+| Candidate changes / review lineage | 5:871 | WEB.3 |
+| Metrics | 6:26 | WEB.3 |
+| Evidence export | 6:340 | WEB.3 |
+| Roadmap / Gantt | 3:211 | WEB.4 |
+| Task planner / dependency waves | 6:576 | WEB.4 |
+| Requirement coverage matrix | 6:848 | WEB.4 |
+| Architecture | 8:50 | WEB.4 |
+| Risks / independent review | 8:305 | WEB.4 |
+| Save / export | 8:555 | WEB.4 |
+| Immutable revision comparison | 11:382 | WEB.4 |
+
+Execution Studio: observed graph (span IDs/parents; chronology separate), live timeline/statuses, sequence/cursor, actual captured message text/role/known recipient, native tool requested/admitted/dispatched/returned/accepted distinctions, MCP operation outcomes and host-bound args, retrieval source IDs/score/excerpts, errors, validation and feedback, exact candidate/review refs and before/after fields, usage coverage and charged budgets. Missing/omitted/redacted payloads explicit; never infer dialogue, recipient or hidden reasoning. Compare only two actual artifacts; distinguish candidate changes within a run from immutable saved revisions across runs.
+
+Project Roadmap: complete accepted live result, labelled read-only recorded copy or saved revision. Gantt from deterministic analysis, critical path, dependency DAG/waves, task detail with acceptance criteria/mappings, priority/effort/capacity, requirements matrix, architecture components and alternatives, decisions/assumptions, source evidence, deferrals/scope optimization, risk matrix and exact Critic verdict. No implementation status or real dates inferred. Saved record lacks live review/risk fields; link retained run if available. Incomplete/failed results show reason/evidence, no accepted roadmap. Explicit consent/revision check for live accepted receipt only; no automatic save/replay. Terminal journal JSON/JSONL/summary separate from Markdown/JSON/task CSV (formula-safe).
+
+## Architecture and dependency decision
+
+React + TypeScript + Vite; Tailwind CSS and selected shadcn/ui source components; React Flow graphs; Recharts charts; semantic HTML for tables/accessible fallback; deterministic Gantt/coverage board using actual fields. FastAPI + Uvicorn local HTTP layer. Reuse Workspace owner loop initially via lifespan, bounded detached queries and explicit commands; no manager per request/tab or duplicate orchestration. Single loopback HTTP service serving built static frontend in final deployment; development Vite loopback proxy to API, exact trusted origins, no broad CORS. SSE read-only cursor updates and bounded polling fallback; no provider stream directly to browser. Local trusted single-user boundary, not hosted SaaS. No runtime Node dependency for final serving built assets. Proposed contract WEB_API.md.
+
+Python dependencies use uv only; direct pins/generated uv.lock in WEB.1. Frontend npm and generated package-lock.json in WEB.2, npm ci, supported Node LTS/npm version recorded at implementation. No invented versions or hand-edited locks. No dependency added merely to plan. No external fonts/assets/CDN at runtime; bundle licensed assets or local fallback. No API credentials/config secrets sent to frontend. Phase 05 proposed multi-stage Node build + uv Python runtime, both DBs mounted.
+
+## Development stages and gates
+
+Estimates are engineering effort, not deadlines or measured effort. Prior planning used Dec 18 18:00; confirm official Moodle deadline. Prioritize course-required working integration over optional polish.
+
+| Stage | Scope and dependencies | Estimated effort | Acceptance |
+|---|---|---:|---|
+| WEB.0 | Preparation: ADR, neutral bridge, design mapping and contract proposal | 2–3 h | Existing CLI/UI tests and neutral import guard pass; no API/frontend claimed |
+| WEB.1 | API foundation after WEB.0: FastAPI lifespan, strict schemas, local security, commands, bounded cursor reads and SSE | 5–7 h | Offline actual manager/native loopback, duplicate submit, exact IDs, missing/terminal states, cancellation/clarification/retry, consent, no leaked secrets, cursor reconnect; OpenAPI snapshot |
+| WEB.2 | React shell after WEB.1: toolchain/locks, routes, shared context, workspace/library, create/request form, typed API client | 5–7 h | Build/typecheck/component tests, real API integration, start once, explicit controls, refresh/reconnect, no model call by navigation; clear loading/empty/error states |
+| WEB.3 | Execution Studio after WEB.2: all eight screens, exact replay/live updates, graphs, messages, tools, RAG/MCP evidence, candidate diff and metrics | 7–10 h | Synthetic/real retained records; exact sequence/parent/reference associations, redaction/omission, no fabricated events, partial usage, terminal export equality, UI responsive/keyboard |
+| WEB.4 | Roadmap after WEB.2/3: all six result screens, immutable compare, save/continue, history/maintenance | 7–10 h | Actual plan/schema mappings, dependency/Gantt accuracy, optional/deferred/empty states, exact save receipt/conflicts, restart/revision and export tests |
+| WEB.5 | Cutover after WEB.3/4: end-to-end offline + owner live acceptance, remove legacy UI/Streamlit dependency/shims, CI/README | 4–6 h | Actual browser evidence, CLI parity, no regressions, generated locks, clean build, preserve DBs, standard merged PR/main CI; close #55/#56/#104 only after gate |
+
+Total estimate 30–43 hours including preparation. Sequential integration; pure component work can be coordinated in parallel once API contracts stable. #12 Phase 05 Docker after WEB.5, #13 Phase 06 evaluation, #14/#15 report/release. Report design/prototype and implemented verification separately.
+
+## Cutover and verification
+
+Keep existing Python full suite/native loopback tests throughout. Add API tests with temporary stores/one owner, security regressions, frontend unit/component/browser E2E (Playwright or equivalent), production build check. Verify old synthetic run fd235f3601c14dfb89b38cac3fe0ee7d if retained (80 events, six artifacts, 33,909 tokens, 9 model turns, 5/5 native tools, 38/40h; real data differs from Figma sample). No new call needed for replay. Owner runs consolidated live synthetic create/plan/review/save/restart/additive continuation workflow on campus VPN with existing credentials; preserve exact revision 1, check revision 2 and linked save journal. Test invalid/failed/missing/metadata-only records, keyboard, resize, reload/back, safe exports. No live induced faults required. Remove streamlit with uv remove only after replacement equivalent tests; retain neutral projection and core tests, archive historical docs/evidence, update CI import checks/compile targets/README. Never delete user data.
+
+Next: WEB.1 only after preparation exact CI passes and PR integration; verify repository head and read AGENTS, this plan, WEB_API and actual code.

@@ -211,11 +211,12 @@ class AppTests(unittest.TestCase):
             next(c for c in at.checkbox if c.label.startswith("I reviewed this exact plan")).check()
             self.button(at,"Save new revision").click().run()
             self.refresh_until(at,lambda:worker.query("project_revision","p1",None)["revision"]==1
+                and any("Project operation committed: p1 · revision 1" in x.value for x in at.success)
                 and not any(b.label=="Save new revision" for b in at.button))
             self.assertEqual(worker.query("project_revision","p1",None)["revision"],1)
             next(r for r in at.radio if r.label=="Navigation").set_value("Projects").run()
             self.assertFalse(at.exception,at.exception)
-            self.assertTrue(any(x.value=="Compare immutable revisions" for x in at.subheader))
+            self.refresh_until(at,lambda:any(x.value=="Compare immutable revisions" for x in at.subheader))
             next(r for r in at.radio if r.label=="Navigation").set_value("Run history").run()
             self.assertFalse(at.exception,at.exception)
             self.assertTrue(any(x.value=="Compare retained terminal runs" for x in at.subheader))
