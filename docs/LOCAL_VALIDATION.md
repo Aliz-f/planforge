@@ -99,3 +99,12 @@ Run against exact passing PR head from repository root; no campus/provider acces
 The explicit importer requires public HTTPS, not a key/VPN. Expected 733 imported plus 15 bundled documents, actual chunks and latency must be reported. If installed import already exists, --check it first; do not delete or overwrite data automatically. Share the actual import/check JSON, benchmark JSON and exact HEAD, not raw source files or credentials. Evaluate result/misses before choosing a targeted campus run with imported citations. Keep all existing execution limits.
 
 Phase 02.3 import, benchmark and targeted live acceptance already passed; no repeat download or live sample is required simply to record evidence. Use these commands for a fresh clone or intentional evaluation. The stricter --check verifies existing source metadata and original notice blobs without downloading. Benchmark metrics are document anchors, not semantic answer accuracy.
+
+## Phase 03.1 offline repository tests (#8)
+
+    uv lock --check
+    uv sync --locked
+    uv run --locked --offline python -m unittest discover -s tests -p test_memory.py -v
+    uv run --locked --offline python -m unittest discover -s tests -v
+
+Tests use temporary SQLite files and synthetic accepted candidate/evidence fixtures. No actual project database, journal, campus key, imported corpus or network needed; no actual native save/load workflow until #10. Test exact PR/main CI before acceptance.

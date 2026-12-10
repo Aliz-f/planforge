@@ -113,3 +113,14 @@ class ConfigTests(unittest.TestCase):
             (root/"knowledge_base").symlink_to(root/"real",target_is_directory=True)
             with patch("planforge.config.ROOT",root),self.assertRaisesRegex(ValueError,"must not use symlinks or redirected paths"):
                 Settings.from_env({"PLANFORGE_KNOWLEDGE_DIR":"real"})
+
+    def test_project_database_redirect_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root/"data").mkdir()
+            (root/"data"/"target.db").touch()
+            (root/"data"/"alias.db").symlink_to(root/"data"/"target.db")
+            with patch("planforge.config.ROOT",root):
+                with self.assertRaisesRegex(ValueError,"must not use symlinks or redirected paths"):
+                    Settings.from_env({"PLANFORGE_DB_PATH":"data/alias.db"})
+                self.assertEqual(Settings.from_env({}).db_path,root/"data"/"planforge.sqlite3")

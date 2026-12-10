@@ -18,3 +18,5 @@ Use standard-library SQLite, no new dependency, separate configured data/planfor
 ## Acceptance
 
 Offline tests first: create/get/list and history, fresh reopen and separate processes/connections, candidate and source shape, exact capacity and cited row persistence, duplicates/missing/invalid IDs, configured credentials, non-finite/oversized/extra fields, transaction rollback, stale and competing writes, replay across projects, invalid DB/schema/path, separation from real JournalStore, bounded listing, no raw trace or rejected artifact. Exact PR/main locked CI with all previous tests, compile and SDK imports; no lock change. No claim MCP/native saved continuation until #9/#10. Record actual evidence and limitations.
+
+Implementation: planforge/memory.py and tests/test_memory.py; existing project path config tightened to reject redirects before resolution. No new package, actual data file, or runtime integration. Tests-first commit authored before implementation; no preimplementation test run claimed. Full CI is the acceptance gate.

@@ -293,3 +293,16 @@ class MemoryTests(unittest.TestCase):
         actual = ProjectRepository(self.path).get("p1")["capacity_hours"]
         self.assertEqual(actual,value)
         self.assertIs(type(actual),int)
+
+    def test_busy_write_returns_fixed_error_and_can_retry_explicitly(self):
+        self.repo.create("p1","One")
+        with sqlite3.connect(self.path) as db:
+            db.execute("BEGIN IMMEDIATE")
+            self.error("database_busy",self.save)
+        self.assertEqual(self.repo.get("p1")["revision"],0)
+        self.assertEqual(self.save()["revision"],1)
+
+    def test_disappeared_database_is_not_recreated_by_access(self):
+        self.path.unlink()
+        self.error("database_error",self.repo.list)
+        self.assertFalse(self.path.exists())
