@@ -13,7 +13,7 @@ from planforge.journal_store import JournalStore
 from planforge.memory import ProjectRepository
 from planforge.orchestration import _result
 from planforge.run_manager import RunManager, RunOptions
-from planforge.ui.workspace import Workspace, WorkspaceError
+from planforge.workspace import Workspace, WorkspaceError
 from test_run_manager import failure, success
 from test_orchestration import local_gateway
 

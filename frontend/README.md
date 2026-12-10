@@ -1,0 +1,5 @@
+# PlanForge custom frontend (planned)
+
+The approved 17-screen [Figma design](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y) is the visual specification. This directory is reserved for the React/TypeScript application; it is not runnable yet. Start only after the versioned API foundation is integrated. See [migration plan](../docs/PHASE_04_WEB.md) and [proposed API](../docs/WEB_API.md).
+
+Planned structure: src/app (routes/layout/context), src/features/execution, src/features/roadmap, src/features/projects, src/features/history, src/features/planning, src/shared (components/API/types). Use npm with a committed package-lock.json and npm ci; add manifest and real generated lock together in WEB.2. Never add mock runs to production views, provider keys, generated bundles, dependencies or real diagnostic exports to Git. Test fixtures must be synthetic and clearly marked. API calls go to the local same-origin service (development proxy); no direct browser access to provider, SQLite or MCP.
