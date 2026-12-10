@@ -56,4 +56,17 @@ jobs:
       - name: Verify installed Chromium browser
         run: google-chrome --version
       - name: Real FastAPI and Chromium Workspace via Vite (temporary stores)
+        env:
+          PLANFORGE_TEST_SCREENSHOTS: ${{ runner.temp }}/planforge-ui-screens
         run: uv run --locked --offline python -m scripts.test_web_frontend_transport
+      - name: Verify all 17 screen captures and mobile evidence
+        run: node frontend/tests/verify-screen-evidence.mjs
+        env:
+          PLANFORGE_TEST_SCREENSHOTS: ${{ runner.temp }}/planforge-ui-screens
+      - name: Upload offline visual evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: planforge-web5-visual-evidence
+          path: ${{ runner.temp }}/planforge-ui-screens
+          if-no-files-found: error
+          retention-days: 7

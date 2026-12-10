@@ -4,6 +4,8 @@ import {mkdtemp,readFile,rm,mkdir} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createServer} from "vite";
+import {screenEvidence} from "./screen-evidence.mjs";
+const capture=(name,width,height)=>screenEvidence(cdp,evaluate,name,width,height);
 
 const root="http://127.0.0.1:5173";
 process.env.PLANFORGE_UI_PORT=process.argv[2];
@@ -80,13 +82,14 @@ try{
     await go("/projects/native-browser/revisions/1/roadmap");await contains("Saved immutable revision");await contains("Development roadmap");await click("Continue latest revision");
   }else throw Error("unknown mode");
   const rid=await plan(mode==="first");
+  if(mode==="first")await capture("02-roadmap");
   const current=await read("/projects/native-browser");const revision=current.revision;
   assert.equal(revision,mode==="first"?0:1);
-  await click("Task planner");await contains("Task details");await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.includes('T1')&&b.getAttribute('aria-pressed')!==null).click()");await contains("Acceptance criteria");await click("Task table");await contains("Start / finish");await click("Dependency graph");await contains("Exact prerequisite");await click("Dependency waves");
-  await click("Requirements");await contains("Requirement coverage matrix");await contains("Scheduled");
-  await click("Architecture");await contains("Component responsibilities");await contains("Alternatives considered");
-  await click("Risks & review");await contains("Validation and independent review");await contains("Risk register");if(mode==="first")await contains("Critic verdict: approve");
-  await click("Save & export");await contains("Save accepted project plan");await contains("Current saved revision: "+revision);
+  await click("Task planner");await contains("Task details");await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.includes('T1')&&b.getAttribute('aria-pressed')!==null).click()");await contains("Acceptance criteria");if(mode==="first")await capture("09-tasks");await click("Task table");await contains("Start / finish");await click("Dependency graph");await contains("Exact prerequisite");await click("Dependency waves");
+  await click("Requirements");await contains("Requirement coverage matrix");await contains("Scheduled");if(mode==="first")await capture("10-requirements");
+  await click("Architecture");await contains("Component responsibilities");await contains("Alternatives considered");if(mode==="first")await capture("11-architecture");
+  await click("Risks & review");await contains("Validation and independent review");await contains("Risk register");if(mode==="first"){await contains("Critic verdict: approve");await capture("12-risks-review");}
+  await click("Save & export");await contains("Save accepted project plan");await contains("Current saved revision: "+revision);if(mode==="first")await capture("13-save-export");
   assert.equal(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Save approved plan').disabled"),true);
   await click("Download plan JSON");const exported=JSON.parse(await until(async()=>await readFile(join(downloads,"planforge-"+rid+".json"),"utf8"),"plan JSON download"));
   const observed=await read("/runs/"+rid);assert.equal(exported.provenance,"live");assert.deepEqual(exported.plan,observed.result);
@@ -96,9 +99,9 @@ try{
   await checked("I explicitly approve saving",true);await twice("Save approved plan");await contains("Project operation: committed.");await contains("Revision "+(revision+1)+".");
   const saved=await read("/projects/native-browser/revisions/"+(revision+1));assert.equal(saved.run_id,rid);assert.deepEqual(saved.tasks,observed.result.tasks);
   await click("Open saved revision");await contains("Native browser project · revision "+(revision+1));await contains("Saved immutable revision");await click("Dismiss");
-  await click("Save & export");await contains("Read-only source; no save authority.");await click("Compare saved revisions");await contains("Changes between saved snapshots");await contains("Revision "+revision+" → "+(revision+1));
+  await click("Save & export");await contains("Read-only source; no save authority.");await click("Compare saved revisions");await contains("Changes between saved snapshots");await contains("Revision "+revision+" → "+(revision+1));if(mode==="continuation")await capture("17-revision-comparison");
   assert.deepEqual(await read("/projects/native-browser/revisions/"+revision),current);
-  await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});assert.ok(await evaluate("document.documentElement.scrollWidth<=window.innerWidth+2"),"roadmap narrow viewport overflow");
+  await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});assert.ok(await evaluate("document.documentElement.scrollWidth<=window.innerWidth+2"),"roadmap narrow viewport overflow");if(mode==="continuation")await capture("mobile-roadmap",390,844);
   assert.equal(await evaluate("localStorage.length+sessionStorage.length"),0);
   console.log("Native loopback Roadmap browser passed: "+mode+" revision "+(revision+1)+", all seven views, explicit save, exact plan exports, immutable prior snapshot.");
 }finally{

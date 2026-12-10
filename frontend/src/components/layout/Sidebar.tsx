@@ -1,4 +1,6 @@
 import { NavLink, useLocation } from "react-router";
+import type { KeyboardEventHandler } from "react";
+import { X } from "lucide-react";
 import { routeIdentity, runPath, selectedProject } from "@/app/routeIdentity.mjs";
 
 const workspaceLinks = [
@@ -7,7 +9,7 @@ const workspaceLinks = [
   { label: "Saved projects", to: "/#projects" },
 ];
 
-export function Sidebar({ open, onNavigate, preview = false }: { open: boolean; onNavigate: () => void; preview?: boolean }) {
+export function Sidebar({ open, desktop, onClose, onNavigate, onKeyDown, preview = false }: { open: boolean; desktop: boolean; onClose: () => void; onNavigate: () => void; onKeyDown: KeyboardEventHandler<HTMLElement>; preview?: boolean }) {
   const location = useLocation();
   const identity = routeIdentity(location.pathname);
   const projectId = selectedProject(location.pathname,location.search);
@@ -19,24 +21,34 @@ export function Sidebar({ open, onNavigate, preview = false }: { open: boolean; 
   ];
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-50 flex w-[232px] flex-col bg-sidebar p-4 text-white transition-transform lg:translate-x-0 ${
-        open ? "translate-x-0" : "-translate-x-full"
+      id="workspace-navigation"
+      inert={!desktop&&!open}
+      role={open?"dialog":undefined}
+      aria-modal={open?true:undefined}
+      aria-label="Workspace navigation"
+      onKeyDown={onKeyDown}
+      className={`fixed inset-y-0 left-0 z-50 flex w-[232px] flex-col overflow-y-auto bg-sidebar p-4 text-white transition-transform lg:visible lg:translate-x-0 ${
+        open ? "visible translate-x-0" : "invisible -translate-x-full"
       }`}
     >
-      <div className="h-[66px]">
+      {open&&<button id="close-workspace-navigation" type="button" className="mb-2 self-end rounded p-2 focus-visible:ring-2 focus-visible:ring-focus lg:hidden" aria-label="Close navigation" onClick={onClose}><X size={20} aria-hidden="true"/></button>}
+      <div className="min-h-[66px]">
         <div className="text-[21px] font-bold leading-[1.35]">PLANFORGE</div>
         <div className="mt-0.5 text-[11px] text-sidebar-muted">AI engineering workspace</div>
       </div>
       <div className="rounded-[10px] bg-sidebar-panel p-3">
         <div className="text-[10px] font-semibold text-sidebar-muted">CURRENT PROJECT</div>
-        <div className="mt-1.5 text-sm font-semibold">{projectId ?? (identity ? "Standalone" : "No project selected")}</div>
-        <div className="mt-1.5 text-[11px] text-[#b2c4db]">{identity ? `Run ${identity.runId}` : "No run selected"}{preview ? " · sample" : ""}</div>
+        <div className="mt-1.5 break-all text-sm font-semibold">{projectId ?? (identity ? "Standalone" : "No project selected")}</div>
+        <div className="mt-1.5 break-all text-[11px] text-[#b2c4db]">{identity ? `Run ${identity.runId}` : "No run selected"}{preview ? " · sample" : ""}</div>
       </div>
+      <nav aria-label="PlanForge sections">
       <NavGroup title="WORKSPACE" links={workspaceLinks} onNavigate={onNavigate} />
       <NavGroup title="CURRENT RUN" links={runLinks} onNavigate={onNavigate} />
-      <div className="mt-auto">
+      </nav>
+      <div className="mt-auto pt-3">
         <NavLink
           to="/settings"
+          onClick={onNavigate}
           className="flex h-10 items-center rounded-lg px-2.5 text-[13px] font-medium text-sidebar-text hover:bg-white/5"
         >
           <span className="mr-2.5 h-[18px] w-[3px] rounded-sm" />
