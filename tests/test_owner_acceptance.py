@@ -2,8 +2,11 @@
 import socket
 import unittest
 from copy import deepcopy
+from unittest.mock import patch
 
-from scripts.web5_owner_acceptance import AcceptanceError, check_journal, verify_additive, probe_port
+from scripts.web5_owner_acceptance import (
+    AcceptanceError, check_journal, verify_additive, probe_port, check_recorded_http,
+)
 
 
 class OwnerAcceptanceTests(unittest.TestCase):
@@ -20,6 +23,20 @@ class OwnerAcceptanceTests(unittest.TestCase):
                 accepted.close()  # server initiates close; retain TIME_WAIT
                 self.assertEqual(client.recv(1), b"")
         probe_port(port)
+
+    def test_recorded_http_requires_snapshot_and_no_live_authority(self):
+        record = {"id": "web5-acceptance", "revision": 2, "run_id": "r"}
+        detail = {"result": None, "save_available": False}
+        recorded = {"run": {"run_id": "r"}, "provenance": "recorded"}
+        with patch("scripts.web5_owner_acceptance.api", side_effect=[record, detail, recorded]):
+            check_recorded_http(1234, record)
+        for responses in ([{**record, "revision": 1}, detail, recorded],
+                          [record, {**detail, "save_available": True}, recorded],
+                          [record, {**detail, "result": {}}, recorded],
+                          [record, detail, {**recorded, "provenance": "live"}]):
+            with patch("scripts.web5_owner_acceptance.api", side_effect=responses):
+                with self.assertRaises(AcceptanceError):
+                    check_recorded_http(1234, record)
 
     def test_journal_rejects_missing_or_mixed_terminal_evidence(self):
         journal = {"run": {"run_id": "r", "project_id": "p", "state": "completed",

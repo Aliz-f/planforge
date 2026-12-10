@@ -98,3 +98,8 @@ Owner review(1).zip: three created projects, four saved plans (Task Manager 2/2,
 ### WEB.5 first live browser save verified, restart helper repair
 
 Owner uploaded isolated project/execution SQLite and log. Both DB quick_check OK; project web5-acceptance revision 1, exact recorded plan/snapshot fields and native MCP consent/commit match. Helper exited OSError after clean first service shutdown, likely old socket probe TIME_WAIT (reproduced errno 98 locally, SO_REUSEADDR fixes; exact original errno unknown). Scoped helper fix and --resume for original revision-1 workspace, preserving no-replay boundary. All five demo seed projects completed previously; actual browser revision 2, comparisons, CLI parity and exact candidate CI pending. See WEB5_ACCEPTANCE.md; no legacy removal/merge yet.
+
+
+### WEB.5 second save confirmed; final verification only
+
+Owner terminal reported Unexpected revision; verify before saving after saving R2 early. Both isolated DB uploads independently establish exact native accepted R1 and R2, unchanged original R1 row, additive search requirement, two clean startup/shutdown cycles, and one correctly rejected incomplete continuation. Current cc5ccdb all three CI workflows passed (48670227835/48670228085/48670227595). Added explicit --verify-existing read-only recorded-pair verification, historical authority absence, browser comparison/export confirmation and CLI parity; no further generation/save. Summary distinguishes missed live pre-save observation from recorded evidence. New exact CI and final owner confirmation pending. No legacy retirement or Docker work.

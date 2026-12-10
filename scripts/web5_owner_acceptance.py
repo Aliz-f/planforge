@@ -274,10 +274,129 @@ def resume_first(settings):
         lease.release()
 
 
+def verify_recorded_pair(settings):
+    """Verify both committed revisions and every operation in the isolated store.
+
+    The retained result substitutes only for a missed pre-save observation,
+    never for consent, native write evidence, or a new live save receipt.
+    """
+    for path in (settings.db_path, settings.journal_db_path):
+        require(path.is_file() and not path.is_symlink() and path.resolve() == path,
+                "Verification requires the original two isolated databases")
+    lease = WorkspaceLease(settings.journal_db_path)
+    lease.acquire()
+    try:
+        repo = ProjectRepository.from_settings(settings, read_only=True)
+        require(len(repo.list()) == 1, "Expected exactly the acceptance project")
+        first, second = repo.get_revision(PROJECT, 1), repo.get_revision(PROJECT, 2)
+        require(repo.get(PROJECT) == second and repo.get_revision(PROJECT, 0)["run_id"] is None,
+                "Expected exactly two committed acceptance revisions")
+        verify_additive(first, first, second)
+        store = JournalStore.from_settings(settings)
+        rows = store.list_runs(limit=100)
+        require(store.health()["runs"] == len(rows) and all(r["project_id"] == PROJECT for r in rows),
+                "Unexpected or omitted journal records")
+        creates = [r for r in rows if r["settings_snapshot"].get("operation") == "create_project"]
+        require(len(creates) == 1, "Expected exactly one native creation")
+        creation = store.export_run(creates[0]["run_id"])
+        check_journal(creation, creates[0]["run_id"], PROJECT)
+        require(successful_tool(creation, "create_project"), "Native create evidence missing")
+        used = {creates[0]["run_id"]}
+        evidence = []
+        for record, capacity in ((first, 30), (second, 45)):
+            rid = record["run_id"]
+            planning = store.export_run(rid)
+            ref = planning["run"]["summary"]["result_artifact_id"]
+            artifacts = [a for a in planning["artifacts"] if a["artifact_id"] == ref
+                         and a["kind"] == "plan_result" and a["redactions"] == 0 and a["omissions"] == 0]
+            require(len(artifacts) == 1 and record["capacity_hours"] == capacity
+                    and planning["run"]["settings_snapshot"].get("provider") == "lehmus"
+                    and planning["run"]["settings_snapshot"].get("operation") is None,
+                    "Exact recorded Lehmus acceptance plan unavailable")
+            saves = [r for r in rows if r["settings_snapshot"].get("operation") == "save_project_plan"
+                     and r["parent_run_id"] == rid]
+            require(len(saves) == 1 and rid not in used and saves[0]["run_id"] not in used,
+                    "Expected exactly one linked native save per plan")
+            used.update((rid, saves[0]["run_id"]))
+            item = verify_saved(record, artifacts[0]["payload"], planning,
+                                store.export_run(saves[0]["run_id"]),
+                                critic=True, rag=record["revision"] == 1)
+            item["plan_provenance"] = "recorded_after_restart"
+            evidence.append(item)
+        rejected = []
+        for row in rows:
+            if row["run_id"] in used:
+                continue
+            require(row["settings_snapshot"].get("operation") is None
+                    and row["state"] == "incomplete" and row["outcome"] == "incomplete"
+                    and row["ended_at"] is not None and row["journal_status"] != "failed",
+                    "Unexpected additional operation or unsettled planning run")
+            journal = store.export_run(row["run_id"])
+            events = journal["events"]
+            require(bool(events) and events[-1]["kind"] == "run_end"
+                    and [e["seq"] for e in events] == list(range(1, len(events) + 1))
+                    and all(e["run_id"] == row["run_id"] for e in events)
+                    and not successful_tool(journal, "save_project_plan"),
+                    "Unexpected incomplete-run evidence")
+            rejected.append(row["run_id"])
+        return first, second, evidence, rejected
+    finally:
+        lease.release()
+
+
+def check_recorded_http(port, record):
+    require(api(port, "/projects/" + PROJECT + "/revisions/" + str(record["revision"])) == record,
+            "Saved snapshot changed after restart")
+    rid = record["run_id"]
+    detail = api(port, "/runs/" + rid)
+    require(detail["result"] is None and not detail["save_available"],
+            "Historical execution unexpectedly retains live save authority")
+    recorded = api(port, "/runs/" + rid + "/recorded-result")
+    require(recorded["run"]["run_id"] == rid and recorded["provenance"] == "recorded",
+            "Historical exact recorded result unavailable")
+
+
+def finish_recorded_pair(settings, folder, head):
+    first, second, evidence, rejected = verify_recorded_pair(settings)
+    print("Verified both existing revisions and linked native saves; no generation or save required.")
+    with service(settings, folder):
+        require(api(settings.ui_port, "/projects/" + PROJECT) == second,
+                "Current snapshot changed after restart")
+        for record in (first, second):
+            check_recorded_http(settings.ui_port, record)
+        print("Open http://127.0.0.1:" + str(settings.ui_port), flush=True)
+        pause("READ ONLY: compare revisions 1 and 2, compare their retained runs, inspect roadmap "
+              "and execution views, and download plan JSON/Markdown and journal JSON. "
+              "Do not generate or save any plan. Press Enter only after checking usability.")
+        require(api(settings.ui_port, "/projects/" + PROJECT) == second,
+                "Project changed during read-only inspection")
+        for record in (first, second):
+            check_recorded_http(settings.ui_port, record)
+    require(cli_record(1) == first and cli_record(2) == second,
+            "CLI snapshots differ from browser API snapshots")
+    after = verify_recorded_pair(settings)
+    require(after == (first, second, evidence, rejected),
+            "Acceptance evidence changed during verification")
+    print(json.dumps({"checkout": head, "verification_mode": "recorded_pair",
+                      "provider": "official Lehmus endpoint configured",
+                      "evidence": evidence, "incomplete_planning_runs": rejected,
+                      "restart_verified": True, "revision_1_sha256": digest(first),
+                      "revision_1_unchanged_during_verification": True,
+                      "revision_2_sha256": digest(second), "cli_parity": True,
+                      "historical_save_authority_absent": True,
+                      "owner_browser_inspection_reported": True,
+                      "live_pre_save_observation": False}, indent=2))
+    print("Owner acceptance recorded-pair checks passed. Share only the summary, not private stores or logs.")
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--resume", type=Path,
-                        help="Continue an original isolated WEB.5 workspace with exactly revision 1 committed")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--resume", type=Path,
+                      help="Continue an original isolated WEB.5 workspace with exactly revision 1 committed")
+    mode.add_argument("--verify-existing", type=Path,
+                      help="Read-only final verification of an original workspace with both revisions committed")
     args = parser.parse_args(argv)
     folder = None
     try:
@@ -289,8 +408,8 @@ def main(argv=None):
         data = ROOT / "data"
         require(not data.is_symlink() and data.resolve() == data, "Data root must not be redirected")
         data.mkdir(exist_ok=True, mode=0o700)
-        if args.resume:
-            folder = args.resume.absolute()
+        if args.resume or args.verify_existing:
+            folder = (args.resume or args.verify_existing).absolute()
             require(folder.parent == data and folder.name.startswith("web5-owner.")
                     and folder.is_dir() and folder.resolve() == folder,
                     "Resume requires an original isolated data/web5-owner.* directory")
@@ -309,6 +428,8 @@ def main(argv=None):
                 "Configure the official Lehmus Chat Completions provider locally first")
         print("Isolated stores:", folder)
         print("Checkout:", head)
+        if args.verify_existing:
+            return finish_recorded_pair(settings, folder, head)
         if args.resume:
             first, rid1, evidence1 = resume_first(settings)
             print("Verified existing revision 1 from recorded native evidence; no save replay.")
@@ -330,14 +451,7 @@ def main(argv=None):
                 evidence1 = saved_evidence(port, first, live1, critic=True, rag=True)
             evidence1["plan_provenance"] = "live_before_restart"
         with service(settings, folder):
-            require(api(port, "/projects/" + PROJECT + "/revisions/1") == first,
-                    "Saved revision did not survive service restart")
-            previous = api(port, "/runs/" + rid1)
-            require(previous["result"] is None and not previous["save_available"],
-                    "Historical execution unexpectedly retains live save authority")
-            recorded = api(port, "/runs/" + rid1 + "/recorded-result")
-            require(recorded["run"]["run_id"] == rid1 and recorded["provenance"] == "recorded",
-                    "Historical exact recorded result unavailable")
+            check_recorded_http(port, first)
             pause("Open or reload http://127.0.0.1:" + str(port) +
                   ". Inspect saved revision 1 and its retained execution. Continue "
                   "the saved project additively: preserve all existing requirements, decisions, stack "
