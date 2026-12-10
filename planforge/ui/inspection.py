@@ -116,12 +116,15 @@ def observed_spans(events,terminal=False):
 def graph_dot(spans):
     """Only application-generated node identifiers and JSON-quoted inert labels."""
     ids = {s["id"]:f"n{i}" for i,s in enumerate(spans)}
-    lines = ["digraph execution {","rankdir=LR;","node [shape=box];"]
+    lines = ["digraph execution {","rankdir=LR;","graph [bgcolor=transparent, ranksep=0.55];",
+             'node [shape=box, style="rounded,filled", fontname=Helvetica, fontcolor="#172554"];',
+             'edge [color="#64748B"];']
     for s in spans:
         label = f"{s['label']}\\n{s['status']}"
         # Graphviz interprets escapes; JSON quotes protect delimiters and
         # remove control characters. No HTML labels, URL or model syntax.
-        lines.append(f"{ids[s['id']]} [label={json.dumps(label,ensure_ascii=True)}];")
+        fill = {"ok":"#DCFCE7","error":"#FEE2E2","blocked":"#FEF3C7","open":"#DBEAFE"}.get(s["status"],"#E2E8F0")
+        lines.append(f'{ids[s["id"]]} [label={json.dumps(label,ensure_ascii=True)}, fillcolor="{fill}"];')
         if s["parent"] in ids:
             lines.append(f"{ids[s['parent']]} -> {ids[s['id']]};")
     return "\n".join(lines+["}"])

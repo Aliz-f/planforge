@@ -7,6 +7,7 @@ from planforge.ui.inspection import (JournalView, TERMINAL, MESSAGE_KINDS, TOOL_
     FEEDBACK_KINDS, USAGE_KEYS, mapping, payload, filtered, observed_spans, graph_dot,
     observed_metrics, comparable_artifacts, artifact_diff, historical_result, journal_bytes, journal_jsonl)
 from planforge.ui.workspace import WorkspaceError
+from planforge.ui.presentation import span_timing
 
 PAGE_SIZE = 12
 
@@ -80,6 +81,17 @@ def _overview(view):
     b.metric("Tool requests",_number(metrics.get("tool_requests")))
     c.metric("Model turns",_number(metrics.get("model_turns")))
     st.caption("A tool request or start is not an accepted native return. Open Activity for the exact event history.")
+    timings=span_timing(view.events)
+    st.subheader("Observed execution timeline")
+    if timings:
+        st.vega_lite_chart(spec={"data":{"values":timings},"mark":"bar","height":{"step":22},
+            "encoding":{"y":{"field":"Activity","type":"nominal","sort":{"field":"Start","order":"ascending"}},
+            "x":{"field":"Start","type":"quantitative","title":"Elapsed seconds"},
+            "x2":{"field":"End"},"color":{"field":"Status","type":"nominal"},
+            "tooltip":[{"field":k} for k in ("Activity","Start","End","Status")]}},width="stretch")
+        st.caption("Matched observed start/end spans only; nested intervals can overlap.")
+    else:
+        st.caption("No completed span intervals observed.")
 
 
 def _metrics(view):
@@ -90,6 +102,19 @@ def _metrics(view):
     a,b,c = st.columns(3)
     for col,name,key in zip((a,b,c),("Input tokens","Output tokens","Total tokens"),USAGE_KEYS):
         col.metric(name,_number(totals.get(key)))
+    st.subheader("Reported token usage by response")
+    usage=[]
+    for e in view.events:
+        if e["kind"]=="model_response":
+            for k,v in mapping(payload(e).get("usage")).items():
+                if k in USAGE_KEYS[:2] and type(v) is int:
+                    usage.append({"Sequence":e["seq"],"Actor":e["actor"],"Field":k,"Tokens":v})
+    if usage:
+        st.vega_lite_chart(spec={"data":{"values":usage},"mark":"bar","height":220,
+            "encoding":{"x":{"field":"Sequence","type":"ordinal"},"y":{"field":"Tokens","type":"quantitative"},
+            "color":{"field":"Field","type":"nominal"},"tooltip":[{"field":k} for k in ("Sequence","Actor","Field","Tokens")]}},width="stretch")
+    else:
+        st.caption("No per-response token values retained.")
     coverage = mapping(m.get("usage_coverage"))
     subtotals = mapping(m.get("usage_observed_subtotal"))
     st.table([{"Usage field":k,"Observed subtotal":_number(subtotals.get(k)),
@@ -111,6 +136,8 @@ def _metrics(view):
         st.text(f"{label} charge: {_number(used)} / {_number(budget)}")
         if final and type(used) is int and type(budget) is int:
             st.caption(f"Remaining recorded {label.lower()} budget: {max(0,budget-used)}")
+            if budget>0:
+                st.progress(min(1.0,max(0.0,used/budget)),text=f"{used} of {budget} charged")
         elif not final:
             st.caption("Last observed charge only; exact remaining budget is unavailable until recorded.")
     with st.expander("Recorded settings and session limits"):
