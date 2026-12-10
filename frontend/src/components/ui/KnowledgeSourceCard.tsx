@@ -1,0 +1,18 @@
+// Safe, read-only presentation of captured sources. No HTML injection or external fetch.
+import {useState} from "react";
+import {Button} from "./Button";
+function titleFromSource(source:string){
+  try{const u=new URL(source);const parts=u.pathname.split("/").filter(Boolean);const file=parts.at(-1)??u.hostname;return decodeURIComponent(file).replace(/\.(md|mdx|rst|html)$/i,"").replace(/[-_]/g," ").replace(/([a-z])([A-Z])/g,"$1 $2");}catch{return source.split(/[\\/]/).at(-1)?.slice(0,100)||"Recorded source";}
+}
+function plainLine(line:string){return line.replace(/\s*\{\s*#[^}]+\}\s*$/,"").replace(/^#{1,6}\s+/,"").replace(/\*\*([^*]+)\*\*/g,"$1").replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").replace(/`([^`]+)`/g,"$1");}
+function excerptPreview(text:string){return text.split(/\r?\n/).map(plainLine).filter(l=>l.trim()&&!/^\s*(?:```|~~~|\/\/\/)/.test(l)).slice(0,5).join(" ").slice(0,260);}
+function Excerpt({text}:{text:string}){
+  const lines=text.split(/\r?\n/);const blocks:{kind:"heading"|"paragraph"|"code"|"list";text:string}[]=[];let code:string[]|null=null;
+  for(const line of lines){if(/^\s*```/.test(line)){if(code===null)code=[];else{blocks.push({kind:"code",text:code.join("\n")});code=null;}continue;}if(code!==null){code.push(line);continue;}if(!line.trim())continue;blocks.push({kind:/^#{1,6}\s/.test(line)?"heading":/^\s*[-*]\s/.test(line)?"list":"paragraph",text:plainLine(line).replace(/^\s*[-*]\s+/,"")});}
+  if(code!==null)blocks.push({kind:"code",text:code.join("\n")});
+  return <div className="space-y-2 text-sm leading-relaxed">{blocks.map((b,i)=>b.kind==="heading"?<h4 key={i} className="font-semibold">{b.text}</h4>:b.kind==="code"?<div key={i} className="overflow-x-auto rounded bg-canvas p-2"><code className="whitespace-pre-wrap break-words text-xs">{b.text}</code></div>:<p key={i} className={b.kind==="list"?"pl-3 break-words":"break-words"}>{b.kind==="list"?"• ":""}{b.text}</p>)}</div>;
+}
+export function KnowledgeSourceCard({id,source,score,text,cited,query,sequence}:{id:string;source:string;score:number|null; text:string;cited?:boolean;query?:string|null;sequence?:number}){
+  const [open,setOpen]=useState(false),[exact,setExact]=useState(false);
+  return <article className="min-w-0 rounded-lg border border-line p-4"><div className="flex flex-wrap items-start justify-between gap-2"><h3 className="min-w-0 flex-1 text-sm font-semibold capitalize break-words">{titleFromSource(source)}</h3>{cited!==undefined&&<span className="rounded bg-canvas px-2 py-1 text-xs font-medium text-slate">{cited?"Cited":"Not cited"}</span>}</div><p className="mt-1 text-xs text-slate">Retrieval score: {typeof score==="number"&&Number.isFinite(score)?score.toFixed(3):"Unavailable"}{sequence!==undefined?" · Return #"+sequence:""}</p>{query&&<p className="mt-2 text-xs break-words">Query: {query}</p>}<p className="mt-3 text-sm leading-relaxed text-slate">{excerptPreview(text)||"No excerpt recorded"}{text.length>260?"…":""}</p><Button className="mt-3" variant="secondary" aria-expanded={open} onClick={()=>setOpen(x=>!x)}>{open?"Hide captured excerpt":"Read captured excerpt"}</Button>{open&&<div className="mt-3 border-t border-line pt-3"><h4 className="mb-2 font-semibold text-sm">Captured excerpt</h4><Excerpt text={text}/><Button className="mt-3" variant="secondary" aria-expanded={exact} onClick={()=>setExact(x=>!x)}>{exact?"Hide exact source text":"Show exact source text"}</Button>{exact&&<p className="mt-2 whitespace-pre-wrap break-words text-xs rounded bg-canvas p-3">{text}</p>}</div>}<details className="mt-3 text-xs"><summary className="cursor-pointer font-semibold text-teal">Source details</summary><p className="mt-2 break-all">Source: {source}</p><p className="mt-2 break-all">Chunk ID: {id}</p></details></article>;
+}

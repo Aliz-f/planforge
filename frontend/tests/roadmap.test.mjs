@@ -1,3 +1,4 @@
+import {dependencyLayout} from "../src/features/roadmap/dependencyLayout.ts";
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
@@ -90,4 +91,11 @@ test("roadmap presentation does not import diagnostic raw payload or render pref
     const c=readFileSync(new URL("../src/features/roadmap/"+name,import.meta.url),"utf8");
     assert.doesNotMatch(c,/<Payload\b|<pre\b/,name);
   }
+});
+
+test("dependency layout layers recorded prerequisites, preserves exact edges and handles cycles",()=>{
+ const rows=[{id:"T1",depends_on:[]},{id:"T2",depends_on:["T1"]},{id:"T4",depends_on:["T1"]},{id:"T3",depends_on:["T2","T4"]},{id:"T5",depends_on:["T3","T4"]},{id:"T6",depends_on:["T5"]},{id:"T8",depends_on:["T1"]}];
+ const l=dependencyLayout(rows,rows);assert.equal(l.edges.length,8);for(const e of l.edges)assert.ok(l.positions.get(e.from).x<l.positions.get(e.to).x);assert.equal(l.positions.get("T2").layer,l.positions.get("T4").layer);assert.equal(l.positions.get("T6").layer,4);assert.deepEqual(l.unresolved,[]);
+ const subset=dependencyLayout(rows,[rows[0],rows[5]]);assert.equal(subset.edges.length,0);assert.equal(subset.positions.get("T6").layer,4);
+ const cycle=[{id:"A",depends_on:["B"]},{id:"B",depends_on:["A"]}];assert.deepEqual(dependencyLayout(cycle,cycle).unresolved,["A","B"]);
 });
