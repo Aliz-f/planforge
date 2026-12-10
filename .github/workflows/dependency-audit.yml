@@ -1,0 +1,53 @@
+name: Dependency advisory audit
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Audit locked npm dependency graph (including build dependencies)
+        run: npm audit --json --audit-level=high > "$RUNNER_TEMP/npm-audit.json"
+      - name: Upload advisory report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: planforge-npm-advisories
+          path: ${{ runner.temp }}/npm-audit.json
+          if-no-files-found: warn
+          retention-days: 7
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: "0.13.9"
+          require-checksums: true
+      - run: uv python install 3.12
+      - name: Export exact locked dependencies for advisory query
+        run: uv export --locked --no-dev --no-hashes --no-emit-project --format requirements-txt --output-file "$RUNNER_TEMP/planforge-audit.txt"
+      - name: Query Python package advisories (audit tool isolated from project)
+        run: uvx --python 3.12 --from pip-audit==2.9.0 pip-audit --requirement "$RUNNER_TEMP/planforge-audit.txt" --no-deps --disable-pip --progress-spinner off --format json --output "$RUNNER_TEMP/python-audit.json"
+      - name: Upload advisory report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: planforge-python-advisories
+          path: ${{ runner.temp }}/python-audit.json
+          if-no-files-found: warn
+          retention-days: 7

@@ -71,7 +71,16 @@ try{
   const downloads=join(profile,"downloads");await mkdir(downloads);await cdp("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:downloads});
   await go("/");await contains("Your projects");await contains("Synthetic project");
   // Actual server keyset pages, seeded by Python after transport test.
-  await contains("Seed project 00");
+  await contains("Seed project 00");await contains("<img data-planforge-probe");
+  assert.equal(await evaluate("document.querySelector('[data-planforge-probe]')===null&&window.__planforgeProbe===undefined"),true,"untrusted project name remains text");
+  await evaluate("[...document.querySelectorAll('a')].find(a=>a.hash==='#main-content').focus()");
+  await cdp("Input.dispatchKeyEvent",{type:"keyDown",key:"Enter",code:"Enter",windowsVirtualKeyCode:13});
+  await cdp("Input.dispatchKeyEvent",{type:"keyUp",key:"Enter",code:"Enter",windowsVirtualKeyCode:13});
+  await until(async()=>await evaluate("document.activeElement.id==='main-content'"),"keyboard skip link");
+  assert.equal(await evaluate("document.querySelectorAll('#workspace-navigation [aria-current=page]').length"),1);
+  await click("New plan");await contains("Goal, mandatory features and constraints");
+  await until(async()=>await evaluate("document.activeElement.id==='main-content'"),"desktop route focus");
+  await go("/");await contains("Seed project 00");
   const ctaColors=await evaluate("[...document.querySelectorAll('main a')].filter(a=>['New planning request','Open projects','Browse executions'].includes(a.textContent.trim())).map(a=>[getComputedStyle(a).color,getComputedStyle(a).backgroundColor])");
   assert.deepEqual(ctaColors,[["rgb(255, 255, 255)","rgb(49, 86, 211)"],["rgb(255, 255, 255)","rgb(8, 126, 118)"],["rgb(255, 255, 255)","rgb(49, 86, 211)"]]);
   await evaluate("[...document.querySelectorAll('nav')].find(x=>x.getAttribute('aria-label')==='Projects pagination').querySelectorAll('button')[1].click()");
@@ -95,7 +104,7 @@ try{
   await click("Event stream");await contains("matching loaded records");await until(async()=>await evaluate("document.querySelector('ol button')!==null"),"retained events");
   await evaluate("document.querySelector('ol button').click()");await contains("Captured payload (inert)");await capture("03-events");
   await click("Messages");await contains("Observable message records");await capture("04-messages");
-  await click("Tools & knowledge");await contains("Native tool calls");await contains("Knowledge and MCP evidence");await contains("search_knowledge");await evaluate("[...document.querySelectorAll('button')].find(x=>x.textContent.includes('search_knowledge')).click()");await contains("Actual captured envelope");await contains("test-chunk");await contains("Captured excerpt");await capture("05-tools");
+  await click("Tools & knowledge");await contains("Native tool calls");await contains("Knowledge and MCP evidence");await contains("search_knowledge");await evaluate("[...document.querySelectorAll('button')].find(x=>x.textContent.includes('search_knowledge')).click()");await contains("Actual captured envelope");await contains("test-chunk");await contains("Captured excerpt");await contains("<img data-planforge-probe");assert.equal(await evaluate("document.querySelector('[data-planforge-probe]')===null&&window.__planforgeProbe===undefined"),true,"untrusted retrieval text remains inert");await capture("05-tools");
   await click("Changes & review");await contains("Recorded artifacts and exact references");
   const beforeArtifact=await evaluate("[...document.querySelectorAll('main select')][0].options[1].value");await fill("Before",beforeArtifact);
   await until(async()=>await evaluate("[...document.querySelectorAll('main select')][1].options.length>1"),"later same-kind artifact");
@@ -172,7 +181,15 @@ try{
   console.log("Mobile keyboard navigation: hidden inert sidebar, modal focus, tab wrapping, Escape and settings navigation focus, desktop resize.");
   assert.equal(await evaluate("localStorage.length+sessionStorage.length"),0);
   console.log("Browser Workspace passed: keyset paging, real project creation, exact revision, continuation/standalone admission, duplicate-click protection, refresh/history/settings, mismatch/missing identity, narrow viewport and no persistent browser storage.");
-  if(compiled){assert.deepEqual(cspViolations,[],"compiled browser CSP violations");console.log("Compiled Chromium: no recorded CSP violations.");}
+  if(compiled){
+    assert.deepEqual(cspViolations,[],"compiled browser CSP violations");
+    console.log("Compiled Chromium: no recorded CSP violations during normal use.");
+    // Deliberate negative tests only on this temporary local test page.
+    await evaluate("(()=>{window.__policyProbe=[];document.addEventListener('securitypolicyviolation',e=>window.__policyProbe.push(e.effectiveDirective));const script=document.createElement('script');script.textContent='window.__inlineProbe=1';document.body.append(script);const frame=document.createElement('iframe');frame.src='/health';document.body.append(frame);})()");
+    await until(async()=>await evaluate("window.__policyProbe.some(x=>x.startsWith('script-src'))&&window.__policyProbe.includes('frame-src')"),"CSP blocks script and frame");
+    assert.equal(await evaluate("window.__inlineProbe===undefined"),true);
+    console.log("Compiled Chromium security: untrusted project and RAG text inert; inline script and frame blocked by enforced CSP.");
+  }
 }finally{
   ws?.close();if(chrome){chrome.kill("SIGTERM");await Promise.race([new Promise(r=>chrome.once("exit",r)),pause(3000)]);if(chrome.exitCode===null)chrome.kill("SIGKILL");}
   await server?.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100});

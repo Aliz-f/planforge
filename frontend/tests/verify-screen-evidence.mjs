@@ -11,5 +11,6 @@ for(const name of names){
   const mobile=name.startsWith("mobile-"),width=mobile?390:1440,height=mobile?844:name.startsWith("01-")?1408:1120;
   assert.equal(meta.width,width);assert.equal(meta.height,height);assert.equal(png.readUInt32BE(16),width);assert.equal(png.readUInt32BE(20),height);
   assert.ok(meta.scrollWidth<=width+2,name+" horizontal viewport overflow");
+  if(!mobile){assert.deepEqual(meta.reflow.map(x=>x.width),[320,390,768,1024]);for(const x of meta.reflow)assert.ok(x.scrollWidth<=x.width+2,name+" reflow "+x.width); }
 }
 console.log("Verified 17 approved desktop viewport captures + 4 mobile captures (temporary offline data only).");

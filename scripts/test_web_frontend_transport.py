@@ -51,7 +51,7 @@ def main(compiled=False):
                 try:
                     capture.admit_tool(True, {"charged_tool_calls": 1})
                     capture.mark_dispatched(tool)
-                    capture.raw_tool_result({"ok": True, "chunks": [{"id": "test-chunk", "score": .75, "source": "test-source", "text": "Test excerpt"}], "error_code": None})
+                    capture.raw_tool_result({"ok": True, "chunks": [{"id": "test-chunk", "score": .75, "source": "test-source", "text": "Test excerpt <img data-planforge-probe src=x onerror='window.__planforgeProbe=1'>"}], "error_code": None})
                     capture.mark_tool(True)
                     capture.end_tool(tool, {"ok": True})
                 finally:
@@ -89,7 +89,8 @@ def main(compiled=False):
             # Seed additional exact project records for actual browser keyset pagination.
             repo = ProjectRepository.from_settings(settings)
             for i in range(12):
-                repo.create(f"seed-{i:02d}", f"Seed project {i:02d}")
+                repo.create(f"seed-{i:02d}", f"Seed project {i:02d}" + (
+                    " <img data-planforge-probe src=x onerror='window.__planforgeProbe=1'>" if i == 0 else ""))
             subprocess.run(["node", "--experimental-strip-types", "tests/browser-workspace.mjs", str(port)],
                            cwd=frontend, check=True, timeout=240, env=env)
             expected = ["Synthetic transport run", "Synthetic browser continuation", "Synthetic browser standalone",
