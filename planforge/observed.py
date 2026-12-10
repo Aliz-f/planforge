@@ -131,14 +131,19 @@ async def run_observed_plan(request, project_id, allow_save, settings, *,
         metrics = capture.metrics()
         if prior_usage is not None:
             metrics["session_usage"] = session_usage(prior_usage,metrics)
+        # A model-authored incomplete notice is not an application deadline.
+        # Timeout results are application-owned errors, never inferred from
+        # arbitrary model text containing a keyword.
+        timed_out = (result["status"]=="error" and
+                     result["reason"].rstrip(".")=="Execution deadline exceeded")
         code = (capture.runtime.recovery_code if capture.runtime is not None
                 and result["status"] in ("error", "incomplete")
                 and not result["clarification_questions"]
-                and "Execution deadline exceeded" not in result["reason"] else None)
+                and not timed_out else None)
         metrics["workflow_recovery_code"] = code
         capture.emit("metrics", payload=metrics, metadata=metrics)
         status = result["status"]
-        state = ("completed" if status == "complete" else "timed_out" if "Execution deadline exceeded" in result["reason"]
+        state = ("completed" if status == "complete" else "timed_out" if timed_out
                  else "failed" if status == "error" else "incomplete")
         waiting = (_managed_record is not None and status=="incomplete"
                    and clarification_history is not None and len(clarification_history)<MAX_ROUNDS

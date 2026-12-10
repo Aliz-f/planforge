@@ -29,7 +29,8 @@ GitHub Issues are live ownership and discussion records; IDs below are stable de
 | [P03-01](https://github.com/Aliz-f/planforge/issues/8) | SQLite repository | C | P01-07-01 storage boundary coordinated, P02-AUDIT | create/get/list/save/history, restart/isolation/revision conflicts, accepted source/run linkage; accepted PR #91, 395 tests |
 | [P03-02](https://github.com/Aliz-f/planforge/issues/9) | MCP server | C | P03-01 | actual stdio discovery and invocation, selected scope and one-shot exact write grants; accepted PR #93, 407 tests |
 | [P03-03](https://github.com/Aliz-f/planforge/issues/10) | Memory integration | C/A | P01-07-04,P03-02 | journaled authorized save/load and continuation; accepted PR #95, 428 tests, actual live revision history |
-| [P04-01](https://github.com/Aliz-f/planforge/issues/11) | Interactive Streamlit shell | B/A | P01-07-03,P02-02,P03-03 | shared run controls, clarification/cancel and result |
+| [P03-AUDIT](https://github.com/Aliz-f/planforge/issues/97) | Pre-UI consistency audit | A | P03-03 | PR #98; verified code and final merge/main CI before UI |
+| [P04-01](https://github.com/Aliz-f/planforge/issues/11) | Interactive Streamlit shell | B/A | P01-07-03,P02-02,P03-03,P03-AUDIT | shared run controls, clarification/cancel and result |
 | [P04-02](https://github.com/Aliz-f/planforge/issues/55) | Live execution inspector | B/A | P04-01,P01-07-02/03 | actual timeline, messages, artifacts, metrics, replay |
 | [P04-03](https://github.com/Aliz-f/planforge/issues/56) | Project workspace/history | B/C | P04-01/02,P03-03 | project/revision management, comparisons and exports |
 | [P05-01](https://github.com/Aliz-f/planforge/issues/12) | Docker + volume | C | P04-03,P03-03 | clean uv-locked build and both persisted databases |

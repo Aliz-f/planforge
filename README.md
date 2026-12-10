@@ -2,7 +2,7 @@
 
 A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current milestone:** Phases 00–03 (including 01.6, 01.7 and 02.3) functionally accepted; normal provider smoke and broader semantic/operational evaluation remain Phase 06 work. Local native RAG has 748 documents / 11,942 chunks after the explicit import; the owner measured 90% document-anchor Hit@5 and a complete native run with three exact imported citations and Critic approval. The Phase 02 runtime passed 357 offline tests; pre-Phase 03 audit #88 passed 368 tests and is merged. Phase 03.1 standalone versioned SQLite project repository is accepted (#8, PR #91, 395 tests); scoped MCP stdio is accepted (#9, PR #93, 407 tests); supervisor memory integration is accepted (#10, PR #95, 428 tests, live revision 1 → 2 and immutable history verified); Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
+**Current milestone:** Phases 00–03 (including 01.6, 01.7 and 02.3) functionally accepted; normal provider smoke and broader semantic/operational evaluation remain Phase 06 work. Local native RAG has 748 documents / 11,942 chunks after the explicit import; the owner measured 90% document-anchor Hit@5 and a complete native run with three exact imported citations and Critic approval. The Phase 02 runtime passed 357 offline tests; pre-Phase 03 audit #88 passed 368 tests and is merged. Phase 03.1 standalone versioned SQLite project repository is accepted (#8, PR #91, 395 tests); scoped MCP stdio is accepted (#9, PR #93, 407 tests); supervisor memory integration is accepted (#10, PR #95, 428 tests, live revision 1 → 2 and immutable history verified); Pre-UI consistency audit #97 / PR #98 hardens storage, capture and protocol boundaries; see [audit](docs/PRE_PHASE_04_AUDIT.md) and its live CI/merge state. Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
 
 ## Implemented capabilities
 
@@ -88,7 +88,7 @@ The existing locked MCP SDK 2.3.0 provides actual subprocess discovery and invoc
 
 ## Selected-project continuation (Phase 03.3)
 
-Create explicitly, plan with a selected project, and inspect revision history. The model has native read-only MCP tools. A save is a separate trusted operation after full plan review and typing SAVE; --save alone does not grant authorization. Omit --save for read-only planning.
+Create explicitly, plan with a selected project, and inspect revision history. The model has native read-only MCP tools. A save is a separate trusted operation after full plan review and typing SAVE; --save alone does not grant authorization. Omit --save for read-only planning. Project list/show are independent existing-only readers, with no journal initialization or manager lease. Project creation also accepts `--journal-mode metadata` under the operator capture policy.
 
     uv run --locked --offline python -m planforge.cli --project-create example --project-name "Example project"
     uv run --locked --offline python -m planforge.cli --project-list

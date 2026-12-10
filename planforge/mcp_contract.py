@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 from planforge.memory import (_id, _name, _revision, _run_id, _payload,
-                              _path, _safe, ProjectError, MAX_PAYLOAD_BYTES,
+                              _path, _safe, _summary, _record, ProjectError, MAX_PAYLOAD_BYTES,
                               MAX_REVISION, MAX_SOURCES)
 from planforge.rag_native import checked_rows
 from planforge.schemas import MAX_CANDIDATE_CHARS
@@ -180,7 +180,7 @@ def check_scope(scope):
         raise MCPBoundaryError("invalid_scope") from None
 
 
-def checked_response(name,result,selected,secret):
+def checked_response(name,result,selected,secret,*,arguments=None):
     """Do not forward raw SDK data; shape, scope and configured-key guard."""
     try:
         value = result.structured_content
@@ -203,10 +203,31 @@ def checked_response(name,result,selected,secret):
                         not isinstance(row,dict) or set(row)!=set(SUMMARY_FIELDS)
                         or row["id"]!=selected for row in data)):
                     return failure("invalid_response")
-            elif (not isinstance(data,dict) or set(data)!=RECORD_FIELDS or data["id"]!=selected):
-                return failure("invalid_response")
+                for row in data:
+                    _summary(row,secret)
+            else:
+                if not isinstance(data,dict) or set(data)!=RECORD_FIELDS or data["id"]!=selected:
+                    return failure("invalid_response")
+                # Reuse the repository's exact historical record validation;
+                # a successful protocol envelope alone is not valid memory.
+                summary = _summary(data,secret)
+                candidate = {k:data[k] for k in _CANDIDATE_FIELDS}
+                payload = None if summary["revision"]==0 else canonical({
+                    "candidate":candidate,"capacity_hours":data["capacity_hours"],
+                    "knowledge_sources":data["knowledge_sources"]})
+                if canonical(_record({**summary,"payload":payload},secret))!=canonical(data):
+                    return failure("invalid_response")
+                if name=="create_project":
+                    if summary["revision"]!=0 or (arguments is not None and
+                            summary["name"]!=arguments["name"]):
+                        return failure("invalid_response")
+                if name=="save_project_plan":
+                    if summary["revision"]==0 or (arguments is not None and
+                            (summary["revision"]!=arguments["expected_revision"]+1 or
+                             canonical(candidate)!=canonical(arguments["plan"]))):
+                        return failure("invalid_response")
         return value
     except ProjectError as exc:
         return failure("unsafe_project_data" if exc.code=="unsafe_project_data" else "invalid_response")
-    except (AttributeError,ValueError,TypeError,OverflowError,RecursionError):
+    except (AttributeError,KeyError,ValueError,TypeError,OverflowError,RecursionError):
         return failure("invalid_response")

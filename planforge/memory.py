@@ -299,9 +299,16 @@ class ProjectRepository:
     Each method owns its connection; independent processes serialize writers.
     File checks protect normal local use, not concurrent hostile FS mutation.
     """
-    def __init__(self,path: Path,*,secret: str=""):
+    def __init__(self,path: Path,*,secret: str="",read_only=False):
         self.path = _path(path)
         self._secret = secret
+        self._read_only = read_only
+        if read_only:
+            if not self.path.exists():
+                raise ProjectError("not_found")
+            with self._transaction(write=False):
+                pass
+            return
         try:
             self.path.parent.mkdir(parents=True,exist_ok=True)
             try:
@@ -325,7 +332,7 @@ class ProjectRepository:
                 raise ProjectError("invalid_database_path") from None
 
     @classmethod
-    def from_settings(cls,settings):
+    def from_settings(cls,settings,*,read_only=False):
         path = _path(settings.db_path)
         try:
             journal = Path(settings.journal_db_path).resolve()
@@ -335,14 +342,18 @@ class ProjectRepository:
             if isinstance(exc,ProjectError):
                 raise
             raise ProjectError("invalid_database_path") from None
-        return cls(path,secret=settings.api_key)
+        return cls(path,secret=settings.api_key,read_only=read_only)
 
     @contextmanager
     def _transaction(self,*,write=True,initialize=False):
         _path(self.path)
+        if write and self._read_only:
+            raise ProjectError("write_not_authorized")
         try:
-            # mode=rw refuses a disappeared database instead of recreating it.
-            with closing(sqlite3.connect(self.path.as_uri()+"?mode=rw",uri=True,timeout=2.0)) as db:
+            # Both modes refuse a disappeared database; explicit read-only
+            # queries never initialize or mutate project storage.
+            mode = "ro" if self._read_only else "rw"
+            with closing(sqlite3.connect(self.path.as_uri()+"?mode="+mode,uri=True,timeout=2.0)) as db:
                 db.row_factory = sqlite3.Row
                 db.execute("PRAGMA foreign_keys=ON")
                 db.execute("PRAGMA trusted_schema=OFF")

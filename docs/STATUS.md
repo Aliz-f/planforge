@@ -2,6 +2,10 @@
 
 This is the current handover, not a chronological development diary. For complete historical handovers, see the immutable [pre-audit status](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/STATUS.md) and [verification log](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/VERIFICATION.md). Those snapshots preserve the original decisions, failed attempts, source SHAs and CI links.
 
+## Current gate before Phase 04
+
+Pre-UI audit #97 / PR #98 corrects storage, lifecycle, capture, MCP and documentation inconsistencies. Exact corrected code head a9b03bb58700121e7f952442cef9ae332aab71c7 CI 48519960340 passed 439 tests. See PRE_PHASE_04_AUDIT.md; check live PR/issue for final merge/main CI. No Phase 04 implementation until audit gate passes.
+
 ## Accepted foundation
 
 - Phase 00 and 01 core integrated; Phase 01.6 advanced planning and 01.7 operational controls functionally accepted. Issue [#54](https://github.com/Aliz-f/planforge/issues/54) closed after [PR #78](https://github.com/Aliz-f/planforge/pull/78).

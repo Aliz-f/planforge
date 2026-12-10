@@ -66,6 +66,8 @@ class ProjectReadTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(loaded["data"]["revision"], 1)
             self.assertEqual(loaded["data"]["requirements"], self.record["requirements"])
             self.assertNotIn("knowledge_sources", loaded["data"])
+            self.assertEqual(loaded["data"]["architecture"]["source_ids"], [])
+            self.assertNotIn(self.source["id"], json.dumps(loaded))
             self.assertNotIn(self.source["text"], json.dumps(loaded))
             self.assertEqual(session.loaded_record, self.record)
             detached = session.loaded_record

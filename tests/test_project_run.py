@@ -53,6 +53,7 @@ class ProjectRunTests(unittest.TestCase):
         self.assertEqual(result["architecture"]["source_ids"],[])
         self.assertNotIn("knowledge_sources",result)
         self.assertNotIn("Historical private evidence marker",json.dumps(gateway.supervisor_messages))
+        self.assertNotIn("database-sqlite-usage",json.dumps(gateway.supervisor_messages))
         starts = [e["tool_name"] for e in result["trace"] if e["event"]=="tool_start"]
         self.assertEqual(starts,["get_project","consult_architect","consult_planner","check_candidate"])
         self.assertTrue(any(e["kind"]=="feedback" and e["payload"].get("stage")=="mcp_protocol"

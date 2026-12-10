@@ -1,6 +1,6 @@
 """Read-only native tool construction for Phase 03.3.
 
-This is not yet a managed planning entry point. The caller must enforce
+The shared managed planning entry point uses this adapter. The caller enforces
 shared native admission, journal observation, continuation and final gates.
 No write grants are issued or accepted by this module.
 """
@@ -33,7 +33,7 @@ class ProjectReadSession:
 
     The native model-facing get has no arguments; the protocol's project_id
     is bound by the trusted host. The full record stays in process, while
-    historical source text and run linkage are omitted from model context.
+    historical source text, citation IDs and run linkage are omitted from model context.
     """
 
     def __init__(self, client, selected_project, max_context_chars):
@@ -48,7 +48,7 @@ class ProjectReadSession:
 
     @property
     def loaded_record(self):
-        """Detached actual read receipt for the future runtime, not authorization."""
+        """Detached actual read receipt for the runtime, not authorization."""
         return deepcopy(self._loaded)
 
     def close(self):
@@ -88,6 +88,8 @@ class ProjectReadSession:
                     record = response["data"]
                     data = {k:v for k,v in record.items()
                             if k not in ("knowledge_sources","run_id")}
+                    if data["architecture"] is not None:
+                        data["architecture"] = {**data["architecture"],"source_ids":[]}
                 else:
                     data = [{k:v for k,v in row.items() if k != "run_id"}
                             for row in response["data"]]

@@ -1,6 +1,6 @@
 # Current local validation guide
 
-Phases 01 and 02 functional acceptance is complete; no need to rerun successful samples solely for evidence. Historical commands, intermediate failures and earlier acceptance steps remain in the [immutable pre-audit validation log](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/LOCAL_VALIDATION.md).
+Phases 01–03 functional acceptance is complete; no need to rerun successful samples solely for evidence. Historical commands, intermediate failures and earlier acceptance steps remain in the [immutable pre-audit validation log](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/LOCAL_VALIDATION.md).
 
 ## Reproduce the locked baseline
 
@@ -58,7 +58,7 @@ Use synthetic answers, no credentials. Blank answer/EOF stops; up to two answere
 
 ## Later milestones
 
-Native RAG (#7/#85) is accepted; MCP/project memory (#8–10), UI (#11/#55/#56), and Docker (#12) are planned. Use actual implementation/acceptance commands after each is merged. Do not claim project persistence or UI tests before code and evidence exist. See ROADMAP, CONTRACTS and EVALUATION.
+Native RAG (#7/#85) and MCP/project memory (#8–10) are accepted; UI (#11/#55/#56) and Docker (#12) remain planned. Use actual implementation/acceptance commands after each is merged. Do not claim project persistence or UI tests before code and evidence exist. See ROADMAP, CONTRACTS and EVALUATION.
 
 ## Standalone retrieval (#6)
 
@@ -151,3 +151,7 @@ For each accepted plan, review the printed plan first and type SAVE only if acce
 If revision 1 was already committed by the successful search-focused run, do not recreate or overwrite the database. Use the same exported PLANFORGE_DB_PATH and PLANFORGE_JOURNAL_DB_PATH, confirm the updated exact passing branch HEAD, and inspect current revision. Continue that actual baseline with a new mandatory feature (task status management, pending/in progress/completed, unit and integration tests), 60h capacity and --critic --save. Use a fresh output filename, review both prior and new requirements before typing SAVE. Verify revision 1 unchanged, revision 2 committed from base_revision=1, and export both planning and save journals using their actual run IDs. If incomplete, export detailed failed run via --journal-show rather than repeatedly rerunning. No deletion/replay.
 
 Final #10 acceptance passed. Preserve the existing synthetic demo DBs and exports locally; no further live invocation required for this gate. For the Phase 04 demonstration use a dedicated synthetic workspace and the same shared manager/authorization contracts.
+
+## Pre-Phase 04 audit (#97)
+
+From the accepted audit commit run `uv sync --locked` and `uv run --locked --offline python -m unittest discover -s tests -v`. The targeted regressions are in `tests/test_pre_ui_audit.py` (`uv run --locked --offline python -m unittest discover -s tests -p test_pre_ui_audit.py -v`). Tests use temporary synthetic DBs and actual local MCP stdio where applicable; no provider credentials required. Project list/show are nonmutating readers; an absent DB lists no projects, while a missing project/revision is an explicit error. Explicit `--project-create ... --journal-mode metadata` is supported; read-only query commands reject capture/planning flags. Verify exact PR and merged-main CI before beginning #11. No additional live provider invocation was performed for this audit.

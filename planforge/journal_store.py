@@ -12,6 +12,7 @@ import sqlite3
 import stat
 from threading import RLock
 
+from planforge.safety import contains_configured_secret
 from planforge.journal import (
     ACTIVE_STATES, ACTORS, ARTIFACT_KINDS, Artifact, EVENT_KINDS, EVENT_STATUSES,
     JournalError, JournalEvent, JournalLimitError, JournalPolicy, MAX_EVENTS, MODES, OUTCOMES,
@@ -57,7 +58,9 @@ _CONTROL_SCHEMA = """CREATE TABLE IF NOT EXISTS managed_runs (
     updated_at TEXT NOT NULL
 )"""
 _UNPROTECTED = ("NOT EXISTS (SELECT 1 FROM managed_runs m "
-                "WHERE m.run_id=runs.run_id AND m.session_state IN ('waiting_for_input','recovering'))")
+                "WHERE m.run_id=runs.run_id AND m.session_state IN ('waiting_for_input','recovering')) "
+                "AND NOT EXISTS (SELECT 1 FROM runs child WHERE child.parent_run_id=runs.run_id "
+                "AND child.state IN ('queued','running','cancelling'))")
 
 
 def _submission_key(value):
@@ -73,7 +76,10 @@ def _row(row, *, remove=()):
     obj = dict(row)
     for key in ("payload", "summary", "settings_snapshot"):
         if key in obj and obj[key] is not None:
-            obj[key] = json.loads(obj[key])
+            try:
+                obj[key] = json.loads(obj[key])
+            except (ValueError,TypeError,RecursionError):
+                raise JournalError("Invalid stored journal JSON") from None
     for key in remove:
         obj.pop(key, None)
     obj["schema_version"] = VERSION
@@ -95,27 +101,33 @@ class JournalStore:
     size may exceed logical quota due to SQLite overhead; maintenance is explicit.
     """
     def __init__(self, path: Path, *, policy=None, secret=""):
-        self.path = Path(path)
+        self.path = Path(path).absolute()
         self.policy = policy or JournalPolicy()
         self._secret = secret
         self._redactors = {}
         self._lock = RLock()
         try:
+            if self.path.resolve()!=self.path:
+                raise JournalError("Journal path must not be redirected")
             self.path.parent.mkdir(parents=True, exist_ok=True)
             try:
                 fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
             except FileExistsError:
-                if not stat.S_ISREG(self.path.lstat().st_mode):
-                    raise JournalError("Journal path is not a regular file")
+                pass
             else:
                 os.close(fd)
-            if self.path.is_symlink() or self.path.stat().st_nlink != 1:
-                raise JournalError("Journal path must not be a link")
-            os.chmod(self.path, 0o600)
-        except OSError:
+            info = self.path.lstat()
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1:
+                raise JournalError("Journal path must be a regular unlinked file")
+            self._identity = (info.st_dev,info.st_ino)
+        except (OSError,ValueError,RuntimeError) as exc:
+            if isinstance(exc,JournalError):
+                raise
             raise JournalError("Cannot initialize journal file") from None
         with self._transaction() as db:
             version = db.execute("PRAGMA user_version").fetchone()[0]
+            if db.execute("PRAGMA application_id").fetchone()[0]!=0:
+                raise JournalError("Refusing to open a non-journal database")
             if version == 0:
                 if db.execute("SELECT 1 FROM sqlite_master WHERE type='table'").fetchone():
                     raise JournalError("Refusing to initialize a non-journal database")
@@ -128,6 +140,29 @@ class JournalStore:
                     {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}):
                 raise JournalError("Journal schema is incomplete")
             db.execute(_CONTROL_SCHEMA)
+            try:
+                os.chmod(self.path,0o600)
+            except OSError:
+                raise JournalError("Cannot secure journal file") from None
+
+    def _check_file(self):
+        # Do not silently follow aliases or create a new DB after replacement.
+        # This is local operator-owned storage, not a hostile filesystem sandbox.
+        try:
+            info = self.path.lstat()
+            if (self.path.resolve()!=self.path or not stat.S_ISREG(info.st_mode)
+                    or info.st_nlink!=1 or (info.st_dev,info.st_ino)!=self._identity):
+                raise JournalError("Journal file changed; reopen the workspace")
+        except (OSError,ValueError,RuntimeError) as exc:
+            if isinstance(exc,JournalError):
+                raise
+            raise JournalError("Journal file unavailable; reopen the workspace") from None
+
+    def _safe_id(self,value):
+        check_id(value)
+        if contains_configured_secret(value,self._secret):
+            raise JournalError("Sensitive journal identifier")
+        return value
 
     @classmethod
     def from_settings(cls, settings):
@@ -137,9 +172,11 @@ class JournalStore:
     @contextmanager
     def _transaction(self, *, write=True):
         try:
-            with closing(sqlite3.connect(self.path, timeout=2.0)) as db:
+            self._check_file()
+            with closing(sqlite3.connect(self.path.as_uri()+"?mode=rw",uri=True,timeout=2.0)) as db:
                 db.row_factory = sqlite3.Row
                 db.execute("PRAGMA foreign_keys=ON")
+                db.execute("PRAGMA trusted_schema=OFF")
                 db.execute("PRAGMA secure_delete=ON")
                 db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
                 try:
@@ -177,10 +214,17 @@ class JournalStore:
         return redactor.clean(value, max_bytes=self.policy.max_payload_bytes,
                               metadata=(mode == "metadata"))
 
-    def _purge(self, db, *, reserve=0, max_terminal=None):
+    def _purge(self, db, *, reserve=0, max_terminal=None, protected_run_id=None):
         cutoff = (datetime.now(timezone.utc) - timedelta(days=self.policy.retention_days)).isoformat(timespec="milliseconds")
-        rows = db.execute(f"SELECT run_id, ended_at FROM runs WHERE state IN ({_TERMINAL_SQL}) AND {_UNPROTECTED} "
-                          "ORDER BY ended_at, run_id", _TERMINAL).fetchall()
+        # During admission the child is not yet inserted, so protect its
+        # retained predecessor explicitly as well as existing active links.
+        eligible = f"state IN ({_TERMINAL_SQL}) AND {_UNPROTECTED}"
+        params = _TERMINAL
+        if protected_run_id is not None:
+            eligible += " AND run_id!=?"
+            params = (*params,protected_run_id)
+        rows = db.execute(f"SELECT run_id, ended_at FROM runs WHERE {eligible} "
+                          "ORDER BY ended_at, run_id", params).fetchall()
         max_terminal = self.policy.max_runs if max_terminal is None else max_terminal
         removed = 0
         for row in rows:
@@ -194,8 +238,8 @@ class JournalStore:
             return db.execute("SELECT COALESCE(SUM(MAX(used_bytes,reserved_bytes)),0) FROM runs").fetchone()[0]
         if reserve:
             while charged() + reserve > self.policy.max_bytes:
-                oldest = db.execute(f"SELECT run_id FROM runs WHERE state IN ({_TERMINAL_SQL}) AND {_UNPROTECTED} "
-                                    "ORDER BY ended_at, run_id LIMIT 1", _TERMINAL).fetchone()
+                oldest = db.execute(f"SELECT run_id FROM runs WHERE {eligible} "
+                                    "ORDER BY ended_at, run_id LIMIT 1", params).fetchone()
                 if oldest is None:
                     raise JournalLimitError("Journal quota cannot reserve a new run")
                 db.execute("DELETE FROM runs WHERE run_id=?", (oldest["run_id"],))
@@ -208,9 +252,9 @@ class JournalStore:
                    recovery_run_id=None,recovery_code=None) -> RunRecord:
         if capture_mode not in MODES:
             raise JournalError("Invalid journal capture mode")
-        session_id = check_id(session_id) if session_id is not None else new_id()
-        project_id = check_id(project_id) if project_id is not None else None
-        parent_run_id = check_id(parent_run_id) if parent_run_id is not None else None
+        session_id = self._safe_id(session_id) if session_id is not None else new_id()
+        project_id = self._safe_id(project_id) if project_id is not None else None
+        parent_run_id = self._safe_id(parent_run_id) if parent_run_id is not None else None
         check_int(attempt, 1, 1000)
         managed = submission_id is not None
         key = _submission_key(submission_id) if managed else None
@@ -256,7 +300,7 @@ class JournalStore:
                 # or neither does.
                 db.execute("UPDATE managed_runs SET session_state='recovering',updated_at=? WHERE run_id=?",
                            (now,recovery_run_id))
-            self._purge(db, reserve=self.policy.run_bytes)
+            self._purge(db, reserve=self.policy.run_bytes,protected_run_id=parent_run_id)
             state = "queued" if managed else "running"
             db.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
                 run_id, session_id, project_id, parent_run_id, attempt, now, "" if managed else now, None, state,
@@ -383,9 +427,9 @@ class JournalStore:
             raise JournalError("Invalid journal event metadata")
         check_int(elapsed_ms, 0, 2**53 - 1)
         if span_id is not None:
-            check_id(span_id)
+            self._safe_id(span_id)
         if parent_span_id is not None:
-            check_id(parent_span_id)
+            self._safe_id(parent_span_id)
 
     def _insert_event(self, db, run, *, kind, actor, status, elapsed_ms, span_id,
                       parent_span_id, clean, artifact=None, terminal=False):
@@ -429,7 +473,7 @@ class JournalStore:
                      span_id=None, parent_span_id=None, elapsed_ms=0, artifact_id=None) -> Artifact:
         if kind not in ARTIFACT_KINDS or validation_status not in VALIDATION_STATUSES:
             raise JournalError("Invalid journal artifact metadata")
-        aid = check_id(artifact_id) if artifact_id is not None else new_id()
+        aid = self._safe_id(artifact_id) if artifact_id is not None else new_id()
         with self._lock, self._transaction() as db:
             run = self._active(db, run_id)
             clean = self._clean(run_id, payload, run["capture_mode"])
@@ -550,7 +594,9 @@ class JournalStore:
         # No cross-process manager yet: SQLite itself serializes VACUUM and writers.
         # Avoid automatic compaction; it can require additional disk space.
         try:
-            with self._lock, closing(sqlite3.connect(self.path, timeout=2.0)) as db:
+            self._check_file()
+            with self._lock, closing(sqlite3.connect(self.path.as_uri()+"?mode=rw",uri=True,timeout=2.0)) as db:
+                db.execute("PRAGMA trusted_schema=OFF")
                 if db.execute("SELECT 1 FROM runs WHERE ended_at IS NULL LIMIT 1").fetchone():
                     raise JournalError("Cannot compact an active journal")
                 db.execute("VACUUM")

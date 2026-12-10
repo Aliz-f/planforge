@@ -1,5 +1,7 @@
 # Phase 03.3 — Supervisor memory integration (#10)
 
+Historical implementation slices and provisional handovers retain their original status; the final acceptance section supersedes those statements. Current pre-UI boundary corrections are in ADR-057 and PRE_PHASE_04_AUDIT.md.
+
 Status: accepted via PR #95; exact PR/main CI and actual Lehmus continuation/history gates passed. Branch from accepted documentation merge 36948144b829453803c881ffe0a0367518f043f7. Owner Alireza; dependencies #54 and #9 accepted. Preserve ADR-039/041/042/050/053/054 and the existing default one-shot path.
 
 ## Scope and implementation slices
