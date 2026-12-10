@@ -132,3 +132,7 @@ WEB.4 accepted on 2026-12-10: [PR #115](https://github.com/Aliz-f/planforge/pull
 ## WEB.5A offline acceptance evidence
 
 ac8854bd05d333939ebfd46e55236b8e900acd74 [frontend CI 48605198425](https://github.com/Aliz-f/planforge/actions/runs/48605198425) passed 51 tests, locked build, production/preview isolation, actual Chromium journal exact consent/deletion/retention and unchanged saved snapshot, native loopback MCP regression. [Python CI 48605198413](https://github.com/Aliz-f/planforge/actions/runs/48605198413) passed 478 tests in 93.625s. No real Lehmus acceptance. New WEB.5B capture/keyboard candidate requires exact CI.
+
+## WEB.5B initial visual evidence — 2026-12-10
+
+251bd7eb72152af20a13d8a30b6db97e08daacef exact CI 48606788066/48606787894 passed 51 frontend, 478 Python (71.016s), actual mobile keyboard and native loopback regression. Actions artifact 16435580159 contains 17 desktop + four mobile PNGs and route/size metadata; retrieved and visually inspected all alongside approved Figma frames. Found actual visual defects, not pixel parity. See WEB5_VISUAL_AUDIT.md. Corrective candidate tests pending; no real Lehmus/private DB.

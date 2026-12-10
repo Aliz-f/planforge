@@ -82,7 +82,10 @@ try{
     await go("/projects/native-browser/revisions/1/roadmap");await contains("Saved immutable revision");await contains("Development roadmap");await click("Continue latest revision");
   }else throw Error("unknown mode");
   const rid=await plan(mode==="first");
-  if(mode==="first")await capture("02-roadmap");
+  if(mode==="first"){
+    await until(async()=>await evaluate("!!document.querySelector('[data-critical=true]')"),"critical schedule bar");
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-critical=true]')).backgroundColor"),"rgb(209, 139, 49)");await capture("02-roadmap");
+  }
   const current=await read("/projects/native-browser");const revision=current.revision;
   assert.equal(revision,mode==="first"?0:1);
   await click("Task planner");await contains("Task details");await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.includes('T1')&&b.getAttribute('aria-pressed')!==null).click()");await contains("Acceptance criteria");if(mode==="first")await capture("09-tasks");await click("Task table");await contains("Start / finish");await click("Dependency graph");await contains("Exact prerequisite");await click("Dependency waves");
@@ -102,6 +105,7 @@ try{
   await click("Save & export");await contains("Read-only source; no save authority.");await click("Compare saved revisions");await contains("Changes between saved snapshots");await contains("Revision "+revision+" → "+(revision+1));if(mode==="continuation")await capture("17-revision-comparison");
   assert.deepEqual(await read("/projects/native-browser/revisions/"+revision),current);
   await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});assert.ok(await evaluate("document.documentElement.scrollWidth<=window.innerWidth+2"),"roadmap narrow viewport overflow");if(mode==="continuation")await capture("mobile-roadmap",390,844);
+  if(mode==="continuation"){await go("/?project=native-browser");await contains("Selected project · native-browser");await contains("Accepted run: "+rid);await capture("15-workspace");}
   assert.equal(await evaluate("localStorage.length+sessionStorage.length"),0);
   console.log("Native loopback Roadmap browser passed: "+mode+" revision "+(revision+1)+", all seven views, explicit save, exact plan exports, immutable prior snapshot.");
 }finally{

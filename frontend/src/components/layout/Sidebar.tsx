@@ -27,7 +27,7 @@ export function Sidebar({ open, desktop, onClose, onNavigate, onKeyDown, preview
       aria-modal={open?true:undefined}
       aria-label="Workspace navigation"
       onKeyDown={onKeyDown}
-      className={`fixed inset-y-0 left-0 z-50 flex w-[232px] flex-col overflow-y-auto bg-sidebar p-4 text-white transition-transform lg:visible lg:translate-x-0 ${
+      className={`fixed inset-y-0 left-0 z-50 flex w-[232px] flex-col overflow-y-auto bg-sidebar p-4 text-white lg:visible lg:translate-x-0 ${
         open ? "visible translate-x-0" : "invisible -translate-x-full"
       }`}
     >

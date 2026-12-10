@@ -19,6 +19,8 @@
   --color-sidebar-text: #ccd9e9;
   --color-sidebar-accent: #76a6ff;
   --color-focus: #76a6ff;
+  --color-critical: #d18b31;
+  --color-review: #b43b49;
 }
 
 @layer base {

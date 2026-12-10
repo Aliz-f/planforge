@@ -69,7 +69,9 @@ try{
   const downloads=join(profile,"downloads");await mkdir(downloads);await cdp("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:downloads});
   await go("/");await contains("Your projects");await contains("Synthetic project");
   // Actual server keyset pages, seeded by Python after transport test.
-  await contains("Seed project 00");await capture("15-workspace");
+  await contains("Seed project 00");
+  const ctaColors=await evaluate("[...document.querySelectorAll('main a')].filter(a=>['New planning request','Open projects','Browse executions'].includes(a.textContent.trim())).map(a=>[getComputedStyle(a).color,getComputedStyle(a).backgroundColor])");
+  assert.deepEqual(ctaColors,[["rgb(255, 255, 255)","rgb(49, 86, 211)"],["rgb(255, 255, 255)","rgb(8, 126, 118)"],["rgb(255, 255, 255)","rgb(49, 86, 211)"]]);
   await evaluate("[...document.querySelectorAll('nav')].find(x=>x.getAttribute('aria-label')==='Projects pagination').querySelectorAll('button')[1].click()");
   await contains("Seed project 10");
   await evaluate("[...document.querySelectorAll('nav')].find(x=>x.getAttribute('aria-label')==='Projects pagination').querySelectorAll('button')[0].click()");
@@ -92,7 +94,10 @@ try{
   await evaluate("document.querySelector('ol button').click()");await contains("Captured payload (inert)");await capture("03-events");
   await click("Messages");await contains("Observable message records");await capture("04-messages");
   await click("Tools & knowledge");await contains("Native tool calls");await contains("Knowledge and MCP evidence");await contains("search_knowledge");await evaluate("[...document.querySelectorAll('button')].find(x=>x.textContent.includes('search_knowledge')).click()");await contains("Actual captured envelope");await contains("test-chunk");await contains("Captured excerpt");await capture("05-tools");
-  await click("Changes & review");await contains("Recorded artifacts and exact references");await capture("06-changes");
+  await click("Changes & review");await contains("Recorded artifacts and exact references");
+  const beforeArtifact=await evaluate("[...document.querySelectorAll('main select')][0].options[1].value");await fill("Before",beforeArtifact);
+  await until(async()=>await evaluate("[...document.querySelectorAll('main select')][1].options.length>1"),"later same-kind artifact");
+  const afterArtifact=await evaluate("[...document.querySelectorAll('main select')][1].options[1].value");await fill("After",afterArtifact);await capture("06-changes");
   await click("Metrics");await contains("Usage coverage");await contains("Charged budgets and settings");await capture("07-metrics");
   await click("Export & capture");await contains("Capture information");await capture("08-export");await until(async()=>await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Download JSON'&&!b.disabled)"),"terminal export enabled");
   await click("Download JSON");const runId=standaloneRun.split("/")[2];const downloaded=await until(async()=>await readFile(join(downloads,"planforge-"+runId+".json"),"utf8"),"actual journal download");assert.equal(downloaded,await (await fetch(root+"/api/v1/runs/"+runId+"/export?format=json")).text());
@@ -152,7 +157,7 @@ try{
   await cdp("Input.dispatchKeyEvent",{type:"rawKeyDown",key:"Tab",code:"Tab",windowsVirtualKeyCode:9});
   await cdp("Input.dispatchKeyEvent",{type:"keyUp",key:"Tab",code:"Tab",windowsVirtualKeyCode:9});
   await until(async()=>await evaluate("document.activeElement.id==='close-workspace-navigation'"),"mobile forward tab wraps");
-  await capture("mobile-navigation",390,844);
+  assert.ok(await evaluate("Math.abs(document.querySelector('#workspace-navigation').getBoundingClientRect().left)<1"),"open drawer fully onscreen");await capture("mobile-navigation",390,844);
   await cdp("Input.dispatchKeyEvent",{type:"rawKeyDown",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
   await cdp("Input.dispatchKeyEvent",{type:"keyUp",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
   await until(async()=>await evaluate("document.activeElement.getAttribute('aria-label')==='Open navigation'&&!document.querySelector('main').inert"),"escape restores opener focus");

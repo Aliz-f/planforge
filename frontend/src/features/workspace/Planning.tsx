@@ -74,8 +74,8 @@ function PlanningForm({info,project}:{info:WorkspaceInfo;project:ProjectDetails|
 function WorkflowExplainer(){
   return <Card className="p-4"><h2 className="text-xl font-semibold">What happens next</h2><p className="mt-2 text-xs text-slate">Two views, one planning run</p><div className="mt-3 space-y-3">{[
     ["01 Agents collaborate","Supervisor coordinates the architect, planner, validation tools and optional Critic."],
-    ["02 Execution Studio","Inspect actual execution evidence. Full detailed views arrive in WEB.3."],
-    ["03 Project Roadmap","Review planned tasks, requirements, architecture and risk. Full views arrive in WEB.4."],
+    ["02 Execution Studio","Inspect actual messages, tools, results, errors and candidate changes."],
+    ["03 Project Roadmap","Review the estimated schedule, tasks, requirements, architecture and recorded risks."],
     ["04 Save or export","Only an explicit authorized save creates an immutable project revision."]
   ].map(([title,text],i)=><div key={title} className={"min-h-[103px] rounded-[9px] p-3 "+(i<2?"bg-brand-soft":"bg-teal-soft")}><p className="font-semibold">{title}</p><p className="mt-1.5 text-xs text-slate">{text}</p></div>)}</div><p className="mt-3 text-xs text-slate">Starting a run never saves a project automatically.</p></Card>;
 }
