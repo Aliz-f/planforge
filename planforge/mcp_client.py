@@ -1,0 +1,99 @@
+"""Trusted host-side MCP stdio lifecycle; not registered with agents yet."""
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+import os
+from pathlib import Path
+import sys
+import tempfile
+
+from mcp import Client, StdioServerParameters
+from mcp.client.stdio import get_default_environment
+
+from planforge.config import ROOT
+from planforge.memory import ProjectError, _safe
+from planforge.mcp_contract import (MAX_SCOPE_BYTES, MCPBoundaryError, TOOL_NAMES,
+    argument_error, build_scope, canonical, checked_response, failure)
+
+
+@dataclass(frozen=True)
+class SaveGrant:
+    """Trusted application input. Does not itself prove native acceptance."""
+    candidate: dict
+    expected_revision: int
+    capacity_hours: int | float
+    run_id: str
+    known_source_ids: frozenset[str] = frozenset()
+    knowledge_sources: list[dict] | None = None
+
+
+class ProjectMCPClient:
+    def __init__(self,client,selected,secret,scope_path):
+        self._client = client
+        self._selected = selected
+        self._secret = secret
+        self.scope_path = scope_path
+        self._tools = None
+
+    async def list_tools(self):
+        try:
+            result = await self._client.list_tools()
+            if (result.next_cursor is not None or len(result.tools)!=len(TOOL_NAMES)
+                    or {tool.name for tool in result.tools}!=set(TOOL_NAMES)):
+                raise MCPBoundaryError("invalid_response")
+            self._tools = result.tools
+            return list(self._tools)
+        except Exception:
+            raise MCPBoundaryError("protocol_error") from None
+
+    async def call(self,name,arguments=None):
+        args = {} if arguments is None else arguments
+        error = argument_error(name,args)
+        if error:
+            return failure(error)
+        try:
+            _safe(args,self._secret)
+            if self._tools is None:
+                await self.list_tools()
+            # Use underlying SDK session once. No high-level claim/input or
+            # header-mismatch re-list/retry loop for mutation requests.
+            result = await self._client.session.call_tool(name,args,read_timeout_seconds=8)
+            return checked_response(name,result,self._selected,self._secret)
+        except ProjectError as exc:
+            return failure(exc.code)
+        except Exception:
+            return failure("protocol_error")
+
+
+@asynccontextmanager
+async def open_project_client(settings,selected_project,*,create_name=None,save_grant=None):
+    """Spawn a scoped child; host determines permission and actual acceptance.
+
+    No model may call this factory or alter the private scope. No dotenv read.
+    The child receives only standard OS env, no provider API key.
+    """
+    if save_grant is not None and not isinstance(save_grant,SaveGrant):
+        raise MCPBoundaryError("invalid_grant")
+    scope = build_scope(settings,selected_project,create_name,save_grant)
+    data = canonical(scope).encode("utf-8")
+    if len(data)>MAX_SCOPE_BYTES:
+        raise MCPBoundaryError("invalid_scope")
+    try:
+        # SDK merges its own OS allowlist even when env={}; reject a configured
+        # credential embedded in an inherited value instead of leaking it.
+        _safe(get_default_environment(),settings.api_key)
+        with tempfile.TemporaryDirectory(prefix="planforge-mcp-") as directory:
+            path = Path(directory).resolve()/"scope.json"
+            fd = os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+            with os.fdopen(fd,"wb") as stream:
+                stream.write(data)
+            params = StdioServerParameters(command=sys.executable,
+                args=["-E","-s","-m","planforge.mcp_server","--scope",str(path)],
+                cwd=ROOT,env={})
+            async with Client(params,read_timeout_seconds=8) as client:
+                yield ProjectMCPClient(client,selected_project,settings.api_key,path)
+    except (ProjectError,MCPBoundaryError):
+        raise
+    except Exception:
+        raise MCPBoundaryError("protocol_error") from None
