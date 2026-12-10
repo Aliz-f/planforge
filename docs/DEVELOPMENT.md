@@ -1,6 +1,6 @@
 # Development environment — locked Python and planned web toolchain
 
-> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is temporary legacy fallback. Existing native backend and data contracts remain. WEB.1 provides the accepted local API; React and cutover pending.
+> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is temporary legacy fallback. Existing native backend and data contracts remain. WEB.0–4 are integrated on main through PR #115. WEB.5 (#116, draft PR #117) adds compiled same-origin serving, browser/security checks, consolidated dashboard and pre-Docker integration corrections. Owner real-provider selected-project acceptance and legacy retirement remain gates; Phase 05 (#12) is not started.
 
 
 Canonical sources: pyproject.toml (direct dependencies and supported Python), uv.lock (resolved dependencies), .python-version (Python 3.12). uv creates .venv automatically. Do not commit .venv. CI uses uv 0.13.9; use the same release where practical, or a compatible uv release that accepts the committed lock without changes. Use the same lock on all team machines and CI; Python patch updates within 3.12 are permitted.

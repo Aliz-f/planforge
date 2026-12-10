@@ -1,9 +1,27 @@
 # Architecture — accepted native backend and approved web target
 
-> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is temporary legacy fallback. Existing native backend and data contracts remain. WEB.1 local FastAPI service accepted; React and final cutover remain pending.
+> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is temporary legacy fallback. Existing native backend and data contracts remain. WEB.0–4 are integrated on main through PR #115. WEB.5 (#116, draft PR #117) adds compiled same-origin serving, browser/security checks, consolidated dashboard and pre-Docker integration corrections. Owner real-provider selected-project acceptance and legacy retirement remain gates; Phase 05 (#12) is not started.
 
 
-## Current implemented architecture
+## Current integrated web candidate
+
+```mermaid
+flowchart LR
+ B[Local browser: React dashboard] -->|same-origin typed API / SSE| H[FastAPI + compiled SPA]
+ H --> W[Workspace bridge]
+ C[CLI or legacy fallback] --> W
+ W --> M[Single RunManager owner]
+ M --> A[Native agents + deterministic validation]
+ A --> R[Local Markdown TF-IDF retrieval]
+ A --> L[Lehmus Chat Completions]
+ M --> J[(Execution journal)]
+ M -->|trusted scoped stdio| P[MCP subprocess]
+ P --> D[(Immutable project revisions)]
+```
+
+CLI, web and legacy adapters share contracts, not concurrent ownership. Dashboard selects projects/runs and links to exact execution/roadmap; diagnostics never confer save authority. Phase 05 must retain this boundary, see [pre-Docker audit](PRE_DOCKER_AUDIT.md).
+
+## Native core architecture
 
 ```mermaid
 flowchart TD

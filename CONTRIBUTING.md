@@ -68,4 +68,4 @@ Phases 01.7 #51–54 and 02 #6/#7/#85 accepted; pre-Phase 03 audit #88 and Phase
 ## Current frontend migration
 Owner approved Figma redesign (#104, ADR-061). Start each WEB stage from passing current main; preserve rejected #103 source without merging. Python remains uv-only; JS uses npm ci and committed generated package-lock.json once WEB.2 starts. See PHASE_04_WEB.md and WEB_API.md for stage gates. No legacy deletion or claim of UI acceptance until replacement functional parity and owner evidence; CLI and native backend remain stable.
 
-Before WEB.2, verify #108/#109 pre-frontend audit exact PR and merged-main CI, source retention and generated OpenAPI equality. See [audit](docs/PRE_WEB2_AUDIT.md). Preserve original history and native save authority.
+The historical pre-WEB.2 audit #108/#109 is accepted. Before Phase 05, verify final WEB.5 owner acceptance, legacy retirement and exact PR/main CI; see [pre-Docker audit](docs/PRE_DOCKER_AUDIT.md). See [audit](docs/PRE_WEB2_AUDIT.md). Preserve original history and native save authority.

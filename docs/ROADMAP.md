@@ -9,7 +9,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | 01.7 | Accepted | Execution journal, run controls, native tools | #51–54 and #71 integrated; PR #76 302 tests; standard and targeted live gates passed |
 | 02 | Accepted | RAG knowledge and retrieval | #6/#7/#85 accepted; PR #86, 357 tests, 748 docs/11,942 chunks, 90% Hit@5, native live passed |
 | 03 | #88 consistency audit accepted | MCP + SQLite durable project memory | #8/#9/#10 accepted; PR #95, 428 tests and live revision history |
-| 04 | After 01.7/02/03 | Figma-approved React + FastAPI workspace | Legacy 04.1–3 integrated; #104 WEB.0 accepted (#105, 465 tests); WEB.1 accepted (#106, 472 tests), #108/#109 audit gate before WEB.2 |
+| 04 | After 01.7/02/03 | Figma-approved React + FastAPI workspace | Legacy 04.1–3 integrated; WEB.0–4 accepted; WEB.5 #116 pre-Docker audit and final owner acceptance |
 | 05 | After 04 | Docker and both databases volume | Not started |
 | 06 | After integration | Operational/security/semantic evaluation | Not started |
 | 07 | After 06 | Report, agent table, submission | Not started |

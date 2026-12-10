@@ -1,6 +1,6 @@
 # Configuration contract
 
-Copy .env.example to .env; OS environment overrides dotenv. Run from the repository root with uv run --locked; uv manages Python and dependencies, while load_settings() loads application dotenv explicitly. Do not use uv --env-file for unrelated processes or expose credentials to MCP. Only planforge/config.py reads app environment. Relative paths resolve to repo root. Unknown settings ignored. New settings need schema, example, docs and tests. Never commit credentials, pass API key to MCP subprocess, or log secrets. Planned Phase 05 Docker maps data dir to volume and binds localhost; no container is implemented yet.
+Copy .env.example to .env; OS environment overrides dotenv. Run from the repository root with uv run --locked; uv manages Python and dependencies, while load_settings() loads application dotenv explicitly. Do not use uv --env-file for unrelated processes or expose credentials to MCP. Only planforge/config.py reads app environment. Relative paths resolve to repo root. Unknown settings ignored. New settings need schema, example, docs and tests. Never commit credentials, pass API key to MCP subprocess, or log secrets. Planned Phase 05 Docker persists both databases and the stable lock in one data volume. Host publication must remain loopback-only; container listener/network design requires explicit Phase 05 validation. No container is implemented yet. See [pre-Docker audit](PRE_DOCKER_AUDIT.md).
 
 | Variable | Type | Default / required | Accepted range/format | Consumer |
 |---|---|---|---|---|

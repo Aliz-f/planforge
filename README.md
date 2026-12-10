@@ -2,7 +2,7 @@
 
 A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current milestone:** Phases 00–03 (including 01.6, 01.7 and 02.3) functionally accepted; normal provider smoke and broader semantic/operational evaluation remain Phase 06 work. Local native RAG has 748 documents / 11,942 chunks after the explicit import; the owner measured 90% document-anchor Hit@5 and a complete native run with three exact imported citations and Critic approval. The Phase 02 runtime passed 357 offline tests; pre-Phase 03 audit #88 passed 368 tests and is merged. Phase 03.1 standalone versioned SQLite project repository is accepted (#8, PR #91, 395 tests); scoped MCP stdio is accepted (#9, PR #93, 407 tests); supervisor memory integration is accepted (#10, PR #95, 428 tests, live revision 1 → 2 and immutable history verified); Pre-UI consistency audit #97 / PR #98 hardens storage, capture and protocol boundaries; see [audit](docs/PRE_PHASE_04_AUDIT.md) and its live CI/merge state. Phase 04.1 local Streamlit shell is integrated (PR #99, 451 PR/main tests and actual owner browser execution). Phase 04.2 execution inspector is integrated (PR #100, 459 PR/main tests); Phase 04.3 project workspace integrated (PR #101); the historical main save/navigation AppTest failure was corrected in #105 (465 tests). Owner approved Figma redesign: Phase 04 now migrates to React + TypeScript and FastAPI (#104), with Streamlit retained temporarily until parity. [Migration plan](docs/PHASE_04_WEB.md) and [Figma](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). Local API accepted in #106 (472 tests on PR and main); Pre-WEB.2 audit #108 / PR #109 is the current gate; see [audit](docs/PRE_WEB2_AUDIT.md). React follows verified audit integration. Docker follows cutover. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
+**Current milestone:** Phases 00–03 functionally accepted; WEB.0–4 are integrated on main through PR #115. WEB.5 (#116, draft PR #117) adds compiled same-origin serving, browser/security checks, consolidated dashboard and pre-Docker integration corrections. Owner real-provider selected-project acceptance and legacy retirement remain gates; Phase 05 (#12) is not started. See [current status](docs/STATUS.md), [verification](docs/VERIFICATION.md), [pre-Docker audit](docs/PRE_DOCKER_AUDIT.md) and [WEB.5 acceptance](docs/WEB5_ACCEPTANCE.md).
 
 ## Implemented capabilities
 
@@ -99,7 +99,7 @@ Use an unused ID, review before approval, and check persistence status independe
 
 ## Temporary legacy interactive application (Phase 04)
 
-The approved custom frontend is planned in [PHASE_04_WEB.md](docs/PHASE_04_WEB.md). Until WEB.5 cutover, the existing Streamlit app is a fallback and CLI remains supported. Do not run both managers on the same journal.
+The approved custom frontend migration is documented in [PHASE_04_WEB.md](docs/PHASE_04_WEB.md). Until WEB.5 cutover, the existing Streamlit app is a fallback and CLI remains supported. Do not run both managers on the same journal.
 
 On the passing Phase 04.3 branch or integrated main, use the same local `.env` and locked environment as the CLI:
 
