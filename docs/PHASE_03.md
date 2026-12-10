@@ -22,3 +22,5 @@ Offline tests first: create/get/list and history, fresh reopen and separate proc
 Implementation: planforge/memory.py and tests/test_memory.py; existing project path config tightened to reject redirects before resolution. No new package, actual data file, or runtime integration. Tests-first commit authored before implementation; no preimplementation test run claimed. Full CI is the acceptance gate.
 
 Review hardening before acceptance: schema inventory excludes only literal SQLite reserved sqlite_ names (not SQL LIKE wildcard matches); an actual separate Python process reopens and saves a synthetic project revision, then parent verifies both revisions. No provider or actual user data.
+
+Initial exact PR CI 48504279628 ran 392 tests; one failure identified a real gap: already JSON-escaped configured credential in a name was escaped a second time during container serialization and missed. Corrected repository guard to inspect individual decoded strings/keys as well as serialized data; added nested candidate/evidence regression for literal and ASCII/Unicode escaped spellings. No claim of arbitrary secret detection. Rerun exact full CI.

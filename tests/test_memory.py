@@ -334,3 +334,20 @@ print(json.dumps({"old":old,"new":new}))
         with sqlite3.connect(self.path) as db:
             db.execute("CREATE TABLE sqliteX_extra (id INTEGER)")
         self.error("incompatible_schema",self.repo.list)
+
+    def test_escaped_nested_credentials_rejected(self):
+        secret = 'nonascii-ä\\\"secret'
+        repo = ProjectRepository(self.path,secret=secret)
+        repo.create("p1","One")
+        for spelling in (secret,json.dumps(secret,ensure_ascii=False)[1:-1],
+                         json.dumps(secret,ensure_ascii=True)[1:-1]):
+            with self.subTest(spelling=spelling):
+                c = sample()
+                c["tasks"][0]["acceptance_criteria"] = [spelling]
+                self.error("unsafe_project_data",repo.save,"p1",0,c,capacity_hours=10,run_id=RUN1)
+                c = sample()
+                c["architecture"]["source_ids"] = [SOURCE["id"]]
+                self.error("unsafe_project_data",repo.save,"p1",0,c,capacity_hours=10,run_id=RUN1,
+                           known_source_ids=frozenset({SOURCE["id"]}),
+                           knowledge_sources=[{**SOURCE,"text":spelling}])
+        self.assertEqual(repo.get("p1")["revision"],0)

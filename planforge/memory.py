@@ -108,7 +108,25 @@ def _now():
 
 
 def _safe(value,secret):
+    if not secret:
+        return
+
+    def inspect(item):
+        # Check decoded fields as well as serialized objects. Re-encoding
+        # an already escaped credential can otherwise hide its spelling.
+        if isinstance(item,str):
+            if contains_configured_secret(item,secret):
+                raise ProjectError("unsafe_project_data")
+        elif isinstance(item,dict):
+            for key,child in item.items():
+                inspect(key)
+                inspect(child)
+        elif isinstance(item,(list,tuple)):
+            for child in item:
+                inspect(child)
+
     try:
+        inspect(value)
         if contains_configured_secret(value,secret):
             raise ProjectError("unsafe_project_data")
     except (ValueError,TypeError,OverflowError,RecursionError):
