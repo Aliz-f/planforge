@@ -9,6 +9,8 @@ from planforge.clarification import MAX_ANSWER_CHARS, valid_answer
 from planforge.ui.workspace import get_process_workspace, WorkspaceError
 from planforge.ui.inspector import render_inspector, replay_page
 from planforge.ui.plan_views import render_plan
+from planforge.ui.presentation import apply_style, TEMPLATES, heading
+from planforge.ui.dashboard import dashboard
 from planforge.ui.project_page import projects_page, history_page, save_controls, operation_notice
 
 ACTIVE = frozenset(("queued","running","cancelling","finalizing"))
@@ -195,8 +197,9 @@ def _status_panel(workspace):
 def main():
     st.set_page_config(page_title="PlanForge",page_icon="🛠",layout="wide")
     _initialize()
-    st.title("PlanForge")
-    st.caption("Local AI-assisted software project planning")
+    apply_style()
+    st.title("PlanForge",anchor=False)
+    st.caption("AI planning workspace · local and private by design")
     try:
         workspace = get_workspace()
     except (WorkspaceError,ValueError):
@@ -206,7 +209,8 @@ def main():
     # Apply navigation changes before widget creation; fragment reruns must
     # not mutate an already instantiated widget's value.
     for source,target in (("pf_next_project","pf_project"),("pf_next_page","pf_page"),
-                          ("pf_next_request","pf_request_text"),("pf_next_replay","pf_replay_run")):
+                          ("pf_next_request","pf_request_text"),("pf_next_replay","pf_replay_run"),
+                          ("pf_next_capacity","pf_capacity")):
         if source in st.session_state:
             st.session_state[target] = st.session_state.pop(source)
     if st.session_state.pf_error:
@@ -219,9 +223,10 @@ def main():
     phase = st.session_state.pf_phase
     locked = pending or phase in ACTIVE or phase=="waiting_for_input"
     with st.sidebar:
-        st.header("Workspace")
-        page = st.radio("Navigation",["Planner","Projects","Run history","Execution inspector","Help & settings"],key="pf_page")
-        st.caption("Single local user · localhost")
+        st.header("Workspace",anchor=False)
+        page = st.radio("Navigation",["Planner","Overview","Projects","Run history","Execution inspector","Help & settings"],key="pf_page")
+        st.caption("LOCAL WORKSPACE · single user")
+        st.caption("Selected execution: "+(st.session_state.pf_run[:12] if st.session_state.pf_run else "None"))
         st.caption("Provider credential configured" if settings.api_key else "Provider credential not configured")
         st.caption("Projects · immutable revisions · run history")
         st.caption("Execution inspector · live and retained journal")
@@ -248,6 +253,9 @@ def main():
                 st.rerun(scope="app")
             st.info("Operation in progress. Do not submit it again.")
         st.fragment(run_every=0.5)(pending_panel)()
+        return
+    if page=="Overview":
+        dashboard(workspace)
         return
     if page=="Projects":
         projects_page(workspace,_command,locked=locked)
@@ -284,10 +292,19 @@ def main():
         st.warning("Configure LEHMUS_API_KEY locally in .env to enable planning.")
     if settings.api_mode!="chat_completions":
         st.warning("Select the validated Chat Completions mode in .env.")
-    st.subheader("Planning request")
+    heading("Planning request","Describe the outcome, mandatory requirements and constraints. Starting a run never saves a project.")
+    if not locked and project is None:
+        with st.expander("Request templates"):
+            template = st.selectbox("Example request",list(TEMPLATES),key="pf_template")
+            st.caption("Loading a template replaces the draft and capacity; it does not start a run.")
+            if st.button("Load template",key="pf_load_template"):
+                request_text,hours = TEMPLATES[template]
+                st.session_state.pf_next_request=request_text[:settings.max_input_chars]
+                st.session_state.pf_next_capacity=float(hours)
+                st.rerun()
     with st.form("pf_request"):
         request = st.text_area("Project goal, mandatory features and constraints",
-            max_chars=settings.max_input_chars,height=160,disabled=locked,key="pf_request_text",
+            max_chars=settings.max_input_chars,height=200,disabled=locked,key="pf_request_text",
             placeholder="Describe the software you want to build and its constraints.")
         capacity = st.number_input("Available effort (hours)",min_value=0.1,value=30.0,
                                    step=1.0,disabled=locked,key="pf_capacity")
@@ -296,7 +313,7 @@ def main():
         interactive = b.checkbox("Allow clarification questions",disabled=locked or project is not None,key="pf_interactive")
         modes = ["metadata"] if settings.journal_mode=="metadata" else ["detailed","metadata"]
         mode = st.selectbox("Journal capture",modes,disabled=locked,key="pf_capture")
-        st.caption("Detailed capture stores redacted project text locally. Metadata omits message/artifact payloads.")
+        st.caption("Detailed capture stores redacted project text locally. Metadata omits message/artifact payloads. Critic adds an independent review; selected projects always use additive continuation.")
         disabled = locked or not settings.api_key or settings.api_mode!="chat_completions"
         a,b = st.columns(2)
         start = a.form_submit_button("Start planning",type="primary",disabled=disabled)

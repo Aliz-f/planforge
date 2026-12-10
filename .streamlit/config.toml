@@ -9,3 +9,7 @@ gatherUsageStats = false
 
 [theme]
 primaryColor = "#2563EB"
+font = "sans serif"
+baseRadius = "0.65rem"
+showWidgetBorder = true
+showSidebarBorder = true
