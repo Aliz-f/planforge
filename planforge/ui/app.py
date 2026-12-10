@@ -123,7 +123,8 @@ def _status_panel(workspace):
         turns = counters.get("charged_model_turns")
         st.caption("Recorded tool requests: "+str(metrics.get("tool_requests","Unavailable"))+
                    " · Model turns: "+str(metrics.get("model_turns","Unavailable")))
-        if isinstance(tools,int) and isinstance(turns,int):
+        if (isinstance(tools,int) and isinstance(turns,int) and
+                isinstance(limits.get("max_tool_calls"),int) and isinstance(limits.get("max_model_turns"),int)):
             st.caption("Remaining native tool budget: "+str(max(0,limits["max_tool_calls"]-tools))+
                        " · Model turn budget: "+str(max(0,limits["max_model_turns"]-turns)))
     elif state in ACTIVE:

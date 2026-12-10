@@ -142,6 +142,23 @@ class WorkspaceTests(unittest.TestCase):
             self.assertEqual(metrics["validations_ok"],1)
             self.assertEqual(worker.query("runs")[0]["run_id"],rid)
 
+    def test_existing_project_native_read_does_not_save(self):
+        repo = ProjectRepository.from_settings(self.settings)
+        before = repo.create("p1","Synthetic task manager")
+        with local_gateway("critic_fixed") as (gateway,_):
+            gateway.memory_calls = [("get_project",{})]
+            worker = self.workspace(settings=replace(self.settings,base_url=gateway.base_url))
+            rid = worker.submit("start","Plan selected project",
+                RunOptions(10,critic_enabled=True,project_id="p1"),new_id()).result(5)
+            final = self.terminal(worker,rid)
+            self.assertIsNone(gateway.failure)
+            self.assertEqual(final["result"]["status"],"complete",final)
+            self.assertEqual(final["result"]["base_revision"],0)
+            self.assertEqual(final["run"]["project_id"],"p1")
+            self.assertEqual(final["result"]["critic_review"]["verdict"],"approve")
+            self.assertEqual(repo.get("p1"),before)
+            self.assertEqual(len(worker.query("runs")),1)
+
     def test_close_releases_lease_without_replaying(self):
         async def runner(*args,**kwargs):
             await asyncio.sleep(30)

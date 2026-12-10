@@ -100,3 +100,27 @@ class AppTests(unittest.TestCase):
         self.assertEqual(len(calls),2)
         self.assertEqual(calls[1],[[{"question":"Which database?","answer":"SQLite"}]])
         self.assertEqual(len(worker.query("runs")),2)
+
+    def test_reconnect_and_retry_explicit_resupplied_request(self):
+        calls = []
+        async def runner(request,*args,**kwargs):
+            calls.append(request)
+            return failure()
+        at,worker = self.app(runner)
+        at.text_area[0].set_value("Original synthetic request")
+        self.button(at,"Start planning").click().run()
+        self.refresh_until(at,lambda:any(m.label=="Run state" and m.value=="Incomplete" for m in at.metric))
+        original = worker.query("runs")[0]["run_id"]
+        other = AppTest.from_file(str(ROOT/"app.py"),default_timeout=15).run()
+        self.assertFalse(other.exception)
+        self.button(other,"Open run").click().run()
+        self.refresh_until(other,lambda:any(m.label=="Run state" and m.value=="Incomplete" for m in other.metric))
+        self.assertEqual(other.text_area[0].value,"")
+        self.assertEqual(calls,["Original synthetic request"])
+        other.text_area[0].set_value("Explicit revised request")
+        self.button(other,"Retry selected run").click().run()
+        self.refresh_until(other,lambda:len(worker.query("runs"))==2 and
+            any(m.label=="Run state" and m.value=="Incomplete" for m in other.metric))
+        self.assertEqual(calls,["Original synthetic request","Explicit revised request"])
+        child = worker.query("runs")[0]["run_id"]
+        self.assertEqual(worker.query("snapshot",child)["run"]["parent_run_id"],original)
