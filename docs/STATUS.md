@@ -93,3 +93,8 @@ Owner review.zip shows revision 1 completed (121.822s, 56,511 tokens, native Cri
 ### Demo provider-timeout follow-up
 
 Owner review(1).zip: three created projects, four saved plans (Task Manager 2/2, Library 2/3), all seven snapshot digests independently matched; Library revision 3 failed with provider_attempt_timeout at 62.869s, 3 model/transport attempts, 2 responses, 1 transport error, zero retries and validation callbacks. Prior context fix head e9939d4 passed all three CI workflows 48653190631/48653190729/48653190692. Demo-only existing timeout settings enlarged to minimum 120s per attempt/420s per run; explicit resume accepts matching settled timeout record with native terminal transport evidence, no replay of saves or automatic workflow retry. No global setting/API/schema/dependency change; candidate CI and live continuation pending. See DEMO_SAMPLES.md.
+
+
+### WEB.5 first live browser save verified, restart helper repair
+
+Owner uploaded isolated project/execution SQLite and log. Both DB quick_check OK; project web5-acceptance revision 1, exact recorded plan/snapshot fields and native MCP consent/commit match. Helper exited OSError after clean first service shutdown, likely old socket probe TIME_WAIT (reproduced errno 98 locally, SO_REUSEADDR fixes; exact original errno unknown). Scoped helper fix and --resume for original revision-1 workspace, preserving no-replay boundary. All five demo seed projects completed previously; actual browser revision 2, comparisons, CLI parity and exact candidate CI pending. See WEB5_ACCEPTANCE.md; no legacy removal/merge yet.

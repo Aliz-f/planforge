@@ -4,11 +4,13 @@ The owner generates and explicitly saves each plan in the compiled browser UI.
 Local GETs and CLI read-only commands verify the exact native evidence. The
 isolated stores and private service log are retained for diagnosis on failure.
 """
+import argparse
 from contextlib import contextmanager
 import hashlib
 import http.client
 import json
 import os
+from pathlib import Path
 import re
 import socket
 import subprocess
@@ -17,6 +19,10 @@ import tempfile
 import time
 
 from planforge.config import ROOT, load_settings
+from planforge.journal import JournalError
+from planforge.journal_store import JournalStore
+from planforge.memory import ProjectRepository, ProjectError
+from planforge.run_manager import WorkspaceLease
 
 PROJECT = "web5-acceptance"
 FIELDS = ("requirements", "assumptions", "architecture", "tasks",
@@ -171,12 +177,22 @@ def digest(record):
                                      separators=(",", ":"), allow_nan=False).encode()).hexdigest()
 
 
+def probe_port(port):
+    # Uvicorn uses SO_REUSEADDR. Match it so closed HTTP connections in
+    # TIME_WAIT cannot prevent a deliberate restart. An active listener
+    # still prevents binding; never use SO_REUSEPORT.
+    with socket.socket() as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            sock.bind(("127.0.0.1", port))
+        except OSError as exc:
+            raise AcceptanceError(f"Local port probe failed (errno {exc.errno}); close any active listener") from None
+
+
 @contextmanager
 def service(settings, folder):
     port = settings.ui_port
-    # Refuse an existing listener; never connect to or stop another owner.
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", port))
+    probe_port(port)
     with (folder / "service.log").open("ab") as log:
         proc = subprocess.Popen([sys.executable, "-m", "planforge.api", "--serve-ui"],
                                 cwd=ROOT, stdout=log, stderr=log)
@@ -217,7 +233,52 @@ def pause(message):
     input("\n" + message + "\nPress Enter when complete (Ctrl-C aborts): ")
 
 
-def main():
+def resume_first(settings):
+    """Verify the exact retained revision-1 state, never replay a write."""
+    for path in (settings.db_path, settings.journal_db_path):
+        require(path.is_file() and not path.is_symlink() and path.resolve() == path,
+                "Resume requires the original two isolated databases")
+    lease = WorkspaceLease(settings.journal_db_path)
+    lease.acquire()
+    try:
+        repo = ProjectRepository.from_settings(settings, read_only=True)
+        require(len(repo.list()) == 1, "Resume requires exactly the acceptance project")
+        first = repo.get(PROJECT)
+        require(first["revision"] == 1 and repo.get_revision(PROJECT, 1) == first
+                and repo.get_revision(PROJECT, 0)["run_id"] is None,
+                "Resume requires a committed revision 1 and no later save")
+        store = JournalStore.from_settings(settings)
+        rows = store.list_runs(limit=100)
+        require(len(rows) == 3 and all(r["project_id"] == PROJECT for r in rows),
+                "Resume requires exactly creation, first plan and first save")
+        rid = first["run_id"]
+        planning = store.export_run(rid)
+        creates = [r for r in rows if r["settings_snapshot"].get("operation") == "create_project"]
+        saves = [r for r in rows if r["settings_snapshot"].get("operation") == "save_project_plan"
+                 and r["parent_run_id"] == rid]
+        require(len(creates) == len(saves) == 1, "Missing exact creation or save operation")
+        creation = store.export_run(creates[0]["run_id"])
+        check_journal(creation, creates[0]["run_id"], PROJECT)
+        require(successful_tool(creation, "create_project"), "Native create evidence missing")
+        ref = planning["run"]["summary"]["result_artifact_id"]
+        artifacts = [a for a in planning["artifacts"] if a["artifact_id"] == ref
+                     and a["kind"] == "plan_result" and a["redactions"] == 0 and a["omissions"] == 0]
+        require(len(artifacts) == 1, "Exact unmodified recorded plan unavailable")
+        require(planning["run"]["settings_snapshot"].get("provider") == "lehmus"
+                and first["capacity_hours"] == 30, "Unexpected first acceptance run settings")
+        evidence = verify_saved(first, artifacts[0]["payload"], planning,
+                                store.export_run(saves[0]["run_id"]), critic=True, rag=True)
+        evidence["plan_provenance"] = "recorded_after_restart"
+        return first, rid, evidence
+    finally:
+        lease.release()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--resume", type=Path,
+                        help="Continue an original isolated WEB.5 workspace with exactly revision 1 committed")
+    args = parser.parse_args(argv)
     folder = None
     try:
         require(sys.stdin.isatty(), "Run this owner-only guide in an interactive terminal")
@@ -228,7 +289,13 @@ def main():
         data = ROOT / "data"
         require(not data.is_symlink() and data.resolve() == data, "Data root must not be redirected")
         data.mkdir(exist_ok=True, mode=0o700)
-        folder = ROOT / tempfile.mkdtemp(prefix="web5-owner.", dir=data)
+        if args.resume:
+            folder = args.resume.absolute()
+            require(folder.parent == data and folder.name.startswith("web5-owner.")
+                    and folder.is_dir() and folder.resolve() == folder,
+                    "Resume requires an original isolated data/web5-owner.* directory")
+        else:
+            folder = ROOT / tempfile.mkdtemp(prefix="web5-owner.", dir=data)
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
@@ -242,20 +309,26 @@ def main():
                 "Configure the official Lehmus Chat Completions provider locally first")
         print("Isolated stores:", folder)
         print("Checkout:", head)
-        with service(settings, folder):
-            require(api(port, "/projects") == [], "Fresh project store was not empty")
-            require(api(port, "/workspace")["provider_ready"], "Local provider configuration unavailable")
+        if args.resume:
+            first, rid1, evidence1 = resume_first(settings)
+            print("Verified existing revision 1 from recorded native evidence; no save replay.")
             print("Open http://127.0.0.1:" + str(port))
-            pause("Create project ID web5-acceptance, name WEB5 Acceptance, detailed capture. "
-                  "Continue revision 0. Request: Design a small Python Flask task manager using SQLite, "
-                  "with task creation and listing. Retrieve local guidance on safe SQLite concurrent writes. "
-                  "Use 30 hours, enable Independent review, generate and inspect the completed roadmap, "
-                  "RAG and Critic evidence. Do not save yet. The success notice may remain visible.")
-            rid1, live1 = live_plan(port, PROJECT, 0)
-            pause("Save & export: explicitly approve and save the exact live plan as revision 1. Wait for committed outcome.")
-            first = api(port, "/projects/" + PROJECT)
-            require(first["revision"] == 1 and first["run_id"] == rid1, "First saved revision mismatch")
-            evidence1 = saved_evidence(port, first, live1, critic=True, rag=True)
+        else:
+            with service(settings, folder):
+                require(api(port, "/projects") == [], "Fresh project store was not empty")
+                require(api(port, "/workspace")["provider_ready"], "Local provider configuration unavailable")
+                print("Open http://127.0.0.1:" + str(port))
+                pause("Create project ID web5-acceptance, name WEB5 Acceptance, detailed capture. "
+                      "Continue revision 0. Request: Design a small Python Flask task manager using SQLite, "
+                      "with task creation and listing. Retrieve local guidance on safe SQLite concurrent writes. "
+                      "Use 30 hours, enable Independent review, generate and inspect the completed roadmap, "
+                      "RAG and Critic evidence. Do not save yet. The success notice may remain visible.")
+                rid1, live1 = live_plan(port, PROJECT, 0)
+                pause("Save & export: explicitly approve and save the exact live plan as revision 1. Wait for committed outcome.")
+                first = api(port, "/projects/" + PROJECT)
+                require(first["revision"] == 1 and first["run_id"] == rid1, "First saved revision mismatch")
+                evidence1 = saved_evidence(port, first, live1, critic=True, rag=True)
+            evidence1["plan_provenance"] = "live_before_restart"
         with service(settings, folder):
             require(api(port, "/projects/" + PROJECT + "/revisions/1") == first,
                     "Saved revision did not survive service restart")
@@ -265,7 +338,8 @@ def main():
             recorded = api(port, "/runs/" + rid1 + "/recorded-result")
             require(recorded["run"]["run_id"] == rid1 and recorded["provenance"] == "recorded",
                     "Historical exact recorded result unavailable")
-            pause("Reload the browser. Inspect saved revision 1 and its retained execution. Continue "
+            pause("Open or reload http://127.0.0.1:" + str(port) +
+                  ". Inspect saved revision 1 and its retained execution. Continue "
                   "the saved project additively: preserve all existing requirements, decisions, stack "
                   "and architecture pattern; add a mandatory task-search feature and its implementation/testing. "
                   "Use 45 hours and enable Independent review. Generate and inspect, but do not save yet.")
@@ -283,12 +357,13 @@ def main():
                 "CLI snapshots differ from the actual browser API snapshots")
         print(json.dumps({"checkout": head, "provider": "official Lehmus endpoint configured",
                           "evidence": [evidence1, evidence2], "restart_verified": True,
+                          "resumed_revision_1": bool(args.resume),
                           "revision_1_sha256": digest(first),
                           "revision_1_unchanged": True, "revision_2_sha256": digest(second),
                           "cli_parity": True, "owner_browser_inspection_reported": True}, indent=2))
         print("Owner acceptance checks passed. Share only the summary, not private stores or logs.")
         return 0
-    except (AcceptanceError, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError,
+    except (AcceptanceError, JournalError, ProjectError, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError,
             http.client.HTTPException, KeyboardInterrupt, EOFError) as exc:
         # Never echo unexpected exception contents or response payloads.
         print("Acceptance incomplete:", str(exc) if isinstance(exc, AcceptanceError)

@@ -1,11 +1,26 @@
 """Negative regression checks for the owner acceptance verifier, never live evidence."""
+import socket
 import unittest
 from copy import deepcopy
 
-from scripts.web5_owner_acceptance import AcceptanceError, check_journal, verify_additive
+from scripts.web5_owner_acceptance import AcceptanceError, check_journal, verify_additive, probe_port
 
 
 class OwnerAcceptanceTests(unittest.TestCase):
+    def test_port_probe_allows_closed_connections_but_rejects_active_listener(self):
+        with socket.socket() as server:
+            server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            server.bind(("127.0.0.1", 0))
+            port = server.getsockname()[1]
+            server.listen()
+            with self.assertRaises(AcceptanceError):
+                probe_port(port)
+            with socket.create_connection(("127.0.0.1", port), timeout=2) as client:
+                accepted, _ = server.accept()
+                accepted.close()  # server initiates close; retain TIME_WAIT
+                self.assertEqual(client.recv(1), b"")
+        probe_port(port)
+
     def test_journal_rejects_missing_or_mixed_terminal_evidence(self):
         journal = {"run": {"run_id": "r", "project_id": "p", "state": "completed",
                            "outcome": "complete", "capture_mode": "detailed", "journal_status": "complete"},
