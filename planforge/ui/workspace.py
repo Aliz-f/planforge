@@ -92,6 +92,45 @@ class Workspace:
             if action=="cancel":
                 manager.cancel(*args)
                 return None
+            if action=="create_project":
+                project_id,name,mode = args
+                return await manager.create_project(project_id,name,capture_mode=mode)
+            if action=="save_project":
+                run_id,approved = args
+                return await manager.save_project_plan(run_id,approved=approved)
+            if action=="journal_delete":
+                return manager.maintain_journal("delete",run_id=args[0],confirmed=args[1])
+            if action=="journal_purge":
+                return manager.maintain_journal("purge",confirmed=args[0])
+            if action=="idle":
+                return manager.workspace_idle()
+            if action=="journal_health":
+                return {**manager.store.health(),"retention_days":manager.store.policy.retention_days,
+                        "max_runs":manager.store.policy.max_runs}
+            if action=="project_revision":
+                try:
+                    repo = ProjectRepository.from_settings(self.settings,read_only=True)
+                    value = repo.get(args[0]) if args[1] is None else repo.get_revision(args[0],args[1])
+                except ProjectError:
+                    raise WorkspaceError("Project revision unavailable.") from None
+                if contains_configured_secret(value,self.settings.api_key):
+                    raise WorkspaceError("Project revision contains sensitive data.")
+                return value
+            if action=="compare_run":
+                # Atomic retained export, reduced to summary and exact linked
+                # artifact. Never turn a historical result into a live receipt.
+                data = manager.store.export_run(args[0])
+                row = data["run"]
+                if row["state"] in ("queued","running","cancelling"):
+                    raise WorkspaceError("Select terminal runs for comparison.")
+                summary = row.get("summary") or {}
+                ref = summary.get("metadata",summary).get("result_artifact_id")
+                artifact = next((a for a in data["artifacts"] if a["artifact_id"]==ref
+                                  and a["kind"]=="plan_result"),None)
+                value = {"run":row,"artifact":artifact}
+                if contains_configured_secret(value,self.settings.api_key):
+                    raise WorkspaceError("Recorded comparison contains sensitive data.")
+                return value
             if action=="snapshot":
                 value = manager.inspect_live(*args)
                 if value is not None and contains_configured_secret(value,self.settings.api_key):
@@ -153,7 +192,7 @@ class Workspace:
                 raise WorkspaceError("Local workspace is closed.") from None
 
     def query(self,action,*args):
-        if action not in ("snapshot","projects","runs","inspection","journal_export","journal_runs"):
+        if action not in ("snapshot","projects","runs","inspection","journal_export","journal_runs","idle","journal_health","project_revision","compare_run"):
             raise WorkspaceError("Only read commands may be polled.")
         try:
             return self.submit(action,*args).result(timeout=5)

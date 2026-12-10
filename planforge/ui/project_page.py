@@ -1,0 +1,222 @@
+"""Trusted workspace actions and retained diagnostic history."""
+from __future__ import annotations
+
+import streamlit as st
+
+from planforge.ui.workspace import WorkspaceError
+from planforge.ui.inspection import TERMINAL, mapping, journal_bytes
+from planforge.ui.plan_views import render_plan, plan_delta, visible_diff
+
+
+def operation_notice(result):
+    if not result:
+        return
+    operation = result.get("operation")
+    if operation=="delete":
+        (st.success if result.get("deleted") else st.warning)(
+            "Journal record deleted." if result.get("deleted") else "Record missing or protected; nothing deleted.")
+        return
+    if operation=="purge":
+        st.info(f"Retention applied: {result['removed']} terminal journal records removed.")
+        return
+    status = result.get("status")
+    if status=="committed":
+        st.success(f"Project operation committed: {result['project_id']} · revision {result['revision']}")
+    else:
+        st.warning("Project operation status: "+str(status))
+        if result.get("error_code"):
+            st.text("Error: "+str(result["error_code"]))
+        if result.get("error_code")=="revision_conflict":
+            st.info("Reload the current revision, then generate a fresh continuation. Never overwrite or replay this save.")
+        elif status in ("unknown","error","cancelled"):
+            st.info("Inspect project revisions and the operation journal before any new action. Do not replay an uncertain write.")
+    if result.get("journal_run_id"):
+        st.text("Operation journal: "+result["journal_run_id"])
+    if result.get("journal_status")=="failed":
+        st.warning("Operation journal failed; inspect storage before further writes.")
+
+
+def save_controls(snapshot,workspace,command):
+    row = snapshot["run"]
+    result = snapshot["result"]
+    rid = row["run_id"]
+    st.subheader("Save accepted project plan")
+    st.text(f"Project: {row['project_id']} · Base revision: {result.get('base_revision','Unavailable')}")
+    if not snapshot.get("save_available"):
+        st.info("No unused live save permission or workspace is busy. Inspect current project revisions before another planning run.")
+        return
+    st.caption("Review the plan above, then explicitly authorize this exact candidate. The existing MCP revision check prevents overwriting a newer revision.")
+    with st.form("save-"+rid):
+        consent = st.checkbox("I reviewed this exact plan and authorize saving a new project revision.",key="consent-"+rid)
+        clicked = st.form_submit_button("Save new revision",disabled=st.session_state.pf_pending is not None)
+    if clicked:
+        if consent:
+            command(workspace,"save_project",rid,True)
+        else:
+            st.warning("Explicit save consent is required.")
+
+
+def _idle(workspace):
+    try:
+        return workspace.query("idle")
+    except WorkspaceError:
+        return False
+
+
+def projects_page(workspace,command,*,locked):
+    st.header("Project workspace")
+    idle = not locked and _idle(workspace)
+    with st.expander("Create project",expanded=False):
+        with st.form("create-project"):
+            ident = st.text_input("Project ID",max_chars=64)
+            name = st.text_input("Project name",max_chars=200)
+            modes = ["metadata"] if workspace.settings.journal_mode=="metadata" else ["detailed","metadata"]
+            mode = st.selectbox("Creation journal capture",modes)
+            submitted = st.form_submit_button("Create project",disabled=not idle)
+        if submitted:
+            if not ident.strip() or not name.strip():
+                st.warning("Provide a project ID and name.")
+            else:
+                command(workspace,"create_project",ident,name,mode)
+    try:
+        rows = workspace.query("projects")
+    except WorkspaceError as exc:
+        st.warning(str(exc))
+        return
+    if not rows:
+        st.info("No saved projects. Create a project, then plan against revision zero.")
+        return
+    labels = {r["id"]:f"{r['name']} · revision {r['revision']}" for r in rows}
+    selected = st.selectbox("Saved project",list(labels),format_func=labels.get,key="project-workspace")
+    try:
+        current = workspace.query("project_revision",selected,None)
+        latest = current["revision"]
+        revision = st.number_input("Inspect revision",min_value=0,max_value=latest,value=latest,
+                                   step=1,key="revision-"+selected)
+        record = current if revision==latest else workspace.query("project_revision",selected,revision)
+    except WorkspaceError as exc:
+        st.warning(str(exc))
+        return
+    st.text(f"Project: {selected} · Revision {revision} of {latest}")
+    st.text("Updated: "+record["updated_at"])
+    if record.get("run_id"):
+        st.text("Accepted planning run: "+record["run_id"])
+    if st.button("Continue current revision in Planner",disabled=not idle,key="continue-"+selected):
+        st.session_state.pf_next_project = selected
+        st.session_state.pf_next_page = "Planner"
+        st.session_state.pf_next_request = ""
+        st.rerun()
+    st.caption("Continuation always loads the current revision through native MCP. Inspecting an older revision does not roll back or change it.")
+    render_plan(record,namespace=f"saved-{selected}-{revision}",saved=True)
+    if latest>0:
+        st.subheader("Compare immutable revisions")
+        a,b = st.columns(2)
+        before = a.number_input("Before revision",min_value=0,max_value=latest,value=max(0,latest-1),
+                                step=1,key="before-"+selected)
+        after = b.number_input("After revision",min_value=0,max_value=latest,value=latest,
+                               step=1,key="after-"+selected)
+        try:
+            left = workspace.query("project_revision",selected,before)
+            right = workspace.query("project_revision",selected,after)
+            st.dataframe(plan_delta(left,right),hide_index=True,width="stretch")
+            st.code(visible_diff(left,right),language="diff")
+        except WorkspaceError as exc:
+            st.warning(str(exc))
+
+
+def _artifact_plan(data):
+    a = data.get("artifact") or {}
+    row = data["run"]
+    result = mapping(a.get("payload"))
+    if (row["state"]=="completed" and row["journal_status"]!="failed"
+        and a.get("validation_status")=="accepted" and a.get("omissions")==0
+        and result.get("status")=="complete" and mapping(result.get("validation")).get("valid") is True):
+        return result
+    return None
+
+
+def _metrics(row):
+    summary = mapping(row.get("summary"))
+    return mapping(mapping(summary.get("metadata",summary)).get("metrics"))
+
+
+def history_page(workspace,command,*,locked):
+    st.header("Run history and comparison")
+    try:
+        rows = workspace.query("journal_runs")
+        health = workspace.query("journal_health")
+    except WorkspaceError as exc:
+        st.warning(str(exc))
+        return
+    st.caption("Most recent 100 retained runs; diagnostic history is separate from project revisions.")
+    a,b,c = st.columns(3)
+    states = a.multiselect("Run states",sorted({r["state"] for r in rows}))
+    projects = b.multiselect("Project IDs",sorted({r["project_id"] for r in rows if r["project_id"] is not None}))
+    modes = c.multiselect("Capture modes",sorted({r["capture_mode"] for r in rows}))
+    day = st.text_input("UTC date prefix (YYYY-MM-DD)",max_chars=10)
+    rows = [r for r in rows if (not states or r["state"] in states)
+            and (not projects or r["project_id"] in projects)
+            and (not modes or r["capture_mode"] in modes)
+            and (not day or r["created_at"].startswith(day))]
+    st.dataframe(rows,hide_index=True,width="stretch")
+    terminal = [r for r in rows if r["state"] in TERMINAL]
+    labels = {r["run_id"]:f"{r['created_at']} · {r['state']} · {r['run_id'][:12]}" for r in rows}
+    if rows:
+        selected = st.selectbox("Inspect run",list(labels),format_func=labels.get,key="history-open")
+        if st.button("Open execution inspector"):
+            st.session_state.pf_next_replay = selected
+            st.session_state.pf_next_page = "Execution inspector"
+            st.rerun()
+    if terminal:
+        st.subheader("Compare retained terminal runs")
+        ids = [r["run_id"] for r in terminal]
+        a,b = st.columns(2)
+        before = a.selectbox("Before run",ids,index=min(1,len(ids)-1),format_func=labels.get)
+        after = b.selectbox("After run",ids,format_func=labels.get)
+        try:
+            left = workspace.query("compare_run",before)
+            right = workspace.query("compare_run",after)
+            m1,m2 = _metrics(left["run"]),_metrics(right["run"])
+            fields = ("wall_duration_ms","model_turns","tool_requests","tool_error","transport_attempts","transport_retries")
+            def val(v):
+                return str(v) if type(v) in (int,float) else "Unavailable"
+            st.table([{"Metric":k,"Before":val(m1.get(k)),"After":val(m2.get(k))} for k in fields]+[
+                {"Metric":"total_token_count","Before":val(mapping(m1.get("token_usage")).get("total_token_count")),
+                 "After":val(mapping(m2.get("token_usage")).get("total_token_count"))}])
+            p1,p2 = _artifact_plan(left),_artifact_plan(right)
+            if p1 is not None and p2 is not None:
+                st.caption("Comparison uses stored redacted artifacts, not live save permission.")
+                st.dataframe(plan_delta(p1,p2),hide_index=True,width="stretch")
+                st.code(visible_diff(p1,p2),language="diff")
+            else:
+                st.info("One or both complete visible plan artifacts are unavailable; metrics only.")
+            if p2 is not None:
+                st.warning("Recorded plan exports are redacted diagnostic copies and may contain private text.")
+                st.download_button("Download recorded plan JSON",journal_bytes(p2),
+                    file_name=f"recorded-{after}.json",mime="application/json",on_click="ignore")
+                st.download_button("Download recorded plan Markdown",p2["markdown"],
+                    file_name=f"recorded-{after}.md",mime="text/markdown",on_click="ignore")
+        except WorkspaceError as exc:
+            st.warning(str(exc))
+    st.subheader("Local journal retention")
+    st.json(health,expanded=False)
+    st.caption("Retention settings are operator configuration. Apply the current policy explicitly; project revisions are never deleted here.")
+    idle = not locked and _idle(workspace)
+    with st.form("journal-retention"):
+        confirmed = st.checkbox("I understand expired terminal journal records may be permanently removed.")
+        purge = st.form_submit_button("Apply retention policy",disabled=not idle)
+    if purge:
+        if confirmed:
+            command(workspace,"journal_purge",True)
+        else:
+            st.warning("Explicit confirmation required.")
+    if terminal:
+        with st.form("journal-delete"):
+            target = st.selectbox("Terminal journal to delete",[r["run_id"] for r in terminal],format_func=labels.get)
+            confirm = st.text_input("Type the exact run ID to confirm deletion",max_chars=64)
+            delete = st.form_submit_button("Delete journal record",disabled=not idle)
+        if delete:
+            if confirm==target:
+                command(workspace,"journal_delete",target,True)
+            else:
+                st.warning("Exact run ID confirmation required.")

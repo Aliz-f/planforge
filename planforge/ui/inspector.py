@@ -5,7 +5,7 @@ import streamlit as st
 
 from planforge.ui.inspection import (JournalView, TERMINAL, MESSAGE_KINDS, TOOL_KINDS,
     FEEDBACK_KINDS, USAGE_KEYS, mapping, payload, filtered, observed_spans, graph_dot,
-    observed_metrics, comparable_artifacts, artifact_diff, historical_result, journal_bytes)
+    observed_metrics, comparable_artifacts, artifact_diff, historical_result, journal_bytes, journal_jsonl)
 from planforge.ui.workspace import WorkspaceError
 
 PAGE_SIZE = 12
@@ -237,6 +237,10 @@ def render_inspector(workspace,run_id,*,namespace="inspect"):
                 exported = workspace.query("journal_export",run_id)
                 st.download_button("Download journal JSON",journal_bytes(exported),
                     file_name=f"journal-{run_id}.json",mime="application/json",key=scope+"-download",on_click="ignore")
+                st.download_button("Download journal JSONL",journal_jsonl(exported),
+                    file_name=f"journal-{run_id}.jsonl",mime="application/x-ndjson",key=scope+"-jsonl",on_click="ignore")
+                st.download_button("Download run summary JSON",journal_bytes(exported["run"]),
+                    file_name=f"summary-{run_id}.json",mime="application/json",key=scope+"-summary",on_click="ignore")
             except WorkspaceError:
                 st.warning("Journal export unavailable.")
 

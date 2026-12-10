@@ -18,3 +18,7 @@ Issue #55 / draft PR #100; branch feat/p04-02-execution-inspector. Base main 988
 New offline tests cover cursor batching, atomic artifact association, deduplication/expiry, observed graph and blocked/open spans, filtering, missing/partial metrics, metadata and redaction, same-kind diffs, actual native four-agent loopback and exact replay/export after worker restart without new transport, live cursor read and active export rejection. Streamlit AppTest covers retained-run navigation, activity search, artifact diff, unavailable metrics, download preparation and incremental live events. Exact PR CI and actual owner browser acceptance pending; see LOCAL_VALIDATION.md. Tests use synthetic fixtures/temporary DB only.
 
 Manual: offline replay of existing #11 journal, compare exported JSON, verify exact prior timing and accessibility; one new actual Lehmus execution with observed live updates and final replay. No requirement to re-save projects. Full project workspace/history comparison, consent-bound create/save and plan exports remain #56.
+
+## Integration
+
+Owner requested consolidated local acceptance after Phase 04.3. Exact final head 83bf989b2885877ffc624ed00dc001630fa8130b CI 48530336138 passed 459 tests in 72.764s; PR #100 standard merge 924dfa5e4f7a83109bc6a6bd68bf277529313ab3, exact source second parent retained, main CI 48532114269 passed. #55 remains open until actual combined browser acceptance; no fresh provider call or manual timing/layout/accessibility claim. #56 starts from this merged main.
