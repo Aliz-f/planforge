@@ -1,81 +1,10 @@
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Pagination } from "@/components/ui/Pagination";
-import type { Project } from "@/preview/types/domain";
-import { useNavigate } from "react-router";
-
-export function ProjectLibrary({ projects }: { projects: Project[] }) {
-  const navigate = useNavigate();
-
-  return (
-    <Card className="p-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-semibold text-ink">Your projects</h2>
-          <p className="mt-2 text-xs text-slate">
-            Current immutable revision and linked accepted planning run
-          </p>
-        </div>
-        <Pagination label="Projects" />
-      </div>
-      {projects.map((project) => (
-        <article key={project.id} className="mt-3 rounded-[9px] border border-line bg-canvas p-3.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="text-[17px] font-semibold text-ink">{project.name}</h3>
-            <Badge>Revision {project.revision}</Badge>
-          </div>
-          <p className="mt-2 text-[13px] text-slate">
-            {project.plannedTasks} planned tasks · {project.estimatedHours} h ·{" "}
-            {project.architecture} · accepted run {project.acceptedRun}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2.5">
-            <Button
-              variant="teal"
-              className="w-40"
-              onClick={() =>
-                navigate(
-                  `/projects/${project.id}/runs/${project.acceptedRun.replace("#", "")}/roadmap/overview`,
-                )
-              }
-            >
-              Open roadmap
-            </Button>
-            <Button
-              variant="secondary"
-              className="w-[170px]"
-              onClick={() => navigate(`/planning/new?context=project&project=${project.id}`)}
-            >
-              Continue project
-            </Button>
-            <Button
-              variant="secondary"
-              className="w-[170px]"
-              onClick={() =>
-                navigate(
-                  `/projects/${project.id}/runs/${project.acceptedRun.replace("#", "")}/execution/overview`,
-                )
-              }
-            >
-              Review execution
-            </Button>
-            <Button
-              variant="secondary"
-              className="w-[170px]"
-              onClick={() =>
-                navigate(
-                  `/projects/${project.id}/revisions/compare?before=1&after=${project.revision}`,
-                )
-              }
-            >
-              Compare revisions
-            </Button>
-          </div>
-        </article>
-      ))}
-      <p className="mt-3 text-[11px] text-slate">
-        Saved projects and diagnostic executions are different records.
-      </p>
-    </Card>
-  );
+import {Badge} from "@/components/ui/Badge";
+import {Button} from "@/components/ui/Button";
+import {Card} from "@/components/ui/Card";
+import {Pagination} from "@/components/ui/Pagination";
+import type {Project} from "@/preview/types/domain";
+import {useNavigate,useSearchParams} from "react-router";
+export function ProjectLibrary({projects}:{projects:Project[]}){
+  const navigate=useNavigate(),[params,setParams]=useSearchParams(),selected=projects.find(p=>p.id===params.get("project"));
+  return <Card className="p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Your projects</h2><p className="mt-2 text-xs text-slate">Current immutable revisions and linked accepted planning runs.</p></div><Button disabled>Create project</Button></div><div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"><div><Pagination label="Projects"/><div className="mt-3 space-y-2">{projects.map(p=><article key={p.id} className={"rounded-lg border p-3 "+(selected?.id===p.id?"border-teal bg-teal-soft":"border-line bg-canvas")}><button className="w-full text-left" aria-pressed={selected?.id===p.id} onClick={()=>setParams({project:p.id})}><span className="block font-semibold">{p.name}</span><span className="mt-1 block text-xs text-slate">Revision {p.revision}{selected?.id===p.id?" · Selected project":""}</span></button></article>)}</div></div><div className="min-w-0 rounded-lg border border-line p-4">{selected?<><p className="text-xs font-semibold text-slate">Selected project · {selected.id}</p><div className="mt-3 flex flex-wrap items-center gap-2"><h3 className="font-semibold">{selected.name}</h3><Badge>Revision {selected.revision}</Badge></div><p className="mt-2 text-sm">{selected.plannedTasks} planned tasks · {selected.estimatedHours} h · {selected.architecture}</p><p className="mt-2 text-xs text-slate">Accepted run: {selected.acceptedRun}</p><div className="mt-3 flex flex-wrap gap-2"><Button onClick={()=>navigate("/planning/new?context=project&project="+selected.id)}>Continue latest revision</Button><Button variant="secondary" onClick={()=>navigate("/projects/"+selected.id+"/runs/"+selected.acceptedRun.replace("#","")+"/roadmap/overview")}>Open saved roadmap</Button><Button variant="secondary" onClick={()=>navigate("/history")}>Project runs</Button><Button variant="secondary" onClick={()=>navigate("/projects/"+selected.id+"/runs/"+selected.acceptedRun.replace("#","")+"/execution/overview")}>Inspect accepted run</Button><Button variant="secondary" onClick={()=>navigate("/projects/"+selected.id+"/revisions/compare?before=1&after="+selected.revision)}>Compare revisions</Button></div></>:<><h3 className="font-semibold">Select a project</h3><p className="mt-2 text-sm text-slate">Choose a saved project to review its roadmap or continue planning. Preview creation is disabled.</p></>}</div></div><p className="mt-3 text-xs text-slate">Synthetic preview only. Opening a record does not start agents.</p></Card>;
 }

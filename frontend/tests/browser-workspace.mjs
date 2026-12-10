@@ -86,8 +86,9 @@ try{
   await contains("Seed project 10");
   await evaluate("[...document.querySelectorAll('nav')].find(x=>x.getAttribute('aria-label')==='Projects pagination').querySelectorAll('button')[0].click()");
   await contains("Seed project 00");
+  await until(async()=>await evaluate("(()=>{const b=[...document.querySelectorAll('main article button')].find(x=>x.textContent.includes('Seed project 01'));if(!b)return false;b.click();return true;})()"),"select exact project row");await contains("Selected project · seed-01");await until(async()=>await evaluate("document.activeElement?.getAttribute('aria-label')==='Project details'"),"selected project detail focus");
   await click("Create project");await contains("Create a saved project");await fill("Project ID","browser-project");await fill("Project name","Browser project");
-  await twice("Create saved project");await contains("Project operation: committed.");await click("Open project");await contains("Selected project · browser-project");await contains("No accepted planning run");await click("Dismiss");
+  await twice("Create saved project");await contains("Project operation: committed.");await click("Open project");await contains("Selected project · browser-project");await contains("Accepted run: None");await click("Dismiss");
   await click("Open saved roadmap");await contains("Browser project · revision 0");assert.equal(await evaluate("location.pathname"),"/projects/browser-project/revisions/0/roadmap");
   await click("Continue latest revision");await contains("Browser project · current revision 0");
   assert.equal(await evaluate("([...document.querySelectorAll('label')].find(x=>x.textContent.includes('Clarification')).querySelector('input')).disabled"),true);

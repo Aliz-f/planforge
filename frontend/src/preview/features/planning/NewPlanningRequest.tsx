@@ -1,5 +1,4 @@
 import { PlaceholderPage } from "@/components/layout/PlaceholderPage";
-import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
@@ -76,37 +75,11 @@ function PlanningRequestPreview({ initialExisting }: { initialExisting: boolean 
   }
 
   return (
-    <div className="mx-auto max-w-[1208px] p-5 pt-16 sm:p-7">
-      <PageHeader
-        crumb="Start a new plan"
-        title="Start a new plan"
-        description="Choose a context, describe what to build and follow the run through the two dedicated workspaces."
-      />
-      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[
-          ["01  Describe", "Goal & constraints"],
-          ["02  Generate", "Execution Studio"],
-          ["03  Review", "Project Roadmap"],
-          ["04  Keep", "Save or export"],
-        ].map(([title, detail], index) => (
-          <div
-            key={title}
-            className={`min-h-[92px] rounded-[10px] border border-line p-3 ${
-              index === 0 ? "bg-brand-soft" : "bg-white"
-            }`}
-          >
-            <p className={`text-[15px] font-semibold ${index === 0 ? "text-brand" : "text-ink"}`}>
-              {title}
-            </p>
-            <p className="mt-1 text-xs text-slate">{detail}</p>
-          </div>
-        ))}
-      </div>
-      <div className="mt-3.5 grid items-start gap-3.5 lg:grid-cols-[minmax(0,736px)_minmax(280px,402px)]">
+    <div className="max-w-[900px]">
         <Card className="p-4">
           <h2 className="text-xl font-semibold">Your project request</h2>
           <p className="mt-2 text-xs text-slate">
-            Start standalone, or continue the latest saved revision.
+            Describe a standalone idea, or continue a saved project. Review the roadmap and execution after generation. Saving always requires explicit approval.
           </p>
           <form className="mt-3.5 space-y-3.5" onSubmit={submit} noValidate>
             <fieldset>
@@ -203,8 +176,6 @@ function PlanningRequestPreview({ initialExisting }: { initialExisting: boolean 
             </Button>
           </form>
         </Card>
-        <WorkflowExplainer />
-      </div>
       <Dialog open={submitted} title="Preview request prepared" onClose={() => setSubmitted(false)}>
         <p className="text-sm leading-6 text-slate">
           This frontend preview validated the request but did not call an AI provider, create a
@@ -280,51 +251,3 @@ function Toggle({
   );
 }
 
-function WorkflowExplainer() {
-  const steps = [
-    [
-      "01  Agents collaborate",
-      "Supervisor coordinates the architect, planner, validation tools and optional Critic.",
-      "brand",
-    ],
-    [
-      "02  Execution Studio",
-      "See actual messages, tools, results, errors and candidate changes.",
-      "brand",
-    ],
-    [
-      "03  Project Roadmap",
-      "Review the Gantt chart, tasks, requirements and risk register.",
-      "teal",
-    ],
-    [
-      "04  Save or export",
-      "Only an explicit approved save creates an immutable project revision.",
-      "teal",
-    ],
-  ] as const;
-  return (
-    <Card className="p-4">
-      <h2 className="text-xl font-semibold">What happens next</h2>
-      <p className="mt-2 text-xs text-slate">Two views, one planning run</p>
-      <div className="mt-3 space-y-3">
-        {steps.map(([title, text, tone]) => (
-          <div
-            key={title}
-            className={`min-h-[103px] rounded-[9px] p-3 ${tone === "brand" ? "bg-brand-soft" : "bg-teal-soft"}`}
-          >
-            <p
-              className={`text-[15px] font-semibold ${tone === "brand" ? "text-brand" : "text-teal"}`}
-            >
-              {title}
-            </p>
-            <p className="mt-1.5 text-xs text-slate">{text}</p>
-          </div>
-        ))}
-      </div>
-      <p className="mt-3 text-[11px] text-slate">
-        Starting a run never saves a project automatically.
-      </p>
-    </Card>
-  );
-}

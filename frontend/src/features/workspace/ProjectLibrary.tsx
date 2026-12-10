@@ -1,5 +1,5 @@
 import {ReadableIdentity,LocalDateTime} from "../../components/ui/ReadableIdentity";
-import {useCallback,useEffect,useState,type FormEvent} from "react";
+import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import {Link,useSearchParams} from "react-router";
 import {Card} from "../../components/ui/Card";
 import {Button} from "../../components/ui/Button";
@@ -15,7 +15,8 @@ import type {WorkspaceInfo} from "../../api/client";
 export function ProjectLibrary(){
   const [search,setSearch]=useSearchParams();
   const ids=search.getAll("project"),id=ids.length===1&&validIdentity(ids[0])?ids[0]:null;
-  const [createOpen,setCreateOpen]=useState(false);
+  const [createOpen,setCreateOpen]=useState(false),detailPanel=useRef<HTMLDivElement>(null),focusDetails=useRef(false);
+  useEffect(()=>{if(id&&focusDetails.current){focusDetails.current=false;detailPanel.current?.focus({preventScroll:true});detailPanel.current?.scrollIntoView({block:"nearest"});}},[id]);
   const load=useCallback((cursor:string|null,signal:AbortSignal)=>api.projects({limit:PAGE_SIZE,...(cursor?{after_id:cursor}:{})},signal),[]);
   const page=useKeyset(load,projectIdentity,"project-library");
   const command=useCommandState();
@@ -25,8 +26,8 @@ export function ProjectLibrary(){
     {createOpen&&<CreateProjectForm/>}
     {ids.length>0&&!id&&<StatePanel type="error" title="Invalid project selection" message="Select an exact project from the library."/>}
     <div className="mt-4 grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"><div className="min-w-0"><KeysetNav {...page} label="Projects"/>
-    <ReadState state={page.state} refresh={page.reset} emptyTitle="No saved projects on this page">{rows=><div className="mt-3 space-y-2">{rows.map(row=><article key={row.id} className={"min-w-0 rounded-lg border p-3 "+(id===row.id?"border-teal bg-teal-soft":"border-line bg-canvas")}><button type="button" aria-pressed={id===row.id} onClick={()=>{const params=new URLSearchParams(search);params.set("project",row.id);setSearch(params);}} className="w-full min-w-0 text-left"><span className="block min-w-0 [overflow-wrap:anywhere] font-semibold">{row.name}</span><span className="mt-1 block text-xs text-slate">Revision {row.revision}{id===row.id?" · Selected project":""}</span><span className="mt-1 block text-xs text-slate"><LocalDateTime value={row.updated_at}/></span></button></article>)}</div>}</ReadState></div>
-    <div className="min-w-0 xl:sticky xl:top-4">{id?<ProjectDetail key={id} id={id}/>:<div className="rounded-lg border border-line bg-canvas p-4"><h3 className="font-semibold">Select a project</h3><p className="mt-2 text-sm text-slate">Choose a saved project to open its roadmap, continue planning, or compare revisions. Create a project if you want to keep a revision history.</p></div>}</div></div>
+    <ReadState state={page.state} refresh={page.reset} emptyTitle="No saved projects on this page">{rows=><div className="mt-3 space-y-2">{rows.map(row=><article key={row.id} className={"min-w-0 rounded-lg border p-3 "+(id===row.id?"border-teal bg-teal-soft":"border-line bg-canvas")}><button type="button" aria-pressed={id===row.id} onClick={()=>{if(id===row.id){detailPanel.current?.focus();return;}focusDetails.current=true;const params=new URLSearchParams(search);params.set("project",row.id);setSearch(params);}} className="w-full min-w-0 text-left"><span className="block min-w-0 [overflow-wrap:anywhere] font-semibold">{row.name}</span><span className="mt-1 block text-xs text-slate">Revision {row.revision}{id===row.id?" · Selected project":""}</span><span className="mt-1 block text-xs text-slate"><LocalDateTime value={row.updated_at}/></span></button></article>)}</div>}</ReadState></div>
+    <div ref={detailPanel} tabIndex={-1} role="region" aria-label="Project details" className="min-w-0 xl:sticky xl:top-4">{id?<ProjectDetail key={id} id={id}/>:<div className="rounded-lg border border-line bg-canvas p-4"><h3 className="font-semibold">Select a project</h3><p className="mt-2 text-sm text-slate">Choose a saved project to open its roadmap, continue planning, or compare revisions. Create a project if you want to keep a revision history.</p></div>}</div></div>
     <p className="mt-3 text-xs text-slate">Project snapshots and diagnostic executions are different records. Opening either never starts a run.</p>
   </Card>;
 }

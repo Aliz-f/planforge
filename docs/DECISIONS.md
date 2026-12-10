@@ -216,3 +216,7 @@ Standard run 87836a0a48e2488490e911d3ad8af295 completed; targeted 8109f1d3407c46
 ## ADR-074 — Readable architecture references
 
 2026-12-10, #116 candidate. Render explicit requirement and chunk IDs in recorded architecture prose as interactive requirement labels and numbered source references, matched only to unique exact records in the same plan. Number by first prose appearance then remaining declared/recorded IDs, not retrieval rank. Never infer a replacement or claim unsupported provenance. Unresolved/ambiguous references remain inspectable. Read-only inline detail with keyboard focus/return, exact original rationale and source text on demand; no modification to stored plan, export, runtime or save authority.
+
+## ADR-075 — Single dashboard entry for project planning and run browsing
+
+2026-12-10, #116 candidate. Owner requested fewer competing navigation routes. Use Dashboard and Settings as global destinations, with Projects, Runs and New plan inside a shared dashboard shell. Preserve existing exact URL addresses and deep-link selection routes for compatibility, but remove implicit current-run navigation and redundant action cards. Open execution and roadmap from the explicit selected record, with contextual return/cross-links. Project list selects one detail pane; no auto-run, auto-save, hidden project association or changed receipt authority. Preserve the approved Figma baseline and provide a new editable navigation revision page in the same file. Offline regressions and owner live acceptance required.
