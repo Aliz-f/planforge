@@ -108,3 +108,20 @@ test("invalid SSE frame cannot advance or trigger fallback",async()=>{
   await assert.rejects(async()=>{for await(const _ of observeRun(api,state,new AbortController().signal))void _;},e=>e.code==="invalid_event_page");
   assert.equal(state.cursor,0);assert.equal(calls,1);
 });
+
+ test("overlapping workspace reads cannot erase or roll back command authorization",async()=>{
+  const pending=[],tokens=[];const api=new PlanForgeApi(async(url,init)=>{
+    if(url.endsWith("workspace"))return new Promise((resolve,reject)=>pending.push({resolve,reject}));
+    tokens.push(init.headers["X-PlanForge-CSRF"]);return json({run_id:"run_a",accepted:true},202);
+  });
+  const initial=api.workspace();pending.shift().resolve(json(workspace));await initial;
+  const older=api.workspace(),newer=api.workspace();
+  await api.start(start);assert.deepEqual(tokens,[workspace.csrf_token]);
+  const next="new_synthetic_csrf_token_12345";pending[1].resolve(json({...workspace,csrf_token:next}));await newer;
+  pending[0].resolve(json(workspace));await older;pending.length=0;
+  await api.start(start);assert.equal(tokens.at(-1),next);
+  const failed=api.workspace();pending.shift().reject(new Error("aborted read"));await assert.rejects(failed);
+  await api.start(start);assert.equal(tokens.at(-1),next);
+  const cleared=api.workspace();api.clearAuthorization();pending.shift().resolve(json(workspace));await cleared;
+  await assert.rejects(api.start(start),e=>e.code==="csrf_required"&&!e.outcomeUnknown);
+});

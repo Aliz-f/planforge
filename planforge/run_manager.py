@@ -422,6 +422,11 @@ class RunManager:
         if confirmed is not True:
             raise ManagerError("Explicit journal maintenance confirmation required")
         if action=="delete":
+            # Keep the same protection for API, legacy UI and other trusted
+            # callers: an unused live acceptance must not be discarded by a
+            # single-record deletion. Explicit retention remains separate.
+            if self.save_available(run_id):
+                raise ManagerError("Journal record has an unused live save receipt")
             deleted = self.store.delete_run(run_id,confirm=True)
             return {"operation":"delete","deleted":deleted,"run_id":run_id}
         if action=="purge":
