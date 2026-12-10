@@ -24,6 +24,7 @@ from planforge.validation import validate_plan
 from planforge.provider_transport import ProviderPolicy
 from planforge.memory import _id, ProjectError
 from planforge.project_read import open_project_read_session, READ_TOOLS
+from planforge.project_actions import AcceptedProjectPlan
 
 
 def _result(status: Status, capacity, reason, next_action, *, state=None, validation=None,
@@ -187,7 +188,7 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
         # The validated provider factory and SDK are used only after preflight.
         async with asyncio.timeout(settings.run_timeout_seconds), AsyncExitStack() as stack:
             if project_id is not None:
-                remaining = settings.max_input_chars-len(request)
+                remaining = settings.max_input_chars-len(json.dumps({"request":request},ensure_ascii=True))
                 if remaining < 1:
                     return finish("incomplete",capacity,"No context budget for selected project.",
                                   "Shorten the request.",state=state)
@@ -327,9 +328,13 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                                "Retry the planning run.", state=state, validation=failed,
                                recovery_code=state.recovery_hint())
             state.check_deadline()
-            return finish("complete", capacity, "Plan passed structural and execution checks.",
+            result = finish("complete", capacity, "Plan passed structural and execution checks.",
                            "Review assumptions and estimates before implementation.",
                            state=state, validation=checked, candidate=cast(PlanCandidate,draft))
+            if project_id is not None:
+                state.memory_acceptance = AcceptedProjectPlan.from_native(
+                    state,draft,capacity,run_context.run_id)
+            return result
     except TimeoutError:
         if state.blocked is None:
             state.blocked = "Execution deadline exceeded"

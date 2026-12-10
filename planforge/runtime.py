@@ -89,6 +89,7 @@ class RunState:
         self.project_id = project_id
         self.project_read_session = None
         self.memory_baseline = None
+        self.memory_acceptance = None
         self.capture = capture
         self.provider_policy = None
         if capture is not None:
@@ -986,7 +987,7 @@ class BoundTools(FunctionMiddleware):
                     response = {"ok":False,"data":None,"error_code":"invalid_mcp_result"}
                 if capture is not None:
                     capture.raw_tool_result(response,result_metadata={
-                        "protocol":"mcp_stdio","protocol_result_observed":receipt is not None})
+                        "protocol":"mcp_stdio","host_result_observed":receipt is not None})
                     if receipt is not None:
                         meta = {"stage":"mcp_protocol","tool_name":name,
                                 "protocol":"mcp_stdio","protocol_ok":receipt["protocol_ok"],
