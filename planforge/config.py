@@ -97,7 +97,7 @@ class Settings:
         level = e.get("PLANFORGE_LOG_LEVEL", "INFO")
         if level not in {"DEBUG", "INFO", "WARNING", "ERROR"}:
             raise ValueError("PLANFORGE_LOG_LEVEL is invalid")
-        journal_db = _path(e, "PLANFORGE_JOURNAL_DB_PATH", "data/execution.sqlite3", "data")
+        journal_db = _path(e, "PLANFORGE_JOURNAL_DB_PATH", "data/execution.sqlite3", "data", reject_redirect=True)
         if journal_db.suffix not in {".db", ".sqlite3"} or journal_db == db:
             raise ValueError("PLANFORGE_JOURNAL_DB_PATH must be a separate .db or .sqlite3")
         mode = e.get("PLANFORGE_JOURNAL_MODE", "detailed")
