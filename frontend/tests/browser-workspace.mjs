@@ -46,13 +46,13 @@ async function fill(label,value){
 async function twice(label){
   await until(async()=>await evaluate("(()=>{const e=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==="+JSON.stringify(label)+"&&!x.disabled&&x.getClientRects().length);if(!e)return false;e.click();e.click();return true;})()"),"double click "+label);
 }
-async function inspectAdmitted(expectedProject){
+async function inspectAdmitted(expectedProject,clarification=false){
   await contains("Open execution");
   await click("Open execution");await contains("Recorded state:");
   const path=await evaluate("location.pathname");
   assert.match(path,expectedProject?new RegExp("^/projects/"+expectedProject+"/runs/[a-z0-9_-]+/execution$"):/^\/runs\/[a-z0-9_-]+\/execution$/);
   await until(async()=>{if((await text()).includes("Recorded state: incomplete"))return true;await evaluate("[...document.querySelectorAll('button')].find(x=>x.textContent==='Refresh recorded state')?.click()");return false;},"terminal incomplete");
-  await contains("Execution incomplete");await click("Dismiss");
+  await contains(clarification?"Clarification required":"Execution incomplete");await click("Dismiss");
   await cdp("Page.reload");await contains("Recorded state: incomplete");
   assert.equal(await evaluate("location.pathname"),path);
   return path;
@@ -103,7 +103,7 @@ try{
   await go(standaloneRun+"/overview");await contains("Recorded state: incomplete");await contains("Retained settled record");await contains("Agent collaboration map");await contains("RequirementsEngineer");await contains("Agent activity");
   await click("Event stream");await contains("matching loaded records");await until(async()=>await evaluate("document.querySelector('ol button')!==null"),"retained events");
   await evaluate("document.querySelector('ol button').click()");await contains("Captured payload (inert)");await capture("03-events");
-  await click("Messages");await contains("Observable message records");await contains("Selected message");assert.equal(await evaluate("document.querySelectorAll('main pre').length"),1,"only selected diagnostic envelope remains");await click("Raw JSON");await contains("Selected message");await click("Readable");await capture("04-messages");
+  await click("Messages");await contains("Observable message records");await contains("Selected message");assert.equal(await evaluate("document.querySelectorAll('main pre').length"),1,"only selected diagnostic envelope remains");assert.ok(!(await text()).includes("LONG_SYSTEM_FIXTURE"));await evaluate("[...document.querySelectorAll('label')].find(l=>l.textContent.includes('Include system and SDK')).querySelector('input').click()");await fill("Search sequence, actor or role","system");await contains("Selected message");await until(async()=>await evaluate("!![...document.querySelectorAll('main ol button')].find(b=>b.textContent.includes('system'))"),"system observation available on explicit inclusion");await evaluate("[...document.querySelectorAll('main ol button')].find(b=>b.textContent.includes('system')).click()");await contains("LONG_SYSTEM_FIXTURE");await fill("Search sequence, actor or role","");await evaluate("[...document.querySelectorAll('label')].find(l=>l.textContent.includes('Include system and SDK')).querySelector('input').click()");await click("Raw JSON");await contains("Selected message");await click("Readable");await capture("04-messages");
   await click("Tools & knowledge");await contains("Native tool calls");await contains("Knowledge and MCP evidence");await contains("search_knowledge");await evaluate("[...document.querySelectorAll('button')].find(x=>x.textContent.includes('search_knowledge')).click()");await contains("Actual captured envelope");await contains("test-chunk");await contains("Captured excerpt");await contains("<img data-planforge-probe");assert.equal(await evaluate("document.querySelector('[data-planforge-probe]')===null&&window.__planforgeProbe===undefined"),true,"untrusted retrieval text remains inert");await capture("05-tools");
   await click("Changes & review");await contains("Recorded artifacts and exact references");
   const beforeArtifact=await evaluate("[...document.querySelectorAll('main select')][0].options[1].value");await fill("Before",beforeArtifact);
@@ -126,7 +126,7 @@ try{
   await go("/planning/new?context=standalone");await contains("Standalone plan · not linked");
   await fill("Goal, mandatory features and constraints","Synthetic browser clarification");await fill("Available effort (hours)","10");
   await evaluate("[...document.querySelectorAll('label')].find(x=>x.textContent.includes('Clarification')).querySelector('input').click()");
-  await twice("Generate plan");const questionPath=await inspectAdmitted(null);await click("Live");await contains("Current clarification questions");await fill("1. Which database?","SQLite");
+  await twice("Generate plan");const questionPath=await inspectAdmitted(null,true);await click("Live");await contains("Current clarification questions");await fill("1. Which database?","SQLite");
   await twice("Submit clarification answers");const answerPath=await inspectAdmitted(null);
   const answered=await (await fetch(root+"/api/v1/runs/"+answerPath.split("/")[2])).json();assert.equal(answered.run.parent_run_id,questionPath.split("/")[2]);assert.equal(answered.run.attempt,2);
   await go("/planning/new?context=standalone");await contains("Standalone plan · not linked");await fill("Goal, mandatory features and constraints","Synthetic browser cancellation");await fill("Available effort (hours)","10");await twice("Generate plan");
@@ -136,7 +136,7 @@ try{
   await click("Dismiss");
   console.log("Execution Studio browser passed: 8 views, exact downloaded journal, linked retry, linked clarification, cooperative cancellation.");
   const beforeSelection=await (await fetch(root+"/api/v1/runs?limit=20")).json();
-  await go("/execution");await contains("No run selected");await contains("Open run history");
+  await go("/execution");await contains("No run selected");await contains("Open run history");await contains("Recent retained executions");await contains("Inspect execution");
   await go("/roadmap");await contains("No plan selected");await contains("Open saved projects");
   if(compiled){const missing=await fetch(root+"/missing-page");assert.equal(missing.status,404);assert.match(missing.headers.get("content-type"),/application\/json/);}else{await go("/missing-page");await contains("This route does not exist.");}
   assert.deepEqual(await (await fetch(root+"/api/v1/runs?limit=20")).json(),beforeSelection);

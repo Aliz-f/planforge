@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {observedSpans,observedIntervals,toolEvidence,observedMetrics,comparableArtifacts,compareArtifacts,resultArtifact,reviewTarget,messageEvents,messageObservations,knowledgeEvidence,mcpDiscovery,metadata} from "../src/features/execution/evidence.ts";
+import {observedSpans,observedIntervals,toolEvidence,observedMetrics,comparableArtifacts,compareArtifacts,resultArtifact,reviewTarget,messageEvents,messageObservations,knowledgeEvidence,mcpDiscovery,metadata,durationLabel,messageExcerpt,plainMessageText,budgetProgress} from "../src/features/execution/evidence.ts";
 const run={run_id:"r",project_id:null,state:"running",summary:null};
 const e=(seq,kind,span_id=null,parent_span_id=null,payload={},status="info")=>({seq,kind,span_id,parent_span_id,payload,status,run_id:"r",actor:"ProjectPlanner",redactions:0,omissions:0});
 const a=(seq,kind,payload,extra={})=>({seq,kind,payload,artifact_id:"artifact_"+seq,run_id:"r",omissions:0,redactions:0,validation_status:"draft",...extra});
@@ -105,4 +105,14 @@ test("elapsed intervals use exact recorded endpoints and never extend unmatched 
   const spans=observedSpans(events,true);
   assert.deepEqual(observedIntervals(events,spans).map(x=>[x.span.id,x.startMs,x.endMs]),[["a",5,null],["b",6,9],["c",12,null]]);
   assert.equal(observedIntervals([{...events[0],elapsed_ms:null}],spans).length,0);
+});
+
+test("readable evidence never invents text, elapsed values or budget limits",()=>{
+  assert.equal(durationLabel(41733),"41.73 s");assert.equal(durationLabel(10),"10 ms");assert.equal(durationLabel(null),"Unavailable");
+  assert.equal(messageExcerpt([{type:"text",text:"A\nB"},{type:"tool_call",name:"search"}]),"A\nB");
+  assert.equal(plainMessageText([{type:"text",text:"A\nB"},{type:"text",text:"C"}]),"A\nB\nC");
+  assert.equal(plainMessageText([{type:"text",text:"A"},{type:"tool_call"}]),null);
+  assert.equal(plainMessageText('{"text":"literal"}'),'{"text":"literal"}');
+  assert.deepEqual(budgetProgress(5,16),{used:5,limit:16,percent:31.25});
+  assert.equal(budgetProgress(null,16),null);assert.equal(budgetProgress(3,0),null);
 });

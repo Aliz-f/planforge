@@ -43,7 +43,7 @@ def main(compiled=False):
                 # Explicit test-only observable fixture; this is not a native LLM invocation.
                 capture = kwargs["run_context"]
                 agent = capture.begin_agent("RequirementsEngineer", [{"role": "user", "contents": [{"type": "text", "text": "Test input"}]}])
-                model = capture.begin_model([{"role": "user", "contents": [{"type": "text", "text": "Test input"}]}], stream=False)
+                model = capture.begin_model([{"role": "system", "contents": [{"type": "text", "text": "LONG_SYSTEM_FIXTURE " * 300}]}, {"role": "user", "contents": [{"type": "text", "text": "Test input"}]}], stream=False)
                 capture.end_model(model, SimpleNamespace(messages=[{"role": "assistant", "contents": [{"type": "text", "text": "Test output"}]}],
                     model="offline-test", finish_reason="stop", usage_details={"input_token_count": 10, "output_token_count": 5, "total_token_count": 15}))
                 tool = capture.begin_tool("search_knowledge", "RequirementsEngineer", {"query": "test"})

@@ -150,3 +150,17 @@ export function messageExcerpt(value:unknown):string{
   if(isObject(value)){if(typeof value.text==="string")return value.text; if(typeof value.content==="string")return value.content; if(Array.isArray(value.contents))return messageExcerpt(value.contents);}
   return "";
 }
+
+export function plainMessageText(value:unknown):string|null{
+  if(typeof value==="string")return value;
+  if(Array.isArray(value)){
+    if(!value.length)return null;
+    const items=value.map(plainMessageText);return items.every((x):x is string=>x!==null)?items.join("\n"):null;
+  }
+  if(isObject(value)&&value.type==="text"&&typeof value.text==="string")return value.text;
+  return null;
+}
+export function budgetProgress(used:unknown,limit:unknown){
+  const u=observedNumber(used),l=observedNumber(limit);
+  return u===null||l===null||l===0?null:{used:u,limit:l,percent:Math.min(100,u/l*100)};
+}

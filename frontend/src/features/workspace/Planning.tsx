@@ -55,7 +55,7 @@ function PlanningForm({info,project}:{info:WorkspaceInfo;project:ProjectDetails|
     <div className="rounded-lg border border-line bg-canvas p-3 text-sm break-all">{project?project.name+" · current revision "+project.revision:"Standalone plan · not linked to a saved project"}</div>
     <fieldset disabled={locked} className="space-y-3.5">
       <label className="block text-xs font-semibold">Goal, mandatory features and constraints<textarea className={inputStyle+" mt-1 min-h-[140px] resize-y"} value={request} onChange={e=>{change();setRequest(e.target.value);}} required placeholder="Describe the software you want to build…"/></label>
-      <p className="text-xs text-slate">{Array.from(request).length} / {Math.min(info.limits.max_input_chars,32000)} characters</p>
+      <p className="text-xs text-slate">{Array.from(request).length} / {Math.min(info.limits.max_input_chars,32000)} characters · Check that the request describes one coherent project before submitting.</p>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <label className="block text-xs font-semibold">Available effort (hours)<input type="number" step="any" required className={inputStyle} value={hours} onChange={e=>{change();setHours(e.target.value);}} placeholder="Hours"/></label>
         <label className="block text-xs font-semibold"><span className="block mb-2">Independent review</span><input type="checkbox" checked={critic} onChange={e=>{change();setCritic(e.target.checked);}}/> Critic enabled</label>
@@ -63,7 +63,7 @@ function PlanningForm({info,project}:{info:WorkspaceInfo;project:ProjectDetails|
         <label className="block text-xs font-semibold">Evidence capture<select className={inputStyle} value={effective} onChange={e=>{change();setCapture(e.target.value==="metadata"?"metadata":"detailed");}}><option value="metadata">Metadata only</option>{info.limits.capture_mode==="detailed"&&<option value="detailed">Detailed</option>}</select></label>
       </div>
     </fieldset>
-    <div className="rounded-lg bg-brand-soft p-3 text-xs"><p className="font-semibold text-brand">{project?"Selected project continuation":"Standalone planning context"}</p><p className="mt-1 text-slate">{project?"The displayed revision is a read-time hint. The native manager uses the latest accepted revision and disables interactive clarification.":"This run is independent. Interactive clarification is optional."}</p></div>
+    <div className="rounded-lg bg-brand-soft p-3 text-xs"><p className="font-semibold text-brand">{project?"Selected project continuation":"Standalone planning context"}</p><p className="mt-1 text-slate">{project?"The displayed revision is a read-time hint. The native manager uses the latest accepted revision and disables interactive clarification.":"This run is independent and cannot be saved as project memory. Enable interactive clarification when goals are ambiguous or conflicting; choose Existing project for persistent memory."}</p></div>
     {!info.provider_ready&&<div role="alert" className="text-sm">Supported local provider not configured. Configure it outside this UI, then reopen or reload this form.</div>}
     {!draft&&<p className="text-xs text-slate">Enter a nonblank request within the backend character limit and a finite positive effort in hours.</p>}
     <Button className="w-full" type="submit" disabled={!draft||locked||!info.provider_ready||submitted&&command.phase==="idle"}>{command.phase==="pending"?"Submitting…":"Generate plan"}</Button>
