@@ -96,12 +96,18 @@ def _contains_key(value, settings: Settings) -> bool:
 def _premature_review_reference(text, state, capacity, settings):
     """Allow one targeted supervisor continuation, never an automatic specialist call."""
     if (not state.critic_enabled or state.blocked
-            or state.delegations[CRITIC_TOOL] or state.calls >= state.max_tool_calls
+            or (state.project_id is None and state.delegations[CRITIC_TOOL])
+            or state.delegations[CRITIC_TOOL] >= state.max_delegations
+            or state.calls >= state.max_tool_calls
             or not isinstance(text, str) or _contains_key(text, settings)):
         return None
     reference = state.latest_planner_ref
     candidate = state.current_candidate()
     if candidate is None or state.missing_core_evidence(candidate):
+        return None
+    # A prior review of another digest cannot authorize this candidate. Do not
+    # retry a semantic revise verdict on the same candidate to fish for approval.
+    if state.review_for(candidate) is not None:
         return None
     try:
         draft = decode_candidate(text)
@@ -218,7 +224,8 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                                       and state.latest_review[1]['verdict']=='revise' else None),
                                   clarification_enabled=history is not None, critic_enabled=critic_enabled is True,
                                   **({"proposal_observer":run_context.proposal} if run_context is not None else {}),
-                                  **({"project_read_session":state.project_read_session} if project_id is not None else {}))
+                                  **({"project_read_session":state.project_read_session,
+                                      "continuation_validator":state.continuation_errors} if project_id is not None else {}))
             data = {"request": request}
             mode = ""
             if history is not None:
@@ -243,7 +250,9 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                     "Critic review is missing. Continue this same run. Published validated "
                     "candidate reference: " + reference + ". Call consult_critic to review it "
                     "or return an incomplete notice. If revision is needed, follow the existing "
-                    "bounded revision and review instructions. Do not invent approval.\n\n" + prompt
+                    "bounded revision and review instructions. Do not invent approval. "
+                    + ("The selected baseline is already loaded in this same run; do not call get_project again. "
+                       if project_id is not None else "") + "\n\n" + prompt
                 )
             if policy.failure:
                 return finish("error",capacity,"Provider execution stopped: "+policy.failure+".",
