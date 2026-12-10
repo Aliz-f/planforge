@@ -40,3 +40,9 @@ GitHub Issues are live ownership and discussion records; IDs below are stable de
 | [P07-02](https://github.com/Aliz-f/planforge/issues/15) | Release/submission | A/all | P07-01 | clean ZIP including pyproject.toml/uv.lock, public URL only if applicable |
 
 Core must work if optional integrations delayed. No teammate claims another's work without coordination.
+
+## Pre-WEB.2 audit gate
+
+| ID | Deliverable | Owner | Dependencies | Acceptance |
+|---|---|---|---|---|
+| [P04-WEB-AUDIT](https://github.com/Aliz-f/planforge/issues/108) | Repository consistency, backend contract hardening, Figma copy and documentation | Alireza | Accepted WEB.1 | PR #109, full tests and generated schema equality on exact PR/main, preserved source history; then WEB.2 |

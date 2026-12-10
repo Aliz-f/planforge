@@ -193,3 +193,7 @@ Workspace/WorkspaceError/validate_submission and read-only inspection projection
 ## WEB.1 exact transport boundary (ADR-062)
 
 The local API owns exactly one Workspace per lifespan. Additional read-only actions api_exact(run_id), api_page(run_id,cursor), api_runs(), submission_exists(id) expose exact ID, bounded page/control and operation distinctions without mutating the manager; cancel_exact rejects stale recovery IDs. Existing core contracts unchanged. HTTP submission registry binds IDs to request digests in process, rejects retained prior-process IDs and changed intents, and shields admitted futures from HTTP timeouts/disconnect. Local same-origin capability and strict JSON guard authorize explicit user commands only; trusted receipt and revision remain server-owned. See WEB_API.md and generated OpenAPI.
+
+## ADR-063 — Pre-WEB.2 contract corrections
+
+Read [WEB_API](WEB_API.md) and generated openapi.json. `api_runs` supports bounded keyset pagination and optional project filter; project lists support bounded ID cursor. Exact elapsed_ms/outcome derived from journal, not inferred. Reject future event cursors and sequence gaps, retain automatic recovery links by exact journal identity, and distinguish native memory operation activity from unrelated planning. Typed shared PlanResult/project data, safe typed limits and strict HTTP/model/MCP JSON validation preserve native save authority. No schema migration.
