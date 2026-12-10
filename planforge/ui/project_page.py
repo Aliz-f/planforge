@@ -46,7 +46,7 @@ def save_controls(snapshot,workspace,command):
     if not snapshot.get("save_available"):
         st.info("No unused live save permission or workspace is busy. Inspect current project revisions before another planning run.")
         return
-    st.caption("Review the plan above, then explicitly authorize this exact candidate. The existing MCP revision check prevents overwriting a newer revision.")
+    st.caption("Step 04 · Keep your plan. Review the roadmap above, then authorize this exact candidate. A new immutable revision will be created.")
     with st.form("save-"+rid):
         consent = st.checkbox("I reviewed this exact plan and authorize saving a new project revision.",key="consent-"+rid)
         clicked = st.form_submit_button("Save new revision",disabled=st.session_state.pf_pending is not None)
@@ -86,7 +86,7 @@ def projects_page(workspace,command,*,locked):
         st.warning(str(exc))
         return
     if not rows:
-        st.info("No saved projects. Create a project, then plan against revision zero.")
+        st.info("Start here if you want to keep a plan. Create a project above; then continue to the Planner to generate its first roadmap.")
         return
     search=st.text_input("Find project",max_chars=200,key="project-search").casefold()
     rows=[r for r in rows if not search or search in (r["id"]+" "+r["name"]).casefold()]
@@ -111,7 +111,11 @@ def projects_page(workspace,command,*,locked):
     st.text(f"Project: {selected} · Revision {revision} of {latest}")
     st.text("Updated: "+record["updated_at"])
     if record.get("run_id"):
-        st.text("Accepted planning run: "+record["run_id"])
+        st.caption("Accepted planning run: "+record["run_id"][:12])
+        if st.button("See how this revision was generated",key=f"linked-{selected}-{revision}"):
+            st.session_state.pf_next_replay=record["run_id"]
+            st.session_state.pf_next_page="Execution inspector"
+            st.rerun()
     if st.button("Continue current revision in Planner",disabled=not idle,key="continue-"+selected):
         st.session_state.pf_next_project = selected
         st.session_state.pf_next_page = "Planner"
@@ -168,7 +172,7 @@ def history_page(workspace,command,*,locked):
     except WorkspaceError as exc:
         st.warning(str(exc))
         return
-    st.caption("Most recent 100 retained runs; diagnostic history is separate from project revisions.")
+    st.caption("Most recent 100 retained records. Open a run to see its roadmap; compare two distinct runs to evaluate changes.")
     a,b,c = st.columns(3)
     states = a.multiselect("Run states",sorted({r["state"] for r in rows}))
     projects = b.multiselect("Project IDs",sorted({r["project_id"] for r in rows if r["project_id"] is not None}))
@@ -195,12 +199,12 @@ def history_page(workspace,command,*,locked):
             st.session_state.pf_next_replay = selected
             st.session_state.pf_next_page = "Execution inspector"
             st.rerun()
-    if terminal:
+    if len(terminal)>1:
         st.subheader("Compare retained terminal runs")
         ids = [r["run_id"] for r in terminal]
         a,b = st.columns(2)
         before = a.selectbox("Before run",ids,index=min(1,len(ids)-1),format_func=labels.get)
-        after = b.selectbox("After run",ids,format_func=labels.get)
+        after = b.selectbox("After run",[rid for rid in ids if rid!=before],format_func=labels.get)
         try:
             left = workspace.query("compare_run",before)
             right = workspace.query("compare_run",after)
@@ -226,6 +230,13 @@ def history_page(workspace,command,*,locked):
                     file_name=f"recorded-{after}.md",mime="text/markdown",on_click="ignore")
         except WorkspaceError as exc:
             st.warning(str(exc))
+    if len(terminal)<2:
+        st.caption("Run comparison becomes available when at least two terminal records match your filters.")
+    with st.expander("Advanced · local journal maintenance"):
+        _maintenance(workspace,command,locked,health,terminal,labels)
+
+
+def _maintenance(workspace,command,locked,health,terminal,labels):
     st.subheader("Local journal retention")
     st.metric("Journal records",health["runs"])
     st.metric("Charged storage",number(health["charged_bytes"]/1048576," MiB"))

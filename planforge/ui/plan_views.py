@@ -10,6 +10,7 @@ from planforge.planning_analysis import analyze_schedule
 from planforge.rendering import plain
 from planforge.ui.inspection import mapping, journal_bytes
 from planforge.ui.presentation import plan_stats, number, bar_chart, task_csv
+from planforge.ui.roadmap import render_roadmap
 
 FIELDS = ("requirements","assumptions","architecture","tasks","deferred_requirements","decisions")
 
@@ -71,9 +72,9 @@ def _json(value):
         st.json(value,expanded=False)
 
 
-def render_plan(plan,*,namespace,saved=False):
+def render_plan(plan,*,namespace,saved=False,recorded=False):
     stats = plan_stats(plan)
-    st.caption("Saved project snapshot" if saved else "Accepted planning result")
+    st.caption("Saved project snapshot" if saved else "Recorded plan · read-only diagnostic copy" if recorded else "Accepted planning result")
     a,b,c,d = st.columns(4)
     a.metric("Planned tasks",stats["tasks"])
     b.metric("Mapped requirements",f"{stats['mapped']}/{stats['requirements']}")
@@ -83,10 +84,12 @@ def render_plan(plan,*,namespace,saved=False):
         fraction=stats["effort"]/stats["capacity"]
         st.progress(min(1.0,max(0.0,fraction)),
             text=f"{number(stats['effort'],' h')} of {number(stats['capacity'],' h')} allocated ({fraction:.0%})")
-    tabs = st.tabs(["Summary","Requirements","Architecture","Tasks & schedule","Risks & review","Sources & decisions","Exports"])
+    tabs = st.tabs(["Roadmap","Requirements","Architecture","Task explorer","Risks & review","Sources & decisions","Exports"])
     tasks = plan.get("tasks",[])
     reqs = plan.get("requirements",[])
     with tabs[0]:
+        render_roadmap(plan,namespace=namespace,saved=saved)
+        st.divider()
         left,right = st.columns(2)
         with left:
             st.subheader("Effort by priority")
@@ -239,7 +242,7 @@ def render_plan(plan,*,namespace,saved=False):
             filename = f"project-{plan['id']}-r{plan['revision']}"
         else:
             markdown = plan["markdown"]
-            filename = "plan-"+namespace
+            filename = ("recorded-" if recorded else "plan-")+namespace
         st.download_button("Download plan Markdown",markdown,file_name=filename+".md",
             mime="text/markdown",key=namespace+"-md",on_click="ignore")
         st.download_button("Download plan JSON",journal_bytes(plan),file_name=filename+".json",

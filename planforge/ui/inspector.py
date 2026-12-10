@@ -8,6 +8,8 @@ from planforge.ui.inspection import (JournalView, TERMINAL, MESSAGE_KINDS, TOOL_
     observed_metrics, comparable_artifacts, artifact_diff, historical_result, journal_bytes, journal_jsonl)
 from planforge.ui.workspace import WorkspaceError
 from planforge.ui.presentation import span_timing
+from planforge.ui.journey import render_roles
+from planforge.ui.plan_views import render_plan
 
 PAGE_SIZE = 12
 
@@ -63,13 +65,15 @@ def _events(view,namespace,allowed=None):
 
 
 def _overview(view):
+    render_roles(view)
     spans = observed_spans(view.events,terminal=view.run["state"] in TERMINAL and not view.more)
     st.caption("Observed agent and native tool spans only. An absent role/tool is not evidence that it ran.")
     if not spans:
         st.info("No agent or tool start events recorded.")
     else:
         st.graphviz_chart(graph_dot(spans),width="stretch")
-        st.dataframe([{"Sequence":s["seq"],"Actor":s["actor"],"Activity":s["label"],
+        with st.expander("Technical span records"):
+            st.dataframe([{"Sequence":s["seq"],"Actor":s["actor"],"Activity":s["label"],
                        "Type":s["kind"],"Observed state":s["status"],
                        "Duration (ms)":s["duration_ms"],"Dispatched":s["dispatched"]}
                       for s in spans],hide_index=True,width="stretch")
@@ -173,7 +177,7 @@ def _artifacts(view,namespace):
     st.code(artifact_diff(ids[before],ids[after]),language="diff")
 
 
-def _result(view):
+def _result(view,scope):
     artifact = historical_result(view)
     if artifact is None:
         st.info("Recorded result unavailable or not yet retained.")
@@ -186,17 +190,24 @@ def _result(view):
             and mapping(data.get("validation")).get("valid") is True
             and not artifact["omissions"]):
         st.caption("Recorded completed plan (redacted)")
-        # Markdown is displayed as inert text in replay rather than a live
-        # accepted plan. This also avoids externally fetched images/links.
-        if isinstance(data.get("markdown"),str):
-            st.text(data["markdown"])
+        # A visible stored result remains diagnostic, never a save grant.
+        # Older or redacted records may not match the current view contract.
+        required=("tasks","requirements","architecture","markdown","validation")
+        if all(k in data for k in required) and isinstance(data["tasks"],list) and isinstance(data["requirements"],list):
+            try:
+                render_plan(data,namespace=scope+"-recorded",recorded=True)
+            except (KeyError,TypeError,ValueError):
+                st.warning("Some visual fields are unavailable in this recorded copy.")
+        else:
+            st.caption("Structured roadmap unavailable for this record.")
     else:
         st.info("No complete visible accepted result in this record.")
-    _value(artifact["payload"])
+    with st.expander("Recorded result data"):
+        _value(artifact["payload"])
 
 
-def render_inspector(workspace,run_id,*,namespace="inspect"):
-    st.subheader("Execution inspector")
+def render_inspector(workspace,run_id,*,namespace="inspect",prefer_result=False):
+    st.subheader("How the plan was generated")
     cache_key = "pf_inspection_view"
     current = st.session_state.get(cache_key)
     if not isinstance(current,JournalView) or current.run_id!=run_id:
@@ -224,9 +235,10 @@ def render_inspector(workspace,run_id,*,namespace="inspect"):
         if st.button("Load more events",key=namespace+"-more-"+run_id):
             st.rerun(scope="app")
     scope = namespace+"-"+run_id
-    page = st.radio("Inspector view",["Overview","Activity","Conversations","Tools","Feedback & revisions",
-                                      "RAG evidence","Metrics","Recorded result","Export"],
-                    horizontal=True,key=scope+"-view")
+    options=["Overview","Recorded result","Activity","Conversations","Tools","Feedback & revisions","RAG evidence","Metrics","Export"]
+    if prefer_result and historical_result(current) is not None:
+        options=["Recorded result",*([x for x in options if x!="Recorded result"])]
+    page = st.radio("Inspector view",options,horizontal=True,key=scope+"-view")
     if page=="Overview":
         _overview(current)
     elif page=="Activity":
@@ -254,7 +266,7 @@ def render_inspector(workspace,run_id,*,namespace="inspect"):
     elif page=="Metrics":
         _metrics(current)
     elif page=="Recorded result":
-        _result(current)
+        _result(current,scope)
     else:
         st.warning("Redacted journals may still contain private project text. Download only to trusted local storage.")
         if row["state"] not in TERMINAL:
@@ -273,8 +285,8 @@ def render_inspector(workspace,run_id,*,namespace="inspect"):
 
 
 def replay_page(workspace):
-    st.header("Retained executions")
-    st.caption("Inspect the exact selected run, including linked predecessors. No model call or automatic restart.")
+    st.header("Explore an execution")
+    st.caption("Open a previous planning session to review its roadmap or see how the agents produced it. No model call is made.")
     try:
         rows = workspace.query("journal_runs")
     except WorkspaceError:
@@ -286,10 +298,14 @@ def replay_page(workspace):
     labels = {r["run_id"]:f"{r['created_at']} · {r['state']} · {r['run_id'][:12]}" for r in rows}
     selected = st.selectbox("Retained execution",list(labels),format_func=labels.get,key="pf_replay_run")
     row = next(r for r in rows if r["run_id"]==selected)
+    if row["project_id"]:
+        st.caption("Saved project association: "+row["project_id"]+" (a run is not necessarily saved).")
+    if row["parent_run_id"]:
+        st.caption("Linked predecessor: "+row["parent_run_id"][:12])
     # Poll selected active run even if a separate browser tab started it.
     # A full rerun on terminal state updates the list; no command is issued.
     def panel():
-        render_inspector(workspace,selected,namespace="replay")
+        render_inspector(workspace,selected,namespace="replay",prefer_result=True)
         current = st.session_state.get("pf_inspection_view")
         if row["state"] not in TERMINAL and current and current.run and current.run["state"] in TERMINAL:
             st.rerun(scope="app")

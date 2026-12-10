@@ -13,7 +13,7 @@ def navigate(page,**values):
 
 
 def dashboard(workspace):
-    heading("Workspace overview","Plan, inspect and compare software development roadmaps in your local workspace.")
+    heading("Workspace overview","Start a new roadmap, return to a saved project, or review a previous execution.")
     try:
         projects=workspace.query("projects")
         runs=workspace.query("journal_runs")
@@ -28,7 +28,11 @@ def dashboard(workspace):
     c.metric("Completed in recent list",sum(r["state"]=="completed" for r in runs))
     d.metric("Workspace","Idle" if idle else "Busy")
     st.caption("Recent activity covers up to 100 retained records, including project operations. Project list is bounded to 100.")
+    st.subheader("Where would you like to start?")
     a,b,c=st.columns(3)
+    a.caption("Explore a new idea without saving it.")
+    b.caption("Create or continue a persistent project.")
+    c.caption("Review an existing roadmap or its evidence.")
     if a.button("Open Planner",type="primary",width="stretch"):
         navigate("Planner")
     if b.button("Manage projects",width="stretch"):
