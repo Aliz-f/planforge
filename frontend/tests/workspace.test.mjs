@@ -113,3 +113,6 @@ test("history page filters and terminal comparison preserve missing evidence",as
  const api={run:async()=>detail,recorded:async()=>{throw new ApiFailure(404,"not_found","omitted");}};const observed=await readComparedRun(api,"a",new AbortController().signal);assert.equal(observed.plan,null);assert.equal(observed.detail,detail);
  await assert.rejects(readComparedRun(api,"b",new AbortController().signal),e=>e.code==="not_comparable");
 });
+
+
+test("dashboard panel and settings tolerate trailing slashes",async()=>{const {dashboardPanel,settingsActive}=await import("../src/app/routeIdentity.mjs");assert.equal(dashboardPanel("/history/"),"runs");assert.equal(dashboardPanel("/planning/new/"),"new");assert.equal(dashboardPanel("/"),"projects");assert.equal(settingsActive("/settings/"),true);});

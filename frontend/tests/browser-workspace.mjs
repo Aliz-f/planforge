@@ -38,7 +38,7 @@ const text=async()=>await evaluate("document.body.innerText");
 const contains=async(value)=>until(async()=>String(await text()).includes(value),value);
 async function go(path){await cdp("Page.navigate",{url:root+path});await until(async()=>await evaluate("location.href")==root+path,"navigate "+path);}
 async function click(label){
-  await until(async()=>await evaluate("(()=>{const e=[...document.querySelectorAll('button,a')].find(x=>x.textContent.trim()==="+JSON.stringify(label)+"&&!x.disabled&&x.getClientRects().length);if(!e)return false;e.click();return true;})()"),"click "+label);
+  await until(async()=>await evaluate("(()=>{const e=[...document.querySelectorAll('button,a,summary')].find(x=>x.textContent.trim()==="+JSON.stringify(label)+"&&!x.disabled&&x.getClientRects().length);if(!e)return false;e.click();return true;})()"),"click "+label);
 }
 async function fill(label,value){
   await until(async()=>await evaluate("(()=>{const l=[...document.querySelectorAll('label')].find(x=>x.textContent.trim().startsWith("+JSON.stringify(label)+"));const e=l?.querySelector('input,textarea,select');if(!e||e.disabled)return false;const p=e instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:e instanceof HTMLSelectElement?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(e,"+JSON.stringify(value)+");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return true;})()"),"fill "+label);
@@ -128,7 +128,7 @@ try{
   await cdp("Emulation.clearDeviceMetricsOverride");
   await go("/history?project=browser-project");await contains("Project filter: browser-project");const historyRunId=projectRun.split("/")[4];await contains(historyRunId.slice(0,8)+"…"+historyRunId.slice(-6));await until(async()=>await evaluate("[...document.querySelectorAll('main time')].some(t=>t.dateTime&&t.textContent.includes(' · ')&&t.textContent!==t.dateTime&&!/[0-9]T[0-9]/.test(t.textContent))"),"human-readable history timestamp");await evaluate("[...document.querySelectorAll('main button[title]')].find(b=>b.title==="+JSON.stringify(historyRunId)+").click()");await contains(historyRunId);
   assert.ok(!(await text()).includes(standaloneRun.split("/")[2]));
-  await click("Filter this page");await fill("State","failed");await contains("No records match the filters on this page.");await click("Clear page filters");await contains("Inspect run");
+  await go("/history/");await contains("Recorded executions");assert.equal(await evaluate("document.querySelector('nav[aria-label=\\\"Dashboard views\\\"] [aria-current=page]').textContent.trim()"),"Runs");await click("Filter this page");await fill("State","failed");await contains("No records match the filters on this page.");await click("Clear page filters");await contains("Inspect run");
   await click("Compare retained runs");await fill("Before run ID",historyRunId);await fill("After run ID",standaloneRun.split("/")[2]);await click("Compare exact runs");await contains("Recorded metric");await contains("Metrics only.");await contains("Inspect before run");await contains("Inspect after run");
   // Explicit retry, clarification and cancellation through the same shared command lifecycle.
   await go(standaloneRun+"/live");await contains("Retained settled record");await click("Prepare explicit retry");await fill("New request","Synthetic browser linked retry");await fill("Available effort (hours)","10");

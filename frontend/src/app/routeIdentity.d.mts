@@ -5,3 +5,6 @@ export function runPath(identity: RunIdentity | null, section: "execution" | "ro
 export function planningContext(search: string): {valid:boolean;projectId:string|null};
 export function projectPath(id:string,revision:number):string|null;
 export function selectedProject(pathname:string,search:string):string|null;
+
+export function dashboardPanel(pathname:string):"projects"|"runs"|"new";
+export function settingsActive(pathname:string):boolean;

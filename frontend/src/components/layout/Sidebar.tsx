@@ -1,8 +1,9 @@
 import {Link,useLocation} from "react-router";
 import type {KeyboardEventHandler} from "react";
 import {X} from "lucide-react";
+import {settingsActive} from "../../app/routeIdentity.mjs";
 export function Sidebar({open,desktop,onClose,onNavigate,onKeyDown,preview=false}:{open:boolean;desktop:boolean;onClose:()=>void;onNavigate:()=>void;onKeyDown:KeyboardEventHandler<HTMLElement>;preview?:boolean}){
-  const location=useLocation(),settings=location.pathname==="/settings";
+  const location=useLocation(),settings=settingsActive(location.pathname);
   const links=[{label:"Dashboard",to:"/",active:!settings},{label:"Settings & help",to:"/settings",active:settings}];
   return <aside id="workspace-navigation" inert={!desktop&&!open} role={open?"dialog":undefined} aria-modal={open?true:undefined} aria-label="Workspace navigation" onKeyDown={onKeyDown} className={`fixed inset-y-0 left-0 z-50 flex w-[232px] flex-col overflow-y-auto bg-sidebar p-4 text-white lg:visible lg:translate-x-0 ${open?"visible translate-x-0":"invisible -translate-x-full"}`}>
     {open&&<button id="close-workspace-navigation" type="button" className="mb-2 self-end rounded p-2 focus-visible:ring-2 focus-visible:ring-focus lg:hidden" aria-label="Close navigation" onClick={onClose}><X size={20} aria-hidden="true"/></button>}

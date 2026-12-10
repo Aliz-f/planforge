@@ -9,8 +9,9 @@ import {previewPlanForgeService} from "@/preview/services/planForgeService";
 import type {PlanningRun,Project} from "@/preview/types/domain";
 import {useEffect,useState} from "react";
 import {Link,useLocation} from "react-router";
+import {dashboardPanel} from "@/app/routeIdentity.mjs";
 export function WorkspaceOverview(){
-  const location=useLocation(),panel=location.pathname==="/planning/new"?"new":location.pathname==="/history"?"runs":"projects";
+  const location=useLocation(),panel=dashboardPanel(location.pathname);
   const [projects,setProjects]=useState<Project[]|null>(null),[runs,setRuns]=useState<PlanningRun[]|null>(null),[error,setError]=useState(false);
   useEffect(()=>{let active=true;Promise.all([previewPlanForgeService.getProjects(),previewPlanForgeService.getRuns()]).then(([p,r])=>{if(active){setProjects(p.items);setRuns(r.items);}}).catch(()=>{if(active)setError(true);});return()=>{active=false;};},[]);
   const tabs=[{id:"projects",label:"Projects",to:"/"},{id:"runs",label:"Runs",to:"/history"},{id:"new",label:"New plan",to:"/planning/new?context=standalone"}];
