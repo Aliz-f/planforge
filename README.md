@@ -2,7 +2,7 @@
 
 A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current milestone:** Phases 00–02 (including 01.6, 01.7 and 02.3) functionally accepted; normal provider smoke and broader semantic/operational evaluation remain Phase 06 work. Local native RAG has 748 documents / 11,942 chunks after the explicit import; the owner measured 90% document-anchor Hit@5 and a complete native run with three exact imported citations and Critic approval. The Phase 02 runtime passed 357 offline tests; pre-Phase 03 audit #88 passed 368 tests and is merged. Phase 03.1 standalone versioned SQLite project repository is accepted (#8, PR #91, 395 tests); scoped MCP stdio is accepted (#9, PR #93, 407 tests); supervisor integration is on draft PR #95 pending full CI/live acceptance; Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
+**Current milestone:** Phases 00–03 (including 01.6, 01.7 and 02.3) functionally accepted; normal provider smoke and broader semantic/operational evaluation remain Phase 06 work. Local native RAG has 748 documents / 11,942 chunks after the explicit import; the owner measured 90% document-anchor Hit@5 and a complete native run with three exact imported citations and Critic approval. The Phase 02 runtime passed 357 offline tests; pre-Phase 03 audit #88 passed 368 tests and is merged. Phase 03.1 standalone versioned SQLite project repository is accepted (#8, PR #91, 395 tests); scoped MCP stdio is accepted (#9, PR #93, 407 tests); supervisor memory integration is accepted (#10, PR #95, 428 tests, live revision 1 → 2 and immutable history verified); Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
 
 ## Implemented capabilities
 
@@ -81,12 +81,12 @@ The explicit importer uses public HTTPS; normal retrieval is local and offline (
 
 ## Persistent project repository (Phase 03.1)
 
-The standalone trusted Python repository stores accepted candidate snapshots and their revision/run linkage in `data/planforge.sqlite3`, separate from `data/execution.sqlite3`. No new provider or dependency; no CLI or agent save/load access until Phase 03.3. See [repository contract and tests](docs/PHASE_03.md). Do not use the diagnostic journal as accepted project memory.
+The standalone trusted Python repository stores accepted candidate snapshots and their revision/run linkage in `data/planforge.sqlite3`, separate from `data/execution.sqlite3`. No new provider or dependency; CLI and native Supervisor read integration are available in Phase 03.3. See [repository contract and tests](docs/PHASE_03.md). Do not use the diagnostic journal as accepted project memory.
 
 ## Scoped MCP stdio (Phase 03.2)
-The existing locked MCP SDK 2.3.0 provides actual subprocess discovery and invocation. A trusted host selects one project and optionally grants the exact create or accepted save operation; no authorization from tool arguments, no provider key in the server. See [Phase 03](docs/PHASE_03.md). The server is not registered with agents until #10.
+The existing locked MCP SDK 2.3.0 provides actual subprocess discovery and invocation. A trusted host selects one project and optionally grants the exact create or accepted save operation; no authorization from tool arguments, no provider key in the server. See [Phase 03](docs/PHASE_03.md). Phase 03.3 exposes only selected-project read tools to the Supervisor; writes remain host-authorized.
 
-## Selected-project continuation (Phase 03.3 draft)
+## Selected-project continuation (Phase 03.3)
 
 Create explicitly, plan with a selected project, and inspect revision history. The model has native read-only MCP tools. A save is a separate trusted operation after full plan review and typing SAVE; --save alone does not grant authorization. Omit --save for read-only planning.
 
@@ -95,4 +95,4 @@ Create explicitly, plan with a selected project, and inspect revision history. T
     uv run --locked python -m planforge.cli --project example --sample --critic --save
     uv run --locked --offline python -m planforge.cli --project-show example --revision 1
 
-Use an unused ID, review before approval, and check persistence status independently of planning status. No automatic replay. Continuation is additive; prior requirements, decisions and existing architecture selection/stack are protected. Selected-project interactive clarification and automatic workflow recovery are not supported. See [live validation](docs/LOCAL_VALIDATION.md); draft implementation is not yet a live acceptance claim.
+Use an unused ID, review before approval, and check persistence status independently of planning status. No automatic replay. Continuation is additive; prior requirements, decisions and existing architecture selection/stack are protected. Selected-project interactive clarification and automatic workflow recovery are not supported. See [live validation](docs/LOCAL_VALIDATION.md); actual live continuation and immutable history verified; broader evaluation remains Phase 06.
