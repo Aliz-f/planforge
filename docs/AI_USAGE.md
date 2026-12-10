@@ -184,3 +184,5 @@ Each student adds their own factual record. The report requires an accurate AI d
 - 2026-12-10 — ChatGPT checked exact WEB.5C CI logs and reviewed local HTTP/build boundary and selected browser/UI paths. Added scoped defense-in-depth, route revision bound, keyboard focus/current-state improvements and reflow styling. No local repository test execution, provider/private DB use, new application dependencies or lock changes. New CI results not yet known.
 
 - 2026-12-10 — ChatGPT added temporary-store browser probes for inert markup, actual enforced CSP blocking, keyboard navigation and 68 responsive measurements, plus independent dependency advisory workflow and scope/limitations document. One earlier patch construction failed before any write; scoped commits used instead. No independent scanner or real provider run. Candidate CI pending.
+
+- 2026-12-10 — ChatGPT retrieved exact advisory JSONs (npm zero, Python one reported dotenv vulnerability), inspected configuration use and initiated scoped uv resolver workflow. No manual lock edit, no operator .env access or audit waiver.

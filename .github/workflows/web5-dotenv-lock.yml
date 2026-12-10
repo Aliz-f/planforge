@@ -1,0 +1,55 @@
+name: WEB5 temporary dotenv lock resolver
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    if: github.head_ref == 'feat/web5-frontend-acceptance'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: "0.13.9"
+          require-checksums: true
+      - run: uv python install 3.12
+      - name: Generate scoped lock using uv
+        run: |
+          cp pyproject.toml "$RUNNER_TEMP/pyproject.before"
+          cp uv.lock "$RUNNER_TEMP/uv.before"
+          uv add --no-sync --bounds exact 'python-dotenv==1.2.2'
+          uv lock --check
+          git diff --stat -- pyproject.toml uv.lock
+      - name: Verify only approved dependency pin changed
+        run: |
+          python - <<'PY'
+          import os, pathlib, tomllib
+          root = pathlib.Path(os.environ['RUNNER_TEMP'])
+          def versions(path):
+              return sorted((p['name'], p['version']) for p in tomllib.loads(path.read_text())['package'])
+          before = versions(root / 'uv.before')
+          after = versions(pathlib.Path('uv.lock'))
+          assert before.count(('python-dotenv', '1.2.1')) == 1
+          assert after == sorted([('python-dotenv', '1.2.2') if p == ('python-dotenv', '1.2.1') else p for p in before])
+          a = (root / 'pyproject.before').read_text()
+          b = pathlib.Path('pyproject.toml').read_text()
+          assert b == a.replace('python-dotenv==1.2.1', 'python-dotenv==1.2.2')
+          print('Only python-dotenv 1.2.1 -> 1.2.2; other locked package versions unchanged')
+          PY
+      - name: Package exact uv outputs and generated patch
+        run: |
+          mkdir -p "$RUNNER_TEMP/dotenv-lock"
+          cp pyproject.toml uv.lock "$RUNNER_TEMP/dotenv-lock/"
+          git diff -- pyproject.toml uv.lock > "$RUNNER_TEMP/dotenv-lock/generated.patch"
+          git hash-object pyproject.toml uv.lock | tee "$RUNNER_TEMP/dotenv-lock/blob-shas.txt"
+          git diff -- pyproject.toml uv.lock
+      - uses: actions/upload-artifact@v4
+        with:
+          name: planforge-dotenv-generated-lock
+          path: ${{ runner.temp }}/dotenv-lock
+          if-no-files-found: error
+          retention-days: 7
