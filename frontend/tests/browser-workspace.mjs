@@ -125,6 +125,16 @@ try{
   await go("/settings");await contains("Execution limits");await contains("Journal status");assert.ok(!(await text()).includes("csrf_token"));
   await go("/projects/sample"+standaloneRun);await contains("This run does not belong to the requested project context");
   await go("/planning/new?context=project&project=missing");await contains("Data unavailable");
+  // Actual maintenance in temporary fixture stores only, after all diagnostic assertions.
+  await until(async()=>{const r=await (await fetch(root+"/api/v1/runs/"+cancelId)).json();return r.workspace_idle&&!r.live_pending&&!r.operation_settlement_unknown&&r.run.ended_at!==null;},"settled terminal journal");
+  const priorProject=await (await fetch(root+"/api/v1/projects/browser-project")).json();
+  await go("/settings");await contains("Local journal maintenance");await fill("Journal run ID",cancelId);await click("Inspect journal record");await contains("Exact journal "+cancelId);
+  assert.equal(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Delete journal record').disabled"),true);
+  await fill("Type the exact run ID",cancelId);await twice("Delete journal record");await contains("Journal record deleted: "+cancelId);
+  assert.equal((await fetch(root+"/api/v1/runs/"+cancelId)).status,404);
+  await click("Dismiss");await fill("Type PURGE", "PURGE");await twice("Apply retention policy");await contains("Retention applied:");await click("Dismiss");
+  assert.deepEqual(await (await fetch(root+"/api/v1/projects/browser-project")).json(),priorProject);
+  console.log("Journal maintenance browser: exact consent, terminal deletion, explicit retention and unchanged project snapshot.");
   await go("/");await contains("Workspace overview");await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
   assert.ok(await evaluate("document.documentElement.scrollWidth<=window.innerWidth+2"),"narrow viewport overflow");
   assert.equal(await evaluate("localStorage.length+sessionStorage.length"),0);

@@ -74,3 +74,7 @@ The existing endpoints now feed exact run-scoped observation, actual captured ev
 ## WEB.4 Roadmap consumption (ADR-068)
 
 Existing exact live result, recorded-result and project revision endpoints feed six plan views and exact immutable comparison. No new API schema. Save consent is literal true, shared coordinator reads exact current target/base revision and current project before calling the existing native receipt-authorized save. A changed revision or lost authority blocks the UI; server remains sole enforcement. Unknown save is never replayed; read actual target/current project/expected next snapshot/linked operation journal if known, no inferred commit or live authority. JSON/Markdown/task CSV local plan exports separate from terminal journal bytes. See WEB4_ROADMAP.md.
+
+### WEB.5A journal maintenance candidate (ADR-069)
+
+React Settings consumes existing journal purge/delete endpoints with literal PURGE or exact selected run ID. Fresh workspace idle + exact settled terminal record checks before delete; live unused save receipt disables deletion in UI. Shared command coordinator serializes writes, preserves actual result and handles lost response through read-only reconciliation and acknowledgement, never automatic retry. Backend still controls protected rows. No OpenAPI or authority change; exact candidate CI pending.

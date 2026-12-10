@@ -27,3 +27,7 @@ Parent #104; functional acceptance #55/#56. Work on `feat/web5-frontend-acceptan
 ## Verification and handover
 
 Baseline main CI above is verified. New branch changes require exact PR CI; no new local tests, live provider, private database, dependency change or design modification. Next implement journal maintenance with shared command coordinator and temporary-store regressions. Do not remove Streamlit. Record actual test evidence and AI usage.
+
+## WEB.5A candidate: diagnostic maintenance
+
+Settings now exposes explicit configured retention and single exact terminal journal deletion with inspect-before-consent. Shared command coordinator rechecks idle and exact identity/eligibility, blocks duplicate dispatch, displays actual deletion boolean/retention count, and reconciles ambiguous responses via current journal health, exact target presence/absence and bounded history without replay or attribution. Existing API contracts and backend protected-row policy unchanged. Single-record deletion is conservatively disabled while a live unused save receipt is available; retention can remove diagnostic evidence and unsaved live results, so warn and require literal PURGE. History links to maintenance. Added three command tests and temporary-store Chromium assertions (exact consent, delete, purge, unchanged project snapshot). New code/test execution pending exact draft CI, no private DB/real provider. Next check CI, fix failures, complete design and accessibility audit before cutover.
