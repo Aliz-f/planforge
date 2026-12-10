@@ -9,7 +9,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | 01.7 | Accepted | Execution journal, run controls, native tools | #51–54 and #71 integrated; PR #76 302 tests; standard and targeted live gates passed |
 | 02 | Accepted | RAG knowledge and retrieval | #6/#7/#85 accepted; PR #86, 357 tests, 748 docs/11,942 chunks, 90% Hit@5, native live passed |
 | 03 | #88 consistency audit accepted | MCP + SQLite durable project memory | #8/#9/#10 accepted; PR #95, 428 tests and live revision history |
-| 04 | After 01.7/02/03 | Figma-approved React + FastAPI workspace | Legacy 04.1–3 integrated; #104 WEB.0 accepted (#105, 465 tests); WEB.1 accepted (#106, 472 tests), #108/#109 audit gate before WEB.2 |
+| 04 | After 01.7/02/03 | Figma-approved React + FastAPI workspace | WEB.0–4 accepted; WEB.5 owner evidence passed, legacy retirement implemented; integration pending |
 | 05 | After 04 | Docker and both databases volume | Not started |
 | 06 | After integration | Operational/security/semantic evaluation | Not started |
 | 07 | After 06 | Report, agent table, submission | Not started |
@@ -70,8 +70,8 @@ See [PHASE_04_WEB.md](PHASE_04_WEB.md) for active staged plan (#104); [PHASE_04.
 - [x] Pre-WEB.2 audit #108/#109: exact PR and merged-main CI, schema equality, retained source ref; #108 closed. See [audit](PRE_WEB2_AUDIT.md).
 - [x] WEB.2 #110/#111: imported design, locked frontend, typed API and real Workspace; exact PR and merged-main CI passed, #110 closed. See [workspace handover](WEB2_WORKSPACE.md).
 - [x] WEB.3 #112/#113: eight exact execution views, live/replay and explicit controls; exact PR and merged-main CI passed, #112 closed. See [execution handover](WEB3_EXECUTION.md).
-- [ ] WEB.4 #114/#115 Project Roadmap, seven real views, native save and immutable revision comparison implemented; final exact CI/merge pending. See [roadmap handover](WEB4_ROADMAP.md).
-- [ ] WEB.5 E2E acceptance, cutover and remove temporary Streamlit; then #12.
+- [x] WEB.4 #114/#115 Project Roadmap, seven real views, native save and immutable revision comparison accepted on exact PR/main CI. See [roadmap handover](WEB4_ROADMAP.md).
+- [ ] WEB.5 #116 Owner E2E evidence verified, Streamlit retired; exact final integration pending; then #12. See [WEB5 acceptance plan](WEB5_ACCEPTANCE.md).
 
 Historical legacy milestones:
 - [x] 04.1 #11 interactive app shell and shared run controls. PR #99, 451 PR/main tests and actual browser run; manual post-fix timing/layout/keyboard checks carried into #55.

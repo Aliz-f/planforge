@@ -1,7 +1,6 @@
 import { createHashRouter, Navigate } from "react-router";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { WorkspaceOverview } from "@/preview/features/workspace/WorkspaceOverview";
-import { NewPlanningRequest } from "@/preview/features/planning/NewPlanningRequest";
 import { PlaceholderPage } from "@/components/layout/PlaceholderPage";
 import { ExecutionRedirect, ExecutionStudio } from "@/preview/features/execution/ExecutionStudio";
 import {
@@ -16,7 +15,7 @@ export const router = createHashRouter([
     element: <AppLayout preview />,
     children: [
       { index: true, Component: WorkspaceOverview },
-      { path: "planning/new", Component: NewPlanningRequest },
+      { path: "planning/new", Component: WorkspaceOverview },
       { path: "execution", Component: ExecutionRedirect },
       {
         path: "projects/:projectId/runs/:runId/execution/:view?",
@@ -29,7 +28,7 @@ export const router = createHashRouter([
       },
       {
         path: "history",
-        element: <PlaceholderPage title="Run history" section="History" />,
+        Component: WorkspaceOverview,
       },
       {
         path: "settings",

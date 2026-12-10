@@ -166,3 +166,81 @@ Each student adds their own factual record. The report requires an accurate AI d
 | 2026-12-10 | ChatGPT | Verified WEB.2 standard merge and exact PR/main CI; created WEB.3 #112/#113, adapted eight Figma execution views to exact real journal, graph/sequence/messages/tool/RAG/MCP/artifact/metrics projections, read-only SSE and terminal downloads, shared explicit live controls, tests and docs | WEB.2 accepted with 26 frontend/478 Python. WEB.3 earlier 48595424026 real-browser job passed all eight views/download/retry/clarification/cancel; unused imports and message projection inference failures corrected. Latest 38 Node tests passed prior to TS correction; final exact CI required. Temporary stores and test-only runner/evidence fixture, no real provider, user data or new dependency. |
 
 | 2026-12-10 | ChatGPT | Verified WEB.3 merge and exact PR/main CI; created WEB.4 #114/#115, seven actual roadmap views, deterministic saved schedule, exact provenance, shared native receipt save/unknown reconciliation, immutable revision comparison, safe exports and native browser regression/docs | WEB.3 accepted with 38 frontend/478 Python. WEB.4 earlier 48598954154 real-http job passed native loopback Chromium, two actual MCP saves separated by restart and immutable prior revision; one unused import corrected, 48599090669 frontend job passed 47 tests, types and builds. Final exact CI required for subsequent task modes/operation evidence. No real provider/user DB, full visual/keyboard/security acceptance or dependency changes. |
+
+- 2026-12-10 — ChatGPT used connected GitHub tools to reverify exact WEB.4 PR and merged-main logs, mark #115 ready, merge with method `merge`, verify both parents/tree/retained source, close #114, create #116 and scoped branch; previous read-only Figma inventory and audit recorded in #104. Drafted WEB.5 acceptance specification, reconciled current documentation, implemented no-selection guidance and regression assertions via connector. No local repository test execution, real provider requests, private database access, Figma edits, or new dependencies. New PR CI still required; report actual results separately.
+
+- 2026-12-10 — ChatGPT inspected existing journal API, manager/store protection, command coordinator and browser tests; implemented React maintenance candidate and three command regressions plus temporary-store browser assertions. No private database actions, dependency changes or live provider execution. CI required; no new tests claimed passed.
+
+- 2026-12-10 — ChatGPT reverified WEB.5A Actions logs, re-read approved Figma frame metadata, checked local Git DNS (failed), implemented responsive sidebar keyboard/visibility fixes and CI-only capture/validation of 17 production route views plus four mobile views using temporary stores. No local browser tests, private databases, design edits or provider calls; exact candidate CI and screenshot inspection pending.
+
+- 2026-12-10 — ChatGPT inspected 17 approved Figma renders and 21 actual browser captures (downloaded Actions artifact 16435580159), recorded discrepancies per screen, prepared scoped CTA contrast, stale help, Gantt amber, stable stacked usage and drawer transition corrections and capture assertions. A patch-building attempt failed before any write, then scoped commit created. No local execution of repo tests, no private data, design edits or new dependencies. New candidate CI required.
+
+- 2026-12-10 — ChatGPT implemented observed elapsed-time and role activity UI, pure interval test and native completed overview screenshot capture; no fabricated live state or execution claims. CI pending.
+
+- 2026-12-10 — ChatGPT implemented paged requirement matrix and selected requirement evidence plus numeric risk heatmap from exact recorded plan, with pure risk count test and actual browser checks against native fixture result. No new dependency or contract, no local/real-provider/private-data execution; exact CI pending.
+
+- 2026-12-10 — ChatGPT reverified exact WEB.5B GitHub state and CI, inspected launcher, routes, CSP, dev integration and build configuration; implemented explicit compiled UI mode, bounded trusted snapshot, scoped CSP and unit/real HTTP/Chromium compiled test paths, updated ADR and docs. No new dependency/lock or contract changes, real provider/private DB access, local tests or direct main writes. Exact candidate CI pending.
+
+- 2026-12-10 — ChatGPT checked exact WEB.5C CI logs and reviewed local HTTP/build boundary and selected browser/UI paths. Added scoped defense-in-depth, route revision bound, keyboard focus/current-state improvements and reflow styling. No local repository test execution, provider/private DB use, new application dependencies or lock changes. New CI results not yet known.
+
+- 2026-12-10 — ChatGPT added temporary-store browser probes for inert markup, actual enforced CSP blocking, keyboard navigation and 68 responsive measurements, plus independent dependency advisory workflow and scope/limitations document. One earlier patch construction failed before any write; scoped commits used instead. No independent scanner or real provider run. Candidate CI pending.
+
+- 2026-12-10 — ChatGPT retrieved exact advisory JSONs (npm zero, Python one reported dotenv vulnerability), inspected configuration use and initiated scoped uv resolver workflow. No manual lock edit, no operator .env access or audit waiver.
+
+Exact pre-remediation head d85560d529c8813c8af27e47625880ce2bd93a4a passed frontend 48612281062 (53/53, compiled/native, 68 reflow checks, 21 captures, actual CSP negatives) and Python 48612281101 (484/484 in 96.704s), but advisory 48612281585 failed one dotenv finding. Read-only pinned uv 0.13.9 resolver 48612763141 / artifact 16437590214 generated exact 1.2.2 update and verified only that locked package version changed. Downloaded files independently hashed: pyproject.toml 7d28ea97fd4e7834a80a12a7ad373b523159f99b; uv.lock 3bd660fa3e8a7f0337180897485e6e11b733cdfe. Apply only the generated patch, remove temporary resolver workflow, retain permanent advisory gates, and rerun exact-head full CI. No waiver, no other package upgrades, no actual operator .env access. Post-update CI pending.
+
+- 2026-12-10 — ChatGPT used owner screenshot review to implement readable roadmap fields, navigation-friendly planning details and browser assertions; no raw private evidence or provider key copied into Git. Exact CI pending.
+
+- 2026-12-10 — ChatGPT corrected admission observation, in-memory navigation context, compact sidebar and Settings presentation; read-only polling, no changed command authority. Updated browser assertions; CI pending.
+
+- 2026-12-10 — ChatGPT corrected execution evidence presentation and updated browser assertions; no changes to native runtime or captured evidence. CI pending.
+
+- 2026-12-10 — ChatGPT inspected exact native RAG and Critic contracts and screenshot-derived concerns; added recent selector, readable selected text, actual counter meters and scoped guidance for retrieval, conflicting requests and ownership. Added deterministic long-message fixture and pure display tests. No real-provider calls or private data, no contract or dependency change; candidate CI pending.
+
+- 2026-12-10 — ChatGPT verified combined corrective CI and visually inspected the 21 offline compiled captures; added direct browser assertions for completed banner, retained exact navigation without writes, and no raw JSON display in roadmap views. No new application behavior changes; final exact CI pending.
+
+- 2026-12-10 — ChatGPT inspected owner screenshots 21–24 and implemented layered exact dependency graph and compact source excerpt rendering; graph unit/browser assertions. No private source text copied to repository. Candidate CI pending.
+
+- 2026-12-10 — ChatGPT reviewed frontend identity/timestamp/score displays and owner screenshots, implemented shared human-readable formatting with exact-value disclosure, compact source cards in both workspaces and clearer planning selection; tests updated for exact ID reveal, timezone, duration and inert source text. No local repository execution or real provider use; exact CI pending.
+
+- 2026-12-10 — ChatGPT inspected journal capture and message projection after owner reported repeated observations. Implemented distinct activity/model/raw views, exact pairing and conservative repeated-prefix disclosure, typed tool content and temporary synthetic browser tests. Prior frontend CI failed narrow viewport; diagnostic added, no claim of fix until CI. No local or real provider run, no private data or journal mutations.
+
+- 2026-12-10 — ChatGPT checked message candidate CI: 61 frontend unit tests passed; typecheck unused import corrected, new real Vite message assertions passed; measured prior mobile overflow to project name heading and fixed min-width/wrapping without concealing overflow. Full exact-head CI required.
+
+- 2026-12-10 — ChatGPT implemented clickable exact roadmap requirement and knowledge references, stable source numbering, unresolved-state disclosure and accessible read-only inspection; corrected prior saved-project ID-reveal browser target. No runtime, contracts, DB, dependency or private evidence changes. Exact CI pending.
+
+- 2026-12-10 — ChatGPT extended only the native offline browser fixture with actual local knowledge retrieval and exact returned citation. Added browser assertions for numbered source, full provenance, original rationale and unchanged result. Exact CI pending.
+
+- 2026-12-10 — ChatGPT consolidated workspace navigation and project/run selection, updated isolated preview, browser regressions and editable Figma revision page in original file (original frames retained). Prior citation CI green; intermediate pagination test failed before load and was corrected. No backend/contract/persistence/dependency changes, no owner data or actual provider calls. Exact candidate CI pending.
+
+- 2026-12-10 — ChatGPT checked intermediate browser failures and replaced stale label/asynchronous test assumptions with exact loaded-record checks. Workspace browser passed at f3f3a9f. Final Figma page 28:50 contains 19 editable frames (Inter, zero raster fills). Full exact-head CI pending.
+
+- 2026-12-10 — ChatGPT reviewed current pre-Docker integration and fixed confirmed cross-layer receipt-deletion and concurrent read/CSRF bugs, added native manager/API and frontend regression assertions. No provider, private database, schema, lock or deployment change. Exact candidate CI pending.
+
+- 2026-12-10 — ChatGPT addressed the historical Phase 04.3 history-parity gap with page-scoped state/capture/date filters and read-only terminal-run comparison inside Dashboard Runs; exact recorded metrics/artifacts only, no API or storage changes. Added unit/browser cases; full exact CI pending.
+
+
+2026-12-10 — AI-assisted targeted pre-Docker review, cross-layer corrections, browser regression, documentation reconciliation, build-context exclusions and editable Figma history comparison. Exact corrected code `729dbc5277702b885c199ccdebe71e295f1a4f7a` passed all three workflows: [frontend](https://github.com/Aliz-f/planforge/actions/runs/48634033981) 66/66 tests and real Vite/compiled Chromium; [Python](https://github.com/Aliz-f/planforge/actions/runs/48634034012) 484/484 in 69.580s; [advisories](https://github.com/Aliz-f/planforge/actions/runs/48634034053) both jobs succeeded. Actual browser logs confirm native loopback MCP save, restart, additive revision 2, immutable revision 1, exact recorded plan comparison and no recorded CSP violations in normal compiled use. Synthetic loopback model gateway, not actual Lehmus. No provider credential, private database, container deployment or fabricated acceptance; exact latest PR checks and owner real-provider gate remain required.
+
+2026-12-10 — AI-assisted guided owner-only acceptance helper and negative regression tests, plus native loopback integration of its read-only evidence verifier. Exact audit head `89bac6c653289ba815d88d7d86cf55c0ff28f7f4` all three CI workflows passed: [Python](https://github.com/Aliz-f/planforge/actions/runs/48635284717) 484/484 in 91.450s, [frontend](https://github.com/Aliz-f/planforge/actions/runs/48635284806) 66/66, Vite and compiled actual Chromium, native loopback MCP and retained comparison, 21 capture artifact verification; [advisories](https://github.com/Aliz-f/planforge/actions/runs/48635284731) both succeeded. New exact candidate CI required. No real provider call or acceptance by assistant; owner must execute interactive steps on campus/VPN. No dependency or runtime contract changes.
+
+
+2026-12-10 — AI-assisted diagnosis of owner-reported disabled save controls, scoped exact-run notification transition, regression tests and handover. No backend, schema, dependencies, native receipt or authorization changes. No credentials or private logs used. Candidate CI pending; actual owner save and persistence unverified.
+
+
+2026-12-10 — AI-assisted fixed real-provider demo batch generator, isolated seed backup/installation, bounded review exports, negative offline tests and ADR-079 documentation. No real model execution, credentials, existing user data or Docker deployment by assistant; owner live generation and candidate CI pending.
+
+
+2026-12-10 — AI-assisted inspection of owner-provided demo review.zip, diagnosed deterministic shared input/memory budget failure, implemented scoped existing-limit override and verified partial-batch resume. No private database or credential access. New CI and actual owner continuation pending.
+
+
+2026-12-10 — AI-assisted inspection of review(1).zip, verified all seven exported snapshot hashes and diagnosed native provider attempt timeout, scoped demo timeout/resume correction and offline regression coverage. No credentials, original DB access, provider calls or Docker deployment by assistant; exact candidate CI and owner continuation pending.
+
+
+2026-12-11 — AI-assisted read-only inspection of owner acceptance SQLite/log, verified exact first saved plan and native journal, reproduced TCP TIME_WAIT probe failure, repaired guided helper and added explicit verified resume plus port regression. No user DB mutations, provider calls or Docker implementation by assistant.
+
+
+2026-12-11 — AI-assisted analysis of final owner terminal and existing verified two-revision evidence; added explicit recorded-pair verification path and historical authority negative test. No new generation, save, owner DB mutation or live provider execution by assistant; final CI/owner checks pending.
+
+
+2026-12-11 — Owner authorized WEB.5F/G after final recorded-pair summary. AI inventoried legacy presentation, preserved shared native/worker/projection tests, replaced AppTest with existing React/Chromium coverage, initiated pinned read-only uv resolver 48674855801, reconstructed generated files from its exact patch and verified Git blob hashes (no hand-edited lock or package upgrades), removed temporary workflow and updated current docs. Sandbox Git DNS unavailable; actual dependency resolver ran in CI. No private data committed, no new model calls, no Docker implementation. Final regression/integration pending.

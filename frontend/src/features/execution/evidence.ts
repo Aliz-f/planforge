@@ -1,3 +1,4 @@
+import {displayDuration} from "../../components/ui/format.ts";
 import type {Artifact,JournalEvent,RunRecord} from "../../api/generated.ts";
 import {isObject} from "../../api/validation.ts";
 
@@ -30,6 +31,20 @@ export function observedSpans(events:readonly JournalEvent[],terminal=false):Spa
     }
   }
   return Array.from(spans.values());
+}
+// Exact matching observed timestamps, without estimating a missing end.
+export function observedIntervals(events:readonly JournalEvent[],spans:readonly Span[]){
+  const bySeq=new Map(events.map(e=>[e.seq,e]));
+  return spans.flatMap(span=>{
+    const start=bySeq.get(span.seq);
+    if(!start||start.span_id!==span.id)return [];
+    const startMs=observedNumber(start.elapsed_ms);
+    if(startMs===null)return [];
+    const end=span.endSeq===null?undefined:bySeq.get(span.endSeq);
+    const value=end&&end.span_id===span.id&&end.run_id===start.run_id?observedNumber(end.elapsed_ms):null;
+    const endMs=value!==null&&value>=startMs?value:null;
+    return [{span,startMs,endMs}];
+  });
 }
 const messageKinds=new Set(["request","clarification","agent_start","agent_end","model_request","model_response","model_error"]);
 export function messageEvents(events:readonly JournalEvent[]):JournalEvent[]{return events.filter(e=>messageKinds.has(e.kind));}
@@ -124,4 +139,29 @@ export function knowledgeEvidence(events:readonly JournalEvent[]){
 }
 export function mcpDiscovery(events:readonly JournalEvent[]){
   return events.filter(e=>e.kind==="feedback"&&metadata(e.payload).stage==="mcp_discovery"&&metadata(e.payload).protocol==="mcp_stdio");
+}
+
+// Readable projections only; never decode an arbitrary JSON string or infer a role.
+export function durationLabel(value:unknown):string{
+  return displayDuration(value);
+}
+export function messageExcerpt(value:unknown):string{
+  if(typeof value==="string")return value;
+  if(Array.isArray(value))return value.map(messageExcerpt).filter(Boolean).join("\n");
+  if(isObject(value)){if(typeof value.text==="string")return value.text; if(typeof value.content==="string")return value.content; if(Array.isArray(value.contents))return messageExcerpt(value.contents);}
+  return "";
+}
+
+export function plainMessageText(value:unknown):string|null{
+  if(typeof value==="string")return value;
+  if(Array.isArray(value)){
+    if(!value.length)return null;
+    const items=value.map(plainMessageText);return items.every((x):x is string=>x!==null)?items.join("\n"):null;
+  }
+  if(isObject(value)&&value.type==="text"&&typeof value.text==="string")return value.text;
+  return null;
+}
+export function budgetProgress(used:unknown,limit:unknown){
+  const u=observedNumber(used),l=observedNumber(limit);
+  return u===null||l===null||l===0?null:{used:u,limit:l,percent:Math.min(100,u/l*100)};
 }

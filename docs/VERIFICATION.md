@@ -124,3 +124,39 @@ WEB.1 accepted via [PR #106](https://github.com/Aliz-f/planforge/pull/106) stand
 ## Pre-WEB.2 audit evidence — 2026-12-10
 
 #107 documentation merge `ce3a3d5576edc5aff4e9aa51491c745fa8e404f2`, exact second parent `a40fea6a70552b95e95d34708d34d5ca316ea396`, identical source tree, main CI 48569148730 succeeded. Audit #108/#109: first run 48570251307 474 tests (one new fixture failure); fixed fixture and added focused regressions. Code CI 48571097446 at `1de88dafc05be77a808d4191b1ab63c9f71c9f1e` passed 478 tests in 93.126s, compile/SDK/unchanged lock; generated OpenAPI 3.1 (17 paths/19 operations), standard equality gate restored. Final integration evidence on PR #109 and issue #108. See [audit](PRE_WEB2_AUDIT.md). No browser/live provider/private DB or automated CVE scan claimed.
+
+## WEB.4 final acceptance — 2026-12-10
+
+WEB.4 accepted on 2026-12-10: [PR #115](https://github.com/Aliz-f/planforge/pull/115) standard merge `e9a1873c94240c01faba212d134a0c0b8987441b`, exact second parent and retained remote source `688ee33d4a35487bb6464ab14137e13533346fa1`, identical tree `2816fd8e2227883e232599416577c2728675fb52`. Exact PR [frontend](https://github.com/Aliz-f/planforge/actions/runs/48599817911) and [Python](https://github.com/Aliz-f/planforge/actions/runs/48599816742), merged-main [frontend](https://github.com/Aliz-f/planforge/actions/runs/48603040757) and [Python](https://github.com/Aliz-f/planforge/actions/runs/48603040525) all passed. Main logs: 47/47 frontend, 478/478 Python in 84.535s, real Chromium Workspace/Execution Studio/native Roadmap, actual MCP save revision 1/restart/additive revision 2/unchanged revision 1. Native agents used a synthetic loopback model gateway, not Lehmus; no real provider or private DB acceptance. #114 closed completed. #104/#55/#56 stay open through WEB.5.
+
+## WEB.5A offline acceptance evidence
+
+ac8854bd05d333939ebfd46e55236b8e900acd74 [frontend CI 48605198425](https://github.com/Aliz-f/planforge/actions/runs/48605198425) passed 51 tests, locked build, production/preview isolation, actual Chromium journal exact consent/deletion/retention and unchanged saved snapshot, native loopback MCP regression. [Python CI 48605198413](https://github.com/Aliz-f/planforge/actions/runs/48605198413) passed 478 tests in 93.625s. No real Lehmus acceptance. New WEB.5B capture/keyboard candidate requires exact CI.
+
+## WEB.5B initial visual evidence — 2026-12-10
+
+251bd7eb72152af20a13d8a30b6db97e08daacef exact CI 48606788066/48606787894 passed 51 frontend, 478 Python (71.016s), actual mobile keyboard and native loopback regression. Actions artifact 16435580159 contains 17 desktop + four mobile PNGs and route/size metadata; retrieved and visually inspected all alongside approved Figma frames. Found actual visual defects, not pixel parity. See WEB5_VISUAL_AUDIT.md. Corrective candidate tests pending; no real Lehmus/private DB.
+
+## WEB.5B corrected visual baseline
+
+d81bc2c32881e141ba30e9d319ce1649316f7f01 exact CI 48608619264/48608619289 passed 53 frontend, 478 Python in 67.298s and actual Chromium/native loopback/MCP; artifact 16434876463 includes 21 captures, retrieved and visually reinspected. No real Lehmus. WEB.5C candidate adds compiled serving and dedicated route/HTTP/CSP regressions; exact CI pending.
+
+## WEB.5C compiled offline acceptance
+
+9c7a49751e018175e8ee6c79e7d4d52a3d4aa1b9 exact CI 48610433092/48610433185 both successful: 53 frontend, 483 Python (96.850s), existing Vite and compiled direct FastAPI Chromium, scoped CSP, exact routes and assets/HEAD, all 21 capture bounds, native loopback MCP save/restart and immutable revision. No actual provider. WEB.5D candidate tests and advisory jobs pending.
+
+Exact pre-remediation head d85560d529c8813c8af27e47625880ce2bd93a4a passed frontend 48612281062 (53/53, compiled/native, 68 reflow checks, 21 captures, actual CSP negatives) and Python 48612281101 (484/484 in 96.704s), but advisory 48612281585 failed one dotenv finding. Read-only pinned uv 0.13.9 resolver 48612763141 / artifact 16437590214 generated exact 1.2.2 update and verified only that locked package version changed. Downloaded files independently hashed: pyproject.toml 7d28ea97fd4e7834a80a12a7ad373b523159f99b; uv.lock 3bd660fa3e8a7f0337180897485e6e11b733cdfe. Apply only the generated patch, remove temporary resolver workflow, retain permanent advisory gates, and rerun exact-head full CI. No waiver, no other package upgrades, no actual operator .env access. Post-update CI pending.
+
+
+### Pre-Docker integration reconciliation (2026-12-10)
+
+Exact corrected code `729dbc5277702b885c199ccdebe71e295f1a4f7a` passed all three workflows: [frontend](https://github.com/Aliz-f/planforge/actions/runs/48634033981) 66/66 tests and real Vite/compiled Chromium; [Python](https://github.com/Aliz-f/planforge/actions/runs/48634034012) 484/484 in 69.580s; [advisories](https://github.com/Aliz-f/planforge/actions/runs/48634034053) both jobs succeeded. Actual browser logs confirm native loopback MCP save, restart, additive revision 2, immutable revision 1, exact recorded plan comparison and no recorded CSP violations in normal compiled use. Synthetic loopback model gateway, not actual Lehmus.
+
+See [PRE_DOCKER_AUDIT.md](PRE_DOCKER_AUDIT.md) for phase inventory, confirmed fixes, updated design and prerequisites. Owner live acceptance, legacy retirement and exact PR/main integration are still required; Phase 05 not started.
+
+
+### WEB.5 owner acceptance and retirement candidate
+
+Owner final JSON at exact checkout 86904d761725f36ba0711933bd22fe9cd31fdf71: restart_verified=true, revision_1_unchanged_during_verification=true, cli_parity=true, historical_save_authority_absent=true, owner_browser_inspection_reported=true. R1 SHA-256 d6f25ee798ab401af6924fd12815c150698b31da70ec8856a648cb5b572ebac4; R2 SHA-256 0df5bd35cb238f4b25c929f150f871651b2c308850897f028e4279231bf5f0ac. Recorded pair explicitly live_pre_save_observation=false (R2 saved before helper pause). Native R1/R2 planning b4baf023e3bc4c76878851c0fb04e88c / 0633b4dc33584b5990ec20753d572363, native save 6bae6a53667a40f5be2e96590a1ad19d / 32ff3a4b13c94965b4e95185e2a1d7e0, 91/95 planning events and 12/12 save events; 2/0 current RAG sources, both Critic approve. Original R1 row independently matched across DB uploads; R2 added R5 search with four mapped tasks, 4→5 requirements, 10→14 tasks, 29→39h of 30→45h. Incomplete 62d81cb69e6d47e690f058f89a299ce5 correctly rejected omission of prior decisions, no save. All 15 exports checked, 292 events and 23 artifacts matched across JSON/JSONL, exact recorded plans and CSV tasks. Browser visual inspection owner-reported, not inferred from files. No raw owner DB/log/export committed. Exact pre-cutover CI: Python 48673295160 (496 tests), frontend 48673295207, advisory 48673295360 all success. Owner acceptance evidence is sufficient for retirement; no further model runs needed.
+
+See [WEB5_ACCEPTANCE.md](WEB5_ACCEPTANCE.md) for precise acceptance, export checks, qualification and dependency removal. Retirement code 5285185 requires exact final CI and integration; no new model invocation by assistant.

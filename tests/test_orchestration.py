@@ -45,6 +45,7 @@ class SyntheticGateway:
         self.rag_queries = []
         self.memory_calls = []
         self.rag_cite = False
+        self.rag_inline_citation = False
         self.rag_tool_schemas = []
         self.advisory_status_calls = 1
         self.advisory_malformed = False
@@ -126,6 +127,9 @@ class SyntheticGateway:
                             result = json.loads(message["content"])
                             if isinstance(result, dict) and result.get("ok") is True and "chunks" in result:
                                 c["architecture"]["source_ids"] = [row["id"] for row in result["chunks"][:1]]
+                                if self.rag_inline_citation and c["architecture"]["source_ids"]:
+                                    ident = c["architecture"]["source_ids"][0]
+                                    c["architecture"]["rationale"] = f"Small local application (R1). Recorded reference [{ident}]."
                         except (ValueError, KeyError, TypeError):
                             pass
             if n <= len(self.rag_queries):

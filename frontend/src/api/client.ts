@@ -46,6 +46,9 @@ export function newSubmissionId():string {
 }
 export class PlanForgeApi {
   #csrf: string | null=null;
+  #authorizationEpoch=0;
+  #workspaceSequence=0;
+  #authorizedSequence=0;
   #fetch: typeof fetch;
   constructor(fetcher:typeof fetch=globalThis.fetch.bind(globalThis)) { this.#fetch=fetcher; }
   async #call<K extends OperationKey>(key:K,path:Operations[K]["path"],query:Operations[K]["query"],body?:Operations[K]["body"],signal?:AbortSignal):Promise<Operations[K]["response"]> {
@@ -93,12 +96,18 @@ export class PlanForgeApi {
   }
   health(signal?:AbortSignal):Promise<Health> { return this.#call("GET /health",{},{},undefined,signal); }
   async workspace(signal?:AbortSignal):Promise<WorkspaceInfo> {
-    this.#csrf=null;
+    const epoch=this.#authorizationEpoch,sequence=++this.#workspaceSequence;
     const {csrf_token,...info}=await this.#call("GET /api/v1/workspace",{},{},undefined,signal);
     if(!csrf_token||!/^[A-Za-z0-9_-]{16,256}$/.test(csrf_token)) throw protocolError();
-    this.#csrf=csrf_token; return info;
+    // Read-only refreshes may overlap explicit commands. An in-flight or
+    // failed refresh must not erase the last verified token, and an older
+    // response must never replace a newer token or undo an explicit clear.
+    if(epoch===this.#authorizationEpoch&&sequence>this.#authorizedSequence){
+      this.#csrf=csrf_token;this.#authorizedSequence=sequence;
+    }
+    return info;
   }
-  clearAuthorization():void { this.#csrf=null; }
+  clearAuthorization():void { this.#authorizationEpoch++;this.#csrf=null; }
   runs(query:RunQuery={},signal?:AbortSignal):Promise<RunSummary[]> { return this.#call("GET /api/v1/runs",{},query,undefined,signal); }
   async run(id:string,signal?:AbortSignal):Promise<RunDetails> {
     const value=await this.#call("GET /api/v1/runs/{run_id}",{run_id:id},{},undefined,signal);

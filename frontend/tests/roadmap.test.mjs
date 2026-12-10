@@ -1,7 +1,10 @@
+import {referenceIndex,referenceParts,referenceLabel,resolveReference} from "../src/features/roadmap/references.ts";
+import {dependencyLayout} from "../src/features/roadmap/dependencyLayout.ts";
+import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {savedSchedule,savedRoadmap,liveRoadmap,recordedRoadmap,coverage,compareRevisions,revisionNumber,taskCsv,csvCell,planJson,planMarkdown} from "../src/features/roadmap/model.ts";
-import {WorkspaceCommands,canSave} from "../src/features/workspace/commands.ts";
+import {savedSchedule,savedRoadmap,liveRoadmap,recordedRoadmap,coverage,riskMatrix,compareRevisions,revisionNumber,taskCsv,csvCell,planJson,planMarkdown} from "../src/features/roadmap/model.ts";
+import {WorkspaceCommands,canSave,saveSlotAvailable} from "../src/features/workspace/commands.ts";
 import {ApiFailure} from "../src/api/client.ts";
 const req={id:"R1",description:"Task system",priority:"must"};
 const task=(id,estimated_hours,depends_on=[],extra={})=>({id,title:"Task "+id,estimated_hours,depends_on,priority:"must",requirement_ids:["R1"],acceptance_criteria:["Check "+id],...extra});
@@ -66,6 +69,30 @@ test("save requires exact live receipt/current revision and real consent, reject
   await Promise.all([c.save(target,0,true),c.save(target,0,true)]);assert.equal(writes,1);assert.equal(c.snapshot().phase,"operation");
   await c.save(target,0,true);assert.equal(writes,1);
 });
+test("matching admission notice permits only explicit exact save after fresh eligibility checks",async()=>{
+  for(const scenario of ["valid","busy","pending-run","stale","missing-receipt","wrong-identity","unapproved-critic"]){
+    let writes=0,reads=0;
+    const observed=scenario==="pending-run"?{...detail,live_pending:true}:scenario==="missing-receipt"?{...detail,save_available:false}:scenario==="wrong-identity"?{...detail,run:{...run,run_id:"other"}}:scenario==="unapproved-critic"?{...detail,result:{...result,critic_review:{...result.critic_review,verdict:"revise"}}}:detail;
+    const api={start:async()=>({accepted:true,run_id:"r"}),workspace:async()=>({...info,idle:scenario!=="busy"||reads===0}),run:async()=>observed,project:async()=>snapshot(scenario==="stale"?1:0),save:async(id,body)=>{writes++;assert.equal(id,"r");assert.deepEqual(body,{approved:true});return operation;}};
+    const coordinator=new WorkspaceCommands(api,()=>"a".repeat(32));
+    await coordinator.start({request:"Plan",capacity_hours:1,project_id:"p",capture_mode:"detailed",critic_enabled:true,interactive:false});
+    reads++;
+    assert.equal(coordinator.snapshot().phase,"accepted");
+    assert.equal(saveSlotAvailable(coordinator.snapshot(),target),true);
+    for(const other of [{runId:"other",projectId:"p"},{runId:"r",projectId:"other"},{runId:"r",projectId:null}]){
+      assert.equal(saveSlotAvailable(coordinator.snapshot(),other),false);
+      await coordinator.save(other,0,true);
+    }
+    await coordinator.save(target,0,false);assert.equal(writes,0);assert.equal(coordinator.snapshot().phase,"accepted");
+    const first=coordinator.save(target,0,true);
+    assert.equal(coordinator.snapshot().phase,"pending");assert.equal(saveSlotAvailable(coordinator.snapshot(),target),false);
+    await Promise.all([first,coordinator.save(target,0,true)]);
+    assert.equal(writes,scenario==="valid"?1:0,scenario);
+    assert.equal(coordinator.snapshot().phase,scenario==="valid"?"operation":"rejected",scenario);
+    assert.equal(saveSlotAvailable(coordinator.snapshot(),target),false);
+  }
+  assert.equal(saveSlotAvailable({phase:"unknown"},target),false);
+});
 test("unknown save never replays; exact next revision and linked journal are observed",async()=>{
   let writes=0;const api={workspace:async()=>info,run:async(id)=>id==="j"?{...detail,run:{...run,run_id:"j"}}:detail,project:async()=>snapshot(0),runs:async()=>[],revision:async(id,n)=>{assert.equal(id,"p");assert.equal(n,1);return snapshot(1);},save:async(id,body)=>{assert.equal(id,"r");assert.deepEqual(body,{approved:true});writes++;return {...operation,status:"unknown",revision:null};}};
   const c=new WorkspaceCommands(api);await c.save(target,0,true);assert.equal(c.snapshot().phase,"unknown");
@@ -76,4 +103,37 @@ test("unknown save never replays; exact next revision and linked journal are obs
 test("lost save response remains unknown, no automatic retry, next snapshot may be absent",async()=>{
   let writes=0;const api={workspace:async()=>info,run:async()=>detail,project:async()=>snapshot(0),runs:async()=>[],revision:async()=>{throw new ApiFailure(404,"not_found","missing");},save:async()=>{writes++;throw new ApiFailure(503,"unknown","unknown",true);}};
   const c=new WorkspaceCommands(api);await c.save(target,0,true);assert.equal(c.snapshot().phase,"unknown");await c.reconcile();assert.equal(c.snapshot().reconciliation.revision,null);await c.retrySameStart();assert.equal(writes,1);
+});
+
+test("risk matrix counts only recorded likelihood and impact, including empty cells",()=>{
+  const rows=riskMatrix([{likelihood:"medium",impact:"high"},{likelihood:"medium",impact:"high"},{likelihood:"low",impact:"medium"}]);
+  assert.deepEqual(rows.map(x=>[x.likelihood,x.counts.map(c=>c.count)]),[["high",[0,0,0]],["medium",[0,0,2]],["low",[0,1,0]]]);
+  assert.equal(riskMatrix([]).flatMap(r=>r.counts).reduce((a,c)=>a+c.count,0),0);
+});
+
+test("roadmap presentation does not import diagnostic raw payload or render preformatted JSON",()=>{
+  for(const name of ["Views.tsx","RoadmapWorkspace.tsx","SaveExport.tsx"]){
+    const c=readFileSync(new URL("../src/features/roadmap/"+name,import.meta.url),"utf8");
+    assert.doesNotMatch(c,/<Payload\b|<pre\b/,name);
+  }
+});
+
+test("dependency layout layers recorded prerequisites, preserves exact edges and handles cycles",()=>{
+ const rows=[{id:"T1",depends_on:[]},{id:"T2",depends_on:["T1"]},{id:"T4",depends_on:["T1"]},{id:"T3",depends_on:["T2","T4"]},{id:"T5",depends_on:["T3","T4"]},{id:"T6",depends_on:["T5"]},{id:"T8",depends_on:["T1"]}];
+ const l=dependencyLayout(rows,rows);assert.equal(l.edges.length,8);for(const e of l.edges)assert.ok(l.positions.get(e.from).x<l.positions.get(e.to).x);assert.equal(l.positions.get("T2").layer,l.positions.get("T4").layer);assert.equal(l.positions.get("T6").layer,4);assert.deepEqual(l.unresolved,[]);
+ const subset=dependencyLayout(rows,[rows[0],rows[5]]);assert.equal(subset.edges.length,0);assert.equal(subset.positions.get("T6").layer,4);
+ const cycle=[{id:"A",depends_on:["B"]},{id:"B",depends_on:["A"]}];assert.deepEqual(dependencyLayout(cycle,cycle).unresolved,["A","B"]);
+});
+
+test("architecture references use exact IDs, first appearance order and immutable originals",()=>{
+ const s1={id:"fastapi-abc-s0003",source:"testing.md",score:.4,text:"Test"},s2={id:"fastapi-def-s0002",source:"docker.md",score:.3,text:"Deploy"};
+ const rationale="Test (R1), deploy [fastapi-def-s0002], then [fastapi-abc-s0003]. Repeat [fastapi-def-s0002]. (ordinary words) (30 hours)";
+ const plan={requirements:[req],sources:[s1,s2],architecture:{...architecture,rationale,source_ids:[s1.id,s2.id]},decisions:[],assumptions:[]};const original=JSON.stringify(plan);
+ const index=referenceIndex(plan);assert.equal(index.byId.get(s2.id).number,1);assert.equal(index.byId.get(s1.id).number,2);
+ const parts=referenceParts(rationale,index);assert.deepEqual(parts.filter(p=>p.reference).map(p=>p.text),["[R1]","[1]","[2]","[1]"]);assert.ok(parts.map(p=>p.text).join("").includes("(ordinary words) (30 hours)"));assert.equal(JSON.stringify(plan),original);
+ assert.deepEqual(referenceParts("(R1, R9)",index).filter(p=>p.reference).map(p=>[p.text,p.reference.resolved]),[["[R1]",true],["[R9?]",false]]);
+ assert.equal(resolveReference(index,"fastapi-absent-s0009").resolved,false);assert.equal(referenceLabel(resolveReference(index,"fastapi-absent-s0009")),"[?]");
+ const duplicate=referenceIndex({...plan,sources:[s1,s1,s2]});assert.equal(duplicate.byId.get(s1.id).resolved,false);assert.equal(duplicate.byId.get(s1.id).number,undefined);
+ const absent=referenceIndex({...plan,sources:[s2]});assert.equal(absent.byId.get(s1.id).resolved,false);assert.equal(absent.byId.get(s1.id).declared,true);
+ assert.equal(referenceParts("[ordinary label] (30 hours)",index).map(p=>p.text).join(""),"[ordinary label] (30 hours)");
 });

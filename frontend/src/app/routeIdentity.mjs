@@ -38,3 +38,9 @@ export function selectedProject(pathname,search) {
   if(pathname==="/"||pathname==="/history"){const p=new URLSearchParams(search).getAll("project");return p.length===1&&validIdentity(p[0])?p[0]:null;}
   return null;
 }
+
+export function dashboardPanel(pathname) {
+  const path=pathname.replace(/\/+$/, "");
+  return path==="/planning/new"?"new":path==="/history"?"runs":"projects";
+}
+export function settingsActive(pathname) {return pathname.replace(/\/+$/, "")==="/settings";}

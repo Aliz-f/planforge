@@ -20,7 +20,7 @@ from planforge.memory import ProjectRepository
 from planforge.run_manager import RunManager
 from planforge.workspace import Workspace
 from test_run_manager import failure
-from test_ui_workspace import until
+from test_workspace import until
 from test_orchestration import local_gateway
 from planforge.orchestration import _result
 
@@ -235,6 +235,9 @@ class NativeWebApiTests(unittest.TestCase):
                 self.assertIsNone(gateway.failure)
                 self.assertEqual(state["result"]["status"], "complete", state)
                 self.assertTrue(state["save_available"])
+                deletion = client.post("/api/v1/journal/"+rid+"/delete", json={"confirmation":rid}, headers=headers)
+                self.assertEqual(deletion.status_code, 409, deletion.text)
+                self.assertTrue(client.get(path).json()["save_available"])
                 self.assertEqual(state["result"]["critic_review"]["verdict"], "approve")
                 self.assertEqual(client.get("/api/v1/projects/p1").json()["revision"], 0)
                 self.assertEqual(client.post(path+"/save", json={"approved":1}, headers=headers).status_code,422)

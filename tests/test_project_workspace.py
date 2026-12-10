@@ -10,12 +10,11 @@ from planforge.config import Settings
 from planforge.journal import new_id
 from planforge.memory import ProjectRepository
 from planforge.run_manager import RunManager, RunOptions
-from planforge.ui.workspace import Workspace, WorkspaceError
-from planforge.ui.plan_views import plan_delta, saved_markdown, task_dot, visible_diff
+from planforge.workspace import Workspace, WorkspaceError
 from test_orchestration import local_gateway
 import test_project_save
 from test_schemas import sample
-from test_ui_workspace import until
+from test_workspace import until
 from test_run_manager import success
 
 
@@ -80,10 +79,14 @@ class ProjectWorkspaceTests(unittest.TestCase):
             self.assertEqual(saved["revision"],2)
             self.assertEqual(reopened.query("project_revision","p1",1),first)
             second = reopened.query("project_revision","p1",2)
-            self.assertIn({"Field":"requirements","ID":"R3","Change":"Added"},plan_delta(first,second))
-            self.assertIn("Add search",visible_diff(first,second))
-            self.assertIn("Revision: 2",saved_markdown(second))
-            self.assertIn("n0 -> n1",task_dot(second["tasks"]))
+            self.assertEqual(second["revision"], 2)
+            self.assertEqual(second["run_id"], child)
+            self.assertEqual(second["requirements"][:len(first["requirements"])], first["requirements"])
+            self.assertIn({"id":"R3","description":"Search tasks","priority":"must"}, second["requirements"])
+            task = next(t for t in second["tasks"] if t["id"] == "T2")
+            self.assertEqual(task["title"], "Add search")
+            self.assertEqual(task["depends_on"], ["T1"])
+            self.assertIn("R3", task["requirement_ids"])
             self.assertEqual(reopened.query("compare_run",rid)["artifact"]["payload"]["status"],"complete")
 
     def test_revision_conflict_consumes_attempt_and_no_overwrite(self):

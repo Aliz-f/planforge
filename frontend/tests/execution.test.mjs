@@ -1,6 +1,7 @@
+import {activityBoundaries,messageBoundaries,messageEvidenceEvents,modelContext,roleLabel,contentDescription} from "../src/features/execution/messageModel.ts";
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {observedSpans,toolEvidence,observedMetrics,comparableArtifacts,compareArtifacts,resultArtifact,reviewTarget,messageEvents,messageObservations,knowledgeEvidence,mcpDiscovery,metadata} from "../src/features/execution/evidence.ts";
+import {observedSpans,observedIntervals,toolEvidence,observedMetrics,comparableArtifacts,compareArtifacts,resultArtifact,reviewTarget,messageEvents,messageObservations,knowledgeEvidence,mcpDiscovery,metadata,durationLabel,messageExcerpt,plainMessageText,budgetProgress} from "../src/features/execution/evidence.ts";
 const run={run_id:"r",project_id:null,state:"running",summary:null};
 const e=(seq,kind,span_id=null,parent_span_id=null,payload={},status="info")=>({seq,kind,span_id,parent_span_id,payload,status,run_id:"r",actor:"ProjectPlanner",redactions:0,omissions:0});
 const a=(seq,kind,payload,extra={})=>({seq,kind,payload,artifact_id:"artifact_"+seq,run_id:"r",omissions:0,redactions:0,validation_status:"draft",...extra});
@@ -98,4 +99,34 @@ test("knowledge evidence is exact native return, not guessed from unrelated tool
   const events=[e(1,"tool_requested","t",null,{tool_name:"search_knowledge",arguments:{query:"q"}}),e(2,"tool_result","t",null,{result:JSON.stringify({ok:true,chunks:[chunk],error_code:null})}),e(3,"tool_end","t",null,{result:{ok:true,chunks:[{...chunk,id:"fake"}]}}),e(4,"feedback",null,null,{stage:"mcp_discovery",protocol:"mcp_stdio"})];
   assert.deepEqual(knowledgeEvidence(events),[{key:"2:0",seq:2,spanId:"t",id:"c",source:"s",text:"excerpt",score:.8,query:"q"}]);
   assert.deepEqual(mcpDiscovery(events),[events[3]]);
+});
+
+test("elapsed intervals use exact recorded endpoints and never extend unmatched spans",()=>{
+  const events=[{...e(1,"agent_start","a"),elapsed_ms:5},{...e(2,"tool_requested","b","a"),elapsed_ms:6},{...e(3,"tool_end","b","a",{},"ok"),elapsed_ms:9},{...e(4,"agent_start","c"),elapsed_ms:12},{...e(5,"agent_end","c",null,{},"ok"),elapsed_ms:3}];
+  const spans=observedSpans(events,true);
+  assert.deepEqual(observedIntervals(events,spans).map(x=>[x.span.id,x.startMs,x.endMs]),[["a",5,null],["b",6,9],["c",12,null]]);
+  assert.equal(observedIntervals([{...events[0],elapsed_ms:null}],spans).length,0);
+});
+
+test("readable evidence never invents text, elapsed values or budget limits",()=>{
+  assert.equal(durationLabel(41733),"41.73 s");assert.equal(durationLabel(10),"10 ms");assert.equal(durationLabel(null),"Unavailable");
+  assert.equal(messageExcerpt([{type:"text",text:"A\nB"},{type:"tool_call",name:"search"}]),"A\nB");
+  assert.equal(plainMessageText([{type:"text",text:"A\nB"},{type:"text",text:"C"}]),"A\nB\nC");
+  assert.equal(plainMessageText([{type:"text",text:"A"},{type:"tool_call"}]),null);
+  assert.equal(plainMessageText('{"text":"literal"}'),'{"text":"literal"}');
+  assert.deepEqual(budgetProgress(5,16),{used:5,limit:16,percent:31.25});
+  assert.equal(budgetProgress(null,16),null);assert.equal(budgetProgress(3,0),null);
+});
+
+test("model boundaries use exact span, actor, parent, run and ordered unique endpoints",()=>{
+ const rows=[e(1,"agent_start","a"),e(2,"model_request","m","a"),e(3,"model_response","m","other"),e(4,"model_response","m","a",{},"ok"),e(5,"model_request","n","a"),e(6,"model_error","n","a",{},"error"),e(7,"model_request","x","a"),e(8,"model_request","x","a"),e(9,"model_response","x","a")];
+ const turns=messageBoundaries(rows,"model");assert.deepEqual(turns.map(t=>[t.start?.seq,t.end?.seq]),[[2,4],[undefined,3],[5,6],[7,undefined],[8,undefined],[undefined,9]]);assert.equal(activityBoundaries(rows).length,1);assert.equal(messageEvidenceEvents(rows).length,9);
+ assert.equal(messageBoundaries([e(1,"model_request","m","a"),{...e(2,"model_response","m","a"),run_id:"other"}],"model").length,2);
+});
+test("only complete exact previous request prefixes within the same invocation are collapsed",()=>{
+ const user={role:"user",contents:[{type:"text",text:"Input"}]},tool={role:"tool",contents:[{type:"function_result",call_id:"c",result:{ok:true}}]};
+ const rows=[e(1,"model_request","m","a",{messages:[user]}),e(2,"model_response","m","a",{messages:[]}),e(3,"model_request","n","a",{messages:[user,tool]}),e(4,"model_response","n","a"),e(5,"model_request","z","b",{messages:[user,tool]})];
+ const turns=messageBoundaries(rows,"model");const context=modelContext(turns,turns[1]);assert.equal(context.repeated.length,1);assert.equal(context.previousSeq,1);assert.equal(context.newInputs.length,1);assert.equal(modelContext(turns,turns[2]).repeated.length,0);
+ const incomplete=messageBoundaries(rows.map(x=>x.seq===3?{...x,omissions:1}:x),"model");assert.equal(modelContext(incomplete,incomplete[1]).repeated.length,0);
+ assert.equal(roleLabel("user"),"Model input (user role)");assert.equal(contentDescription([{type:"function_call",name:"consult_architect",arguments:{}}]),"Tool call: consult_architect");
 });

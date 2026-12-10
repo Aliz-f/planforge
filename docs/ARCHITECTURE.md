@@ -1,9 +1,27 @@
 # Architecture — accepted native backend and approved web target
 
-> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is temporary legacy fallback. Existing native backend and data contracts remain. WEB.1 local FastAPI service accepted; React and final cutover remain pending.
+> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is retired in WEB.5F; historical code remains in retained Git commits. Existing native backend and data contracts remain. WEB.0–4 are integrated on main through PR #115. WEB.5 (#116, draft PR #117) adds compiled same-origin serving, browser/security checks, consolidated dashboard and pre-Docker integration corrections. Owner real-provider acceptance is verified at 86904d7 (recorded-pair mode with independent native save/history/export evidence). WEB.5F retires Streamlit; exact post-cutover PR/main CI and standard integration are still required. Phase 05 (#12) is not started.
 
 
-## Current implemented architecture
+## Current integrated web candidate
+
+```mermaid
+flowchart LR
+ B[Local browser: React dashboard] -->|same-origin typed API / SSE| H[FastAPI + compiled SPA]
+ H --> W[Workspace bridge]
+ C[CLI] --> W
+ W --> M[Single RunManager owner]
+ M --> A[Native agents + deterministic validation]
+ A --> R[Local Markdown TF-IDF retrieval]
+ A --> L[Lehmus Chat Completions]
+ M --> J[(Execution journal)]
+ M -->|trusted scoped stdio| P[MCP subprocess]
+ P --> D[(Immutable project revisions)]
+```
+
+CLI and web share contracts, not concurrent ownership. Dashboard selects projects/runs and links to exact execution/roadmap; diagnostics never confer save authority. Phase 05 must retain this boundary, see [pre-Docker audit](PRE_DOCKER_AUDIT.md).
+
+## Native core architecture
 
 ```mermaid
 flowchart TD
@@ -266,7 +284,7 @@ flowchart TD
   C --> P[(Immutable project SQLite)]
 ```
 
-The arrows show reuse, not concurrent CLI/web ownership. Existing shared bridge/projections are moved to planforge/workspace.py and planforge/inspection.py; legacy UI wrappers retained. Target single HTTP process, one manager, built frontend served same origin; Vite proxy in development. See WEB_API.md for the implemented endpoints, strict local security and acceptance state. No new provider, agent, DB or public service. Use exact observed evidence. No legacy removal until WEB.5. Phase 05 adds multi-stage build and volume, not independent microservices.
+The arrows show reuse, not concurrent CLI/web ownership. The shared bridge/projections live in planforge/workspace.py and planforge/inspection.py; legacy UI wrappers retired in WEB.5F. Target single HTTP process, one manager, built frontend served same origin; Vite proxy in development. See WEB_API.md for the implemented endpoints, strict local security and acceptance state. No new provider, agent, DB or public service. Use exact observed evidence. WEB.5F removes only the old presentation layer after actual replacement acceptance. Phase 05 adds multi-stage build and volume, not independent microservices.
 
 ## ADR-063 — Pre-WEB.2 consistency gate
 

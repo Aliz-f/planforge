@@ -60,6 +60,9 @@ class ProjectSaveTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(self.repo.get("p1")["revision"],0)
             first = await self.plan(manager)
             self.assertEqual(first.result["base_revision"],0)
+            with self.assertRaises(ManagerError):
+                manager.maintain_journal("delete", confirmed=True, run_id=first.run["run_id"])
+            self.assertTrue(manager.save_available(first.run["run_id"]))
             saved = await manager.save_project_plan(first.run["run_id"],approved=True)
             self.assertEqual(saved["status"],"committed",saved)
             self.assertEqual(saved["revision"],1)
