@@ -8,6 +8,8 @@ from planforge.run_manager import RunOptions
 from planforge.clarification import MAX_ANSWER_CHARS, valid_answer
 from planforge.ui.workspace import get_process_workspace, WorkspaceError
 from planforge.ui.inspector import render_inspector, replay_page
+from planforge.ui.plan_views import render_plan
+from planforge.ui.project_page import projects_page, history_page, save_controls, operation_notice
 
 ACTIVE = frozenset(("queued","running","cancelling","finalizing"))
 UNSUCCESSFUL = frozenset(("incomplete","failed","timed_out","cancelled","interrupted"))
@@ -35,7 +37,7 @@ def _phase(snapshot):
 
 def _initialize():
     for key,value in {"pf_run":None,"pf_pending":None,"pf_phase":"idle",
-                      "pf_error":None,"pf_notice":None}.items():
+                      "pf_error":None,"pf_notice":None,"pf_operation":None}.items():
         if key not in st.session_state:
             st.session_state[key] = value
 
@@ -64,6 +66,13 @@ def _settle():
         if action in ("start","retry","answer"):
             st.session_state.pf_run = result
             st.session_state.pf_phase = "queued"
+        elif action in ("create_project","save_project","journal_delete","journal_purge"):
+            st.session_state.pf_operation = result
+            if action=="create_project" and result.get("status")=="committed":
+                st.session_state.pf_project = result["project_id"]
+            if action=="journal_delete" and result.get("deleted") and result["run_id"]==st.session_state.pf_run:
+                st.session_state.pf_run = None
+                st.session_state.pf_phase = "idle"
         elif action=="cancel":
             st.session_state.pf_notice = "Cancellation requested; upstream work may continue."
     except WorkspaceError as exc:
@@ -172,9 +181,9 @@ def _status_panel(workspace):
         a,b = st.columns(2)
         a.metric("Estimated effort",f"{val['total_hours']} h")
         b.metric("Available capacity",f"{val['capacity_hours']} h")
-        st.markdown(result["markdown"],unsafe_allow_html=False)
+        render_plan(result,namespace="live-"+row["run_id"])
         if row["project_id"] is not None:
-            st.info("This plan has not been saved. Explicit project persistence controls are planned for Phase 04.3.")
+            save_controls(data,workspace,_command)
     else:
         st.warning("No accepted plan is available for this execution.")
         st.text(result["reason"])
@@ -198,16 +207,17 @@ def main():
         st.error(st.session_state.pf_error)
     if st.session_state.pf_notice:
         st.info(st.session_state.pf_notice)
+    operation_notice(st.session_state.pf_operation)
     settings = workspace.settings
     pending = st.session_state.pf_pending is not None
     phase = st.session_state.pf_phase
     locked = pending or phase in ACTIVE or phase=="waiting_for_input"
     with st.sidebar:
         st.header("Workspace")
-        page = st.radio("Navigation",["Planner","Execution inspector","Help & settings"],key="pf_page")
+        page = st.radio("Navigation",["Planner","Projects","Run history","Execution inspector","Help & settings"],key="pf_page")
         st.caption("Single local user · localhost")
         st.caption("Provider credential configured" if settings.api_key else "Provider credential not configured")
-        st.caption("Project management and history: Phase 04.3")
+        st.caption("Projects · immutable revisions · run history")
         st.caption("Execution inspector · live and retained journal")
         if page=="Planner" and not locked:
             try:
@@ -226,6 +236,19 @@ def main():
                     st.session_state.pf_notice = None
                     st.session_state.pf_error = None
                     st.rerun()
+    if pending and page!="Planner":
+        def pending_panel():
+            if _settle():
+                st.rerun(scope="app")
+            st.info("Operation in progress. Do not submit it again.")
+        st.fragment(run_every=0.5)(pending_panel)()
+        return
+    if page=="Projects":
+        projects_page(workspace,_command,locked=locked)
+        return
+    if page=="Run history":
+        history_page(workspace,_command,locked=locked)
+        return
     if page=="Execution inspector":
         replay_page(workspace)
         return
