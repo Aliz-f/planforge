@@ -120,7 +120,7 @@ Actual SDK subprocesses, temporary synthetic DBs and grants, no network or campu
 
 ## Phase 03.3 native memory acceptance (#10)
 
-Run only from the passing PR #95 head, not an earlier branch or main. Use a new dedicated synthetic project ID and separate test DB paths within data; if either path/ID already exists, choose another unused pair/ID instead of removing or overwriting anything. The user must run the live provider workflow on campus/VPN with their local configured Lehmus key. Do not copy .env, credentials, or raw private project/journal exports into Git.
+Historical acceptance procedure: PR #95 and merged main passed. For a new demonstration use current passing main or the exact retained source; no need to rerun the accepted scenario. Use a new dedicated synthetic project ID and separate test DB paths within data; if either path/ID already exists, choose another unused pair/ID instead of removing or overwriting anything. The user must run the live provider workflow on campus/VPN with their local configured Lehmus key. Do not copy .env, credentials, or raw private project/journal exports into Git.
 
 ```bash
 git fetch origin
@@ -149,3 +149,5 @@ For each accepted plan, review the printed plan first and type SAVE only if acce
 ### Resume the existing live test after the continuation repair
 
 If revision 1 was already committed by the successful search-focused run, do not recreate or overwrite the database. Use the same exported PLANFORGE_DB_PATH and PLANFORGE_JOURNAL_DB_PATH, confirm the updated exact passing branch HEAD, and inspect current revision. Continue that actual baseline with a new mandatory feature (task status management, pending/in progress/completed, unit and integration tests), 60h capacity and --critic --save. Use a fresh output filename, review both prior and new requirements before typing SAVE. Verify revision 1 unchanged, revision 2 committed from base_revision=1, and export both planning and save journals using their actual run IDs. If incomplete, export detailed failed run via --journal-show rather than repeatedly rerunning. No deletion/replay.
+
+Final #10 acceptance passed. Preserve the existing synthetic demo DBs and exports locally; no further live invocation required for this gate. For the Phase 04 demonstration use a dedicated synthetic workspace and the same shared manager/authorization contracts.
