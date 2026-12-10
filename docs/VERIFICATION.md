@@ -112,3 +112,6 @@ PR #101 exact PR CI 48533905346 passed 463 tests; standard merge 8f60b0ab595ab52
 
 ## WEB.0 acceptance — 2026-12-10
 WEB.0 accepted via PR #105 standard merge `f95d7021657de5fd973c1239c15b82a6d968a61b`; retained exact source `f7af5a0f4bd4b6a8c2562ca182ee491b05f01b00` is second parent and tree identical (`6af9c0d66a850ff10ee6f01fea91a4b52aa33292`). [PR CI](https://github.com/Aliz-f/planforge/actions/runs/48560857608) 465 tests in 84.134s; [main CI](https://github.com/Aliz-f/planforge/actions/runs/48562510492) 465 tests in 89.048s, compilation, SDK and unchanged lock passed. No live/browser claim.
+
+## WEB.1 candidate verification
+Initial code/locked dependency CI 48563872274 passed 468 tests (83.014s); expanded exact-head CI 48564333237 passed 470 (95.705s), native HTTP-to-framework and MCP save/restart, clarification and cancellation. SSE framing and strict JSON correction 48564877636 passed. Real Uvicorn loopback and lost-response regression CI 48565220152 passed. Final snapshot/acceptance CI pending. No local clone (DNS unavailable), no real provider call, private DB access or browser claim.

@@ -22,7 +22,7 @@ from planforge.validation import validate_plan
 
 from .schemas import (Accepted, Answer, Consent, CreateProject, Delete, Purge, Start,
                       RunSummary, RunDetails, EventPage, WorkspaceStatus, ProjectDetails, RecordedResult,
-                      ProjectSummary)
+                      ProjectSummary, Health, ProjectOperation, JournalDelete, JournalPurge)
 from .security import LocalSecurity, error
 
 PREFIX = "/api/v1"
@@ -167,8 +167,9 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
         if not settings.api_key or settings.api_mode != "chat_completions":
             raise ApiError(503, "provider_unavailable", "Configure the supported local provider before starting.")
 
-    @app.get("/health")
+    @app.get("/health", response_model=Health)
     async def health():
+        await query("idle")
         return {"ready": True}
 
     @app.get(PREFIX + "/workspace", response_model=WorkspaceStatus)
@@ -199,7 +200,8 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
     async def events(run_id: RunId, after_seq: Cursor = 0):
         return await page(run_id, after_seq)
 
-    @app.get(PREFIX + "/runs/{run_id}/stream")
+    @app.get(PREFIX + "/runs/{run_id}/stream", response_class=StreamingResponse,
+             responses={200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}}})
     async def stream(run_id: RunId, request: Request, after_seq: Cursor = 0):
         last = request.headers.get("last-event-id")
         if last is not None:
@@ -243,11 +245,15 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
         if state["run"]["state"] not in TERMINAL_STATES or state["live_pending"]:
             raise conflict()
         value = await query("compare_run", run_id)
-        if value["artifact"] is None or value["artifact"].get("payload") is None:
+        artifact = value["artifact"]
+        payload = artifact.get("payload") if artifact else None
+        if not isinstance(payload, dict) or payload.get("omitted"):
             raise missing()
         return {"provenance": "recorded", **value}
 
-    @app.get(PREFIX + "/runs/{run_id}/export")
+    @app.get(PREFIX + "/runs/{run_id}/export", response_class=Response,
+             responses={200: {"content": {"application/json": {"schema": {"type": "object"}},
+                                          "application/x-ndjson": {"schema": {"type": "string"}}}}})
     async def export(run_id: RunId, format: Literal["json", "jsonl", "summary"] = "json"):
         state = await exact(run_id)
         if (state["run"]["state"] not in TERMINAL_STATES or state["live_pending"]
@@ -285,7 +291,7 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
     async def projects():
         return await query("projects")
 
-    @app.post(PREFIX + "/projects")
+    @app.post(PREFIX + "/projects", response_model=ProjectOperation)
     async def create_project(payload: CreateProject):
         check(payload.model_dump())
         return await command("create_project", payload.project_id, payload.name, payload.capture_mode)
@@ -298,17 +304,17 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
     async def revision(project_id: RunId, revision: Annotated[int, Path(ge=0, le=2**63-1)]):
         return await query("project_revision", project_id, revision)
 
-    @app.post(PREFIX + "/runs/{run_id}/save")
+    @app.post(PREFIX + "/runs/{run_id}/save", response_model=ProjectOperation)
     async def save(run_id: RunId, payload: Consent):
         check(run_id)
         await exact(run_id)
         return await command("save_project", run_id, payload.approved)
 
-    @app.post(PREFIX + "/journal/purge")
+    @app.post(PREFIX + "/journal/purge", response_model=JournalPurge)
     async def purge(payload: Purge):
         return await command("journal_purge", True)
 
-    @app.post(PREFIX + "/journal/{run_id}/delete")
+    @app.post(PREFIX + "/journal/{run_id}/delete", response_model=JournalDelete)
     async def delete(run_id: RunId, payload: Delete):
         check(run_id)
         if payload.confirmation != run_id:
@@ -325,7 +331,19 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
         schema.setdefault("components", {}).setdefault("securitySchemes", {})["LocalCSRF"] = {
             "type": "apiKey", "in": "header", "name": "X-PlanForge-CSRF",
             "description": "Per-process same-origin token from GET /api/v1/workspace."}
+        schema["components"]["schemas"]["ApiError"] = {
+            "type": "object", "required": ["error"], "properties": {"error": {
+                "type": "object", "required": ["code", "message"], "properties": {
+                    "code": {"type": "string"}, "message": {"type": "string"}}}}}
         for path in schema["paths"].values():
+            for method in ("get", "post"):
+                if method in path:
+                    responses = path[method]["responses"]
+                    codes = (403, 404, 409, 422, 503) + ((413, 415) if method == "post" else ())
+                    for code in codes:
+                        responses[str(code)] = {"description": "Safe local API error",
+                            "content": {"application/json": {"schema": {
+                                "$ref": "#/components/schemas/ApiError"}}}}
             operation = path.get("post")
             if operation is not None:
                 operation["security"] = [{"LocalCSRF": []}]

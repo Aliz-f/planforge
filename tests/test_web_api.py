@@ -2,7 +2,7 @@
 import asyncio
 import json
 import socket
-from threading import Thread
+from threading import Event, Thread
 import httpx
 import uvicorn
 from dataclasses import replace
@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from planforge.api.app import create_app
 from planforge.config import Settings
 from planforge.journal import new_id
+from planforge.journal_store import JournalStore
 from planforge.memory import ProjectRepository
 from planforge.run_manager import RunManager
 from planforge.workspace import Workspace
@@ -223,9 +224,12 @@ class LoopbackHttpTests(unittest.TestCase):
                 calls.append(request)
                 return failure()
 
+            admitted = Event()
+
             class SlowAdmission(Workspace):
                 async def _dispatch(self, action, args):
                     if action == "start":
+                        admitted.set()
                         await asyncio.sleep(.3)
                     return await super()._dispatch(action, args)
 
@@ -247,6 +251,7 @@ class LoopbackHttpTests(unittest.TestCase):
                     # the same explicit intent must reconcile to one run.
                     with self.assertRaises(httpx.ReadTimeout):
                         client.post("/api/v1/runs",json=body,headers=headers,timeout=.1)
+                    self.assertTrue(admitted.wait(3))
                     result = client.post("/api/v1/runs",json=body,headers=headers)
                     self.assertEqual(result.status_code,202,result.text)
                     rid = result.json()["run_id"]
@@ -257,3 +262,37 @@ class LoopbackHttpTests(unittest.TestCase):
                 server.should_exit = True
                 thread.join(15)
                 self.assertFalse(thread.is_alive())
+
+
+class RetainedCursorTests(unittest.TestCase):
+    def test_metadata_omission_multi_page_stream_and_export(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            settings = replace(Settings.from_env({"LEHMUS_API_KEY":"synthetic-web-private"}),
+                journal_db_path=root/"journal.db", db_path=root/"project.db")
+            store = JournalStore.from_settings(settings)
+            rid = store.create_run(capture_mode="metadata")["run_id"]
+            for n in range(205):
+                store.append_event(rid,kind="feedback",payload={"index":n})
+            artifact = store.put_artifact(rid,kind="plan_result",validation_status="accepted",
+                payload={"status":"complete","markdown":"private content"})
+            store.finalize(rid,state="completed",outcome="complete",
+                metadata_summary={"status":"complete","result_artifact_id":artifact["artifact_id"]})
+            origin = f"http://127.0.0.1:{settings.ui_port}"
+            with TestClient(create_app(settings),base_url=origin) as client:
+                path = "/api/v1/runs/" + rid
+                first = client.get(path+"/events").json()
+                self.assertTrue(first["more"])
+                self.assertEqual(len(first["events"]),100)
+                response = client.get(path+"/stream")
+                self.assertEqual(response.status_code,200)
+                pages = [json.loads(line[6:]) for line in response.text.splitlines()
+                         if line.startswith("data: ")]
+                exported = client.get(path+"/export").json()
+                self.assertEqual([e for page in pages for e in page["events"]],exported["events"])
+                self.assertEqual([a for page in pages for a in page["artifacts"]],exported["artifacts"])
+                self.assertFalse(pages[-1]["more"])
+                self.assertEqual(client.get(path+"/recorded-result").status_code,404)
+                self.assertNotIn("private content",json.dumps(exported))
+                self.assertIsNone(client.get(path).json()["result"])
+                self.assertFalse(client.get(path).json()["save_available"])

@@ -146,3 +146,30 @@ class RecordedResult(BaseModel):
     provenance: Literal["recorded"]
     run: RunRecord
     artifact: Artifact
+
+class Health(BaseModel):
+    ready: bool
+
+
+class ProjectOperation(BaseModel):
+    stage: str
+    operation: Literal["create_project", "save_project_plan"]
+    status: Literal["committed", "rejected", "unknown", "cancelled", "error", "not_authorized"]
+    revision: int | None
+    error_code: str | None
+    reconciled: bool
+    write_attempted: bool
+    project_id: str
+    journal_run_id: str
+    journal_status: str
+
+
+class JournalDelete(BaseModel):
+    operation: Literal["delete"]
+    deleted: bool
+    run_id: str
+
+
+class JournalPurge(BaseModel):
+    operation: Literal["purge"]
+    removed: int

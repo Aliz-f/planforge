@@ -1,6 +1,6 @@
 # Architecture — accepted native backend and approved web target
 
-> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is temporary legacy fallback. Existing native backend and data contracts remain. No custom web service/frontend is runnable yet.
+> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is temporary legacy fallback. Existing native backend and data contracts remain. WEB.1 candidate provides the local FastAPI service; React and final cutover remain pending.
 
 
 ## Current implemented architecture
@@ -251,7 +251,7 @@ The read-only JournalStore.inspection_page returns exact retained run/control, a
 
 Trusted explicit project create/save and journal maintenance commands marshal to the same owner loop. The UI receives only the detached result and save_available flag, not the receipt. RunManager uses a shared private eligibility check and rechecks authorization when saving; repository and MCP maintain actual scope and optimistic concurrency. Existing-only revision reads and exact terminal comparison artifacts are separate from writes. plan_views renders structured accepted live results and immutable saved records, reuses deterministic analyze_schedule for saved task schedules, and exports local bytes without arbitrary file paths. project_page handles project navigation, consent, operation outcomes, immutable revision comparisons and bounded retained history/maintenance. No separate agent orchestration, dependency or schema change.
 
-## ADR-061 — Target web architecture (not yet implemented)
+## ADR-061 — Target web architecture (WEB.1 API candidate implemented)
 
 ```mermaid
 flowchart TD
@@ -266,4 +266,4 @@ flowchart TD
   C --> P[(Immutable project SQLite)]
 ```
 
-The arrows show reuse, not concurrent CLI/web ownership. Existing shared bridge/projections are moved to planforge/workspace.py and planforge/inspection.py; legacy UI wrappers retained. Target single HTTP process, one manager, built frontend served same origin; Vite proxy in development. See WEB_API.md for planned strict endpoints and security. No new provider, agent, DB or public service. Use exact observed evidence. No legacy removal until WEB.5. Phase 05 adds multi-stage build and volume, not independent microservices.
+The arrows show reuse, not concurrent CLI/web ownership. Existing shared bridge/projections are moved to planforge/workspace.py and planforge/inspection.py; legacy UI wrappers retained. Target single HTTP process, one manager, built frontend served same origin; Vite proxy in development. See WEB_API.md for the implemented candidate endpoints, strict local security and acceptance state. No new provider, agent, DB or public service. Use exact observed evidence. No legacy removal until WEB.5. Phase 05 adds multi-stage build and volume, not independent microservices.
