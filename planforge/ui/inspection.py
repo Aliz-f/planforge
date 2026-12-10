@@ -120,7 +120,7 @@ def graph_dot(spans):
              'node [shape=box, style="rounded,filled", fontname=Helvetica, fontcolor="#172554"];',
              'edge [color="#64748B"];']
     for s in spans:
-        label = f"{s['label']}\\n{s['status']}"
+        label = f"{s['label']} · {s['status']}"
         # Graphviz interprets escapes; JSON quotes protect delimiters and
         # remove control characters. No HTML labels, URL or model syntax.
         fill = {"ok":"#DCFCE7","error":"#FEE2E2","blocked":"#FEF3C7","open":"#DBEAFE"}.get(s["status"],"#E2E8F0")

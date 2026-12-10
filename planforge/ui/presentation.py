@@ -10,8 +10,10 @@ import streamlit as st
 # labels, focus rings, color scheme and responsive behavior remain intact.
 STYLE = """
 <style>
-.stApp [data-testid="stMainBlockContainer"] {max-width: 1440px; padding-top: 2rem; padding-bottom: 4rem;}
+.stApp [data-testid="stMainBlockContainer"] {max-width: 1320px; padding-top: 1.5rem; padding-bottom: 3rem;}
 [data-testid="stSidebar"] [role="radiogroup"] {gap: .35rem;}
+[data-testid="stSidebar"] [role="radiogroup"] label {padding: .28rem .4rem; border-radius: .5rem;}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {background: rgba(37,99,235,.10);}
 [data-testid="stMetric"] {border: 1px solid rgba(127,127,127,.23); border-radius: .8rem; padding: .8rem 1rem;}
 [data-testid="stMetricValue"] {font-variant-numeric: tabular-nums;}
 [data-testid="stTabs"] [role="tablist"] {gap: .4rem; overflow-x: auto;}
@@ -76,8 +78,10 @@ def bar_chart(rows,category,value,*,title=None,color=None,height=220):
                 "tooltip":[{"field":category},{"field":value}]}
     if color:
         encoding["color"]={"field":color,"type":"nominal"}
-    spec={"data":{"values":rows},"mark":{"type":"bar","cornerRadiusEnd":4},
-          "height":height,"encoding":encoding}
+    if value in ("Runs","Requirements"):
+        encoding["x"]["axis"]={"tickMinStep":1,"format":"d"}
+    spec={"data":{"values":rows},"mark":{"type":"bar","cornerRadiusEnd":4,"size":24},
+          "height":min(height,max(70,36*len(rows))),"encoding":encoding}
     if title:
         spec["title"]=title
     st.vega_lite_chart(spec=spec,width="stretch")

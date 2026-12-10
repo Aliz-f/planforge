@@ -11,6 +11,7 @@ from planforge.ui.inspector import render_inspector, replay_page
 from planforge.ui.plan_views import render_plan
 from planforge.ui.presentation import apply_style, TEMPLATES, heading
 from planforge.ui.dashboard import dashboard
+from planforge.ui.journey import journey
 from planforge.ui.project_page import projects_page, history_page, save_controls, operation_notice
 
 ACTIVE = frozenset(("queued","running","cancelling","finalizing"))
@@ -114,8 +115,13 @@ def _status_panel(workspace):
         st.session_state.pf_phase=state
         st.rerun(scope="app")
     row = data["run"]
-    st.subheader("Execution")
-    st.caption("Run ID: "+row["run_id"])
+    result=data["result"]
+    accepted=state=="completed" and result is not None and result.get("status")=="complete" and result.get("validation",{}).get("valid") is True and row["journal_status"]!="failed"
+    journey(state,selected_project=row["project_id"] is not None,accepted=accepted)
+    st.subheader("Your planning session")
+    st.caption(("Project: "+row["project_id"] if row["project_id"] else "Standalone plan")+" · Run "+row["run_id"][:12])
+    with st.expander("Execution identifiers"):
+        st.text("Run ID: "+row["run_id"])
     if row["parent_run_id"]:
         st.caption("Linked predecessor: "+row["parent_run_id"])
     a,b,c = st.columns(3)
@@ -147,7 +153,7 @@ def _status_panel(workspace):
         if st.button("Cancel run" if state!="waiting_for_input" else "Cancel clarification",
                      key="pf_cancel",disabled=pending or state in ("cancelling","finalizing")):
             _command(workspace,"cancel",row["run_id"])
-    if state in ACTIVE or state=="waiting_for_input":
+    if state in ACTIVE:
         render_inspector(workspace,row["run_id"],namespace="live")
     if state in ACTIVE:
         st.info("Execution is managed by the shared runtime. Status refreshes automatically.")
@@ -172,8 +178,8 @@ def _status_panel(workspace):
                 _command(workspace,"answer",row["run_id"],answers,new_id())
         return
     if result is None:
-        st.warning("Live result is unavailable. Inspect the recorded result in the execution inspector; it is not a live acceptance receipt.")
-        render_inspector(workspace,row["run_id"],namespace="live")
+        st.info("This is a retained execution. Review its recorded roadmap and evidence below; it has no live save permission.")
+        render_inspector(workspace,row["run_id"],namespace="live",prefer_result=True)
         return
     st.subheader("Planning result")
     if row["journal_status"]=="failed":
@@ -196,15 +202,15 @@ def _status_panel(workspace):
         for error in result["validation"]["errors"]:
             st.text(error)
     st.divider()
-    render_inspector(workspace,row["run_id"],namespace="live")
+    with st.expander("How this plan was generated · execution details",expanded=False):
+        render_inspector(workspace,row["run_id"],namespace="live")
 
 
 def main():
     st.set_page_config(page_title="PlanForge",page_icon="🛠",layout="wide")
     _initialize()
     apply_style()
-    st.title("PlanForge",anchor=False)
-    st.caption("AI planning workspace · local and private by design")
+
     try:
         workspace = get_workspace()
     except (WorkspaceError,ValueError):
@@ -231,13 +237,18 @@ def main():
     phase = st.session_state.pf_phase
     locked = pending or phase in ACTIVE or phase=="waiting_for_input"
     with st.sidebar:
-        st.header("Workspace",anchor=False)
+        st.title("PlanForge",anchor=False)
+        st.caption("Software planning studio")
         page = st.radio("Navigation",["Planner","Overview","Projects","Run history","Execution inspector","Help & settings"],key="pf_page")
-        st.caption("LOCAL WORKSPACE · single user")
-        st.caption("Selected execution: "+(st.session_state.pf_run[:12] if st.session_state.pf_run else "None"))
-        st.caption("Provider credential configured" if settings.api_key else "Provider credential not configured")
-        st.caption("Projects · immutable revisions · run history")
-        st.caption("Execution inspector · live and retained journal")
+        st.divider()
+        st.caption("YOUR WORKSPACE")
+        st.caption("Current run: "+(st.session_state.pf_run[:12] if st.session_state.pf_run else "None"))
+        st.caption("Provider configured" if settings.api_key else "Provider setup required")
+        st.caption("Projects = saved plans · History = past executions")
+        if page!="Planner" and st.session_state.pf_run:
+            if st.button("Return to current plan",width="stretch"):
+                st.session_state.pf_next_page="Planner"
+                st.rerun()
         if page=="Planner" and not locked:
             try:
                 recent = workspace.query("runs")
@@ -276,11 +287,15 @@ def main():
         return
     if page=="Help & settings":
         st.header("Help & settings")
+        st.caption("How the planning workspace fits together")
+        journey("idle")
+        st.write("Create a project first if you want to keep revisions. A standalone plan is useful for exploration and export. The execution inspector explains how a plan was produced; run history contains diagnostic records, not saved projects.")
         st.write("The planner uses the shared native Supervisor, Architect, Planner and optional Critic. The UI never grants model write access.")
-        st.text(f"Run timeout: {settings.run_timeout_seconds} s")
-        st.text(f"Tool budget: {settings.max_tool_calls}")
-        st.text(f"Model turn budget: {settings.max_model_turns}")
-        st.text(f"Capture policy: {settings.journal_mode}")
+        a,b,c,d=st.columns(4)
+        a.metric("Run timeout",f"{settings.run_timeout_seconds} s")
+        b.metric("Tool budget",settings.max_tool_calls)
+        c.metric("Model turns",settings.max_model_turns)
+        d.metric("Capture policy",settings.journal_mode.title())
         st.write("Configure provider settings locally in .env and restart the application. Do not enter credentials or private secrets in requests. Closing a browser tab does not cancel a run; reopen a retained run in the Planner to inspect its current status or cancel an active local session.")
         return
     try:
@@ -288,6 +303,8 @@ def main():
     except WorkspaceError as exc:
         projects = []
         st.warning(str(exc))
+    st.title("Planning studio",anchor=False)
+    st.caption("Create a roadmap, review it, and keep it as a project revision or download it.")
     labels = {row["id"]:f"{row['name']} · revision {row['revision']}" for row in projects}
     choices = [None,*labels]
     if st.session_state.get("pf_project") not in choices:
@@ -295,7 +312,14 @@ def main():
     project = st.selectbox("Project",choices,format_func=lambda p:labels[p] if p is not None else "New plan (not saved)",
                            key="pf_project",disabled=locked)
     if project is not None:
-        st.caption("Selected-project continuation is additive only. Interactive clarification and automatic whole-run recovery are disabled.")
+        st.caption("Planning against the current saved revision. Existing requirements and architectural decisions are preserved.")
+    else:
+        st.caption("Standalone mode: no project memory or save permission. Create a project first if you want persistent revisions.")
+        if not locked and st.button("Create or choose a saved project",key="pf_go_projects"):
+            st.session_state.pf_next_page="Projects"
+            st.rerun()
+    if st.session_state.pf_run is None:
+        journey("idle",selected_project=project is not None)
     if not settings.api_key:
         st.warning("Configure LEHMUS_API_KEY locally in .env to enable planning.")
     if settings.api_mode!="chat_completions":
