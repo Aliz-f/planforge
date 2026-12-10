@@ -94,8 +94,8 @@ function canonical(value:unknown):unknown{
 }
 const equal=(a:unknown,b:unknown)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 export type Change={field:string;id:string|null;kind:"added"|"removed"|"changed";before:unknown;after:unknown};
-export function compareRevisions(before:ProjectDetails,after:ProjectDetails):Change[]{
-  if(before.id!==after.id||before.revision>=after.revision)throw Error("Exact ordered snapshots of one project required");
+type ComparablePlanFields=Pick<ProjectDetails,"requirements"|"tasks"|"knowledge_sources"|"deferred_requirements"|"capacity_hours"|"architecture"|"assumptions"|"decisions">;
+export function comparePlanFields(before:ComparablePlanFields,after:ComparablePlanFields):Change[]{
   const changes:Change[]=[];
   for(const field of ["requirements","tasks","knowledge_sources","deferred_requirements"] as const){
     const key=(x:{id?:string;requirement_id?:string})=>x.id??x.requirement_id!;
@@ -104,7 +104,15 @@ export function compareRevisions(before:ProjectDetails,after:ProjectDetails):Cha
       const a=left.get(id),b=right.get(id);if(!equal(a,b))changes.push({field,id,kind:a===undefined?"added":b===undefined?"removed":"changed",before:a??null,after:b??null});
     }
   }
-  for(const field of ["name","capacity_hours","architecture","assumptions","decisions","run_id","updated_at","revision"] as const){
+  for(const field of ["capacity_hours","architecture","assumptions","decisions"] as const){
+    if(!equal(before[field],after[field]))changes.push({field,id:null,kind:"changed",before:before[field],after:after[field]});
+  }
+  return changes;
+}
+export function compareRevisions(before:ProjectDetails,after:ProjectDetails):Change[]{
+  if(before.id!==after.id||before.revision>=after.revision)throw Error("Exact ordered snapshots of one project required");
+  const changes=comparePlanFields(before,after);
+  for(const field of ["name","run_id","updated_at","revision"] as const){
     if(!equal(before[field],after[field]))changes.push({field,id:null,kind:"changed",before:before[field],after:after[field]});
   }
   return changes;

@@ -103,3 +103,13 @@ test("lost retention response only reads current health and history",async()=>{
   let writes=0;const api={workspace:async()=>({...info,journal:{runs:3}}),runs:async()=>[],purge:async()=>{writes++;throw new ApiFailure(503,"unknown","unknown",true);}};
   const c=new WorkspaceCommands(api);await c.purgeJournal("PURGE");assert.equal(c.snapshot().phase,"unknown");await c.reconcile();assert.equal(c.snapshot().reconciliation.journalHealth.runs,3);await c.retrySameStart();await c.purgeJournal("PURGE");assert.equal(writes,1);
 });
+
+import {filterHistory,recordedMetrics,readComparedRun,comparableRun} from "../src/features/workspace/historyModel.ts";
+test("history page filters and terminal comparison preserve missing evidence",async()=>{
+ const rows=[{run_id:"a",state:"completed",capture_mode:"detailed",created_at:"2026-12-10T00:00:00Z"},{run_id:"b",state:"failed",capture_mode:"metadata",created_at:"2026-12-09T00:00:00Z"}];
+ assert.deepEqual(filterHistory(rows,{state:"completed",capture:"detailed",day:"2026-12-10"}),[rows[0]]);assert.deepEqual(filterHistory(rows,{state:"",capture:"metadata",day:""}),[rows[1]]);
+ const detail={run:{run_id:"a",project_id:null,state:"completed",ended_at:"2026-12-10",settings_snapshot:{},summary:{metadata:{metrics:{model_turns:2,token_usage:{total_token_count:5}}}}},elapsed_ms:100,live_pending:false,operation_settlement_unknown:false};
+ assert.equal(comparableRun(detail),true);assert.equal(comparableRun({...detail,live_pending:true}),false);assert.equal(comparableRun({...detail,operation_settlement_unknown:true}),false);assert.equal(recordedMetrics(detail).total_token_count,5);assert.equal(recordedMetrics(detail).tool_requests,null);
+ const api={run:async()=>detail,recorded:async()=>{throw new ApiFailure(404,"not_found","omitted");}};const observed=await readComparedRun(api,"a",new AbortController().signal);assert.equal(observed.plan,null);assert.equal(observed.detail,detail);
+ await assert.rejects(readComparedRun(api,"b",new AbortController().signal),e=>e.code==="not_comparable");
+});

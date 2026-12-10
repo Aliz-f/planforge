@@ -216,3 +216,5 @@ Exact pre-remediation head d85560d529c8813c8af27e47625880ce2bd93a4a passed front
 - 2026-12-10 — ChatGPT checked intermediate browser failures and replaced stale label/asynchronous test assumptions with exact loaded-record checks. Workspace browser passed at f3f3a9f. Final Figma page 28:50 contains 19 editable frames (Inter, zero raster fills). Full exact-head CI pending.
 
 - 2026-12-10 — ChatGPT reviewed current pre-Docker integration and fixed confirmed cross-layer receipt-deletion and concurrent read/CSRF bugs, added native manager/API and frontend regression assertions. No provider, private database, schema, lock or deployment change. Exact candidate CI pending.
+
+- 2026-12-10 — ChatGPT addressed the historical Phase 04.3 history-parity gap with page-scoped state/capture/date filters and read-only terminal-run comparison inside Dashboard Runs; exact recorded metrics/artifacts only, no API or storage changes. Added unit/browser cases; full exact CI pending.

@@ -128,6 +128,8 @@ try{
   await cdp("Emulation.clearDeviceMetricsOverride");
   await go("/history?project=browser-project");await contains("Project filter: browser-project");const historyRunId=projectRun.split("/")[4];await contains(historyRunId.slice(0,8)+"…"+historyRunId.slice(-6));await until(async()=>await evaluate("[...document.querySelectorAll('main time')].some(t=>t.dateTime&&t.textContent.includes(' · ')&&t.textContent!==t.dateTime&&!/[0-9]T[0-9]/.test(t.textContent))"),"human-readable history timestamp");await evaluate("[...document.querySelectorAll('main button[title]')].find(b=>b.title==="+JSON.stringify(historyRunId)+").click()");await contains(historyRunId);
   assert.ok(!(await text()).includes(standaloneRun.split("/")[2]));
+  await click("Filter this page");await fill("State","failed");await contains("No records match the filters on this page.");await click("Clear page filters");await contains("Inspect run");
+  await click("Compare retained runs");await fill("Before run ID",historyRunId);await fill("After run ID",standaloneRun.split("/")[2]);await click("Compare exact runs");await contains("Recorded metric");await contains("Metrics only.");await contains("Inspect before run");await contains("Inspect after run");
   // Explicit retry, clarification and cancellation through the same shared command lifecycle.
   await go(standaloneRun+"/live");await contains("Retained settled record");await click("Prepare explicit retry");await fill("New request","Synthetic browser linked retry");await fill("Available effort (hours)","10");
   await twice("Submit linked retry");const retryPath=await inspectAdmitted(null);

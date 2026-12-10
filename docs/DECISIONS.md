@@ -224,3 +224,7 @@ Standard run 87836a0a48e2488490e911d3ad8af295 completed; targeted 8109f1d3407c46
 ## ADR-076 — Pre-Docker integration boundary corrections
 
 2026-12-10, #116 candidate. Enforce unused live save receipt protection for single-record journal deletion in the shared manager, rather than only in a frontend preflight. Keep explicit retention behavior unchanged. Preserve latest verified browser CSRF token across concurrent read-only refreshes; sequence and clear epoch prevent stale responses from undoing newer authorization/explicit clear. All writes still require current server token and exact origin, and coordinator refreshes before each command. No new settings, dependencies, storage/schema changes or automatic replay. Retain owner live acceptance and cutover gate; Phase 05 must design its local exposure separately.
+
+## ADR-077 — Restore diagnostic comparison inside Dashboard Runs
+
+2026-12-10, #116 candidate. Historical Phase 04.3 terminal comparison and history filters belong inside the consolidated Runs panel, not additional global navigation. State/capture/UTC date filters explicitly apply to the current keyset page; exact project remains a server filter. Compare two distinct exact terminal IDs with existing typed API reads, actual recorded summary metrics and complete recorded artifacts only. Missing data stays unavailable, and matching IDs do not prove semantic equivalence across plans. No mutation, live plan substitution, new schema or authority. Keep immutable project-revision comparison separate.
