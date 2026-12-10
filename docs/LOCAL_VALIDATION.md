@@ -225,3 +225,8 @@ Use temporary fixture stores in `tests/test_web_api.py`; do not test against pri
 Pre-WEB.2 audit verification: full locked unittest suite and generated OpenAPI equality, including focused keyset, future-cursor, settlement/recovery and JSON boundary tests. See [PRE_WEB2_AUDIT](PRE_WEB2_AUDIT.md). No actual browser or provider call in this audit.
 
 WEB.5C candidate offline: build frontend with locked npm, then run `uv run --locked --offline python -m scripts.test_web_frontend_transport --compiled`. Tests use temporary stores, not owner databases; actual native SDK/MCP loopback is not Lehmus. For owner use `uv run --locked python -m planforge.api --serve-ui` after build; do not start legacy or another manager against the same journal. Real-provider acceptance procedure follows WEB.5E.
+
+
+## Remaining WEB.5 owner acceptance
+
+Follow the isolated-store procedure in [pre-Docker audit](PRE_DOCKER_AUDIT.md). Do not run two managers on one journal or expose course credentials. Record observed native RAG/Critic, actual save, restart, additive revision 2, immutable revision 1 and CLI read/export parity. Do not mark the gate complete on offline browser evidence alone.

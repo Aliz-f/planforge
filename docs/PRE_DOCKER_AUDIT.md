@@ -60,3 +60,12 @@ uv run --locked python -m planforge.api --serve-ui
 Open configured local port. Create synthetic project; generate explicit-capacity selected-project plan with Critic, inspect actual Architect RAG sources and exact approving review. Save with consent as revision 1. Stop/restart with same isolated environment. Verify history and revision 1, continue additively, save revision 2 and compare immutable revision 1. Verify diagnostic run comparison and actual exports; stop before CLI owner/read parity checks. Keep data local; report redacted observations, exact commit and outcome only. Report incomplete/refused plans honestly. Final owner layout acceptance is separate from offline synthetic evidence.
 
 [Figma navigation revision](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y?node-id=28-50). Historical original frames retained. See [WEB.5 acceptance](WEB5_ACCEPTANCE.md), [configuration](CONFIGURATION.md), [development](DEVELOPMENT.md).
+
+
+## Corrective regression and design evidence
+
+Exact corrected code `729dbc5277702b885c199ccdebe71e295f1a4f7a` passed all three workflows: [frontend](https://github.com/Aliz-f/planforge/actions/runs/48634033981) 66/66 tests and real Vite/compiled Chromium; [Python](https://github.com/Aliz-f/planforge/actions/runs/48634034012) 484/484 in 69.580s; [advisories](https://github.com/Aliz-f/planforge/actions/runs/48634034053) both jobs succeeded. Actual browser logs confirm native loopback MCP save, restart, additive revision 2, immutable revision 1, exact recorded plan comparison and no recorded CSP violations in normal compiled use. Synthetic loopback model gateway, not actual Lehmus.
+
+Figma [Runs](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y?node-id=28-2744) now includes the collapsed page filters and diagnostic comparison. New [expanded comparison](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y?node-id=35-103) is an editable synthetic state; screenshot visually checked, 151 descendants, Inter and no raster fills. Original design history preserved. This is not a new all-screen visual acceptance or actual model evidence.
+
+For CLI parity after stopping the web owner, use `uv run --locked python -m planforge.cli --project-show ID --revision 1` and `--revision 2` with the same isolated environment. Compare revision 1 against its previously captured JSON; verify revision 2 additive changes. Keep exports in the ignored audit directory. Do not copy private inputs into an issue.

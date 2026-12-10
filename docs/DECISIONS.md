@@ -228,3 +228,8 @@ Standard run 87836a0a48e2488490e911d3ad8af295 completed; targeted 8109f1d3407c46
 ## ADR-077 — Restore diagnostic comparison inside Dashboard Runs
 
 2026-12-10, #116 candidate. Historical Phase 04.3 terminal comparison and history filters belong inside the consolidated Runs panel, not additional global navigation. State/capture/UTC date filters explicitly apply to the current keyset page; exact project remains a server filter. Compare two distinct exact terminal IDs with existing typed API reads, actual recorded summary metrics and complete recorded artifacts only. Missing data stays unavailable, and matching IDs do not prove semantic equivalence across plans. No mutation, live plan substitution, new schema or authority. Keep immutable project-revision comparison separate.
+
+
+## ADR-078 — Pre-Docker review and local boundary
+
+2026-12-10, #116 candidate. Correct trailing route selection and retain exact read-only comparisons; reconcile phase documentation without rewriting historical evidence. Add defensive build-context exclusions; no container implementation or runtime listener change until Phase 05. Preserve one local owner, both databases, scoped MCP, credential isolation and exact acceptance. See [audit](PRE_DOCKER_AUDIT.md).
