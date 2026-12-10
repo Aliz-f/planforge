@@ -1,8 +1,10 @@
-# Current project state — 2026-12-10
+# Current project state — 2026-12-11
 
 This is the current handover, not a chronological development diary. For complete historical handovers, see the immutable [pre-audit status](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/STATUS.md) and [verification log](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/VERIFICATION.md). Those snapshots preserve the original decisions, failed attempts, source SHAs and CI links.
 
-## Current gate — WEB.5 Final Frontend Acceptance (#116)
+## Current gate — WEB.5F/G Cutover and integration (#116)
+
+Owner live acceptance passed at 86904d7: both browser saves, native RAG/Critic, restart and immutable history, recorded-pair CLI parity and browser inspection, all 15 export checks; explicitly missed live pre-save observation for R2. Five demo projects generated and reviewed; keep seed local until Phase 05 redistribution review. Retirement candidate 5285185 removes legacy presentation and dependency, preserving backend and frontend contracts. Exact final PR/main CI and issue closure pending; no additional live inference required.
 
 WEB.2 accepted: standard merge [#111](https://github.com/Aliz-f/planforge/pull/111) `1374b859242c6b0268ec6655e345517f92571ee8`; exact source `8ea003cb8086e44d2fc0afbec38597c7535c7594` retained as second parent and remote ref; identical tree `8125f0733a9a0ecd138e1d0442bf9fcb7dc9f24e`. Exact PR CI [frontend 48592270613](https://github.com/Aliz-f/planforge/actions/runs/48592270613), [Python 48592270588](https://github.com/Aliz-f/planforge/actions/runs/48592270588), merged-main [frontend 48593329366](https://github.com/Aliz-f/planforge/actions/runs/48593329366), [Python 48593329283](https://github.com/Aliz-f/planforge/actions/runs/48593329283) all passed (26 frontend, 478 Python, actual offline Chromium). #110 closed completed.
 
@@ -10,7 +12,7 @@ WEB.3 accepted: standard merge [#113](https://github.com/Aliz-f/planforge/pull/1
 
 WEB.4 accepted on 2026-12-10: [PR #115](https://github.com/Aliz-f/planforge/pull/115) standard merge `e9a1873c94240c01faba212d134a0c0b8987441b`, exact second parent and retained remote source `688ee33d4a35487bb6464ab14137e13533346fa1`, identical tree `2816fd8e2227883e232599416577c2728675fb52`. Exact PR [frontend](https://github.com/Aliz-f/planforge/actions/runs/48599817911) and [Python](https://github.com/Aliz-f/planforge/actions/runs/48599816742), merged-main [frontend](https://github.com/Aliz-f/planforge/actions/runs/48603040757) and [Python](https://github.com/Aliz-f/planforge/actions/runs/48603040525) all passed. Main logs: 47/47 frontend, 478/478 Python in 84.535s, real Chromium Workspace/Execution Studio/native Roadmap, actual MCP save revision 1/restart/additive revision 2/unchanged revision 1. Native agents used a synthetic loopback model gateway, not Lehmus; no real provider or private DB acceptance. #114 closed completed. #104/#55/#56 stay open through WEB.5.
 
-WEB.5 [#116](https://github.com/Aliz-f/planforge/issues/116) continues on `feat/web5-frontend-acceptance` (draft #117). WEB.0–4 are integrated on main through PR #115. WEB.5 (#116, draft PR #117) adds compiled same-origin serving, browser/security checks, consolidated dashboard and pre-Docker integration corrections. Owner real-provider selected-project acceptance and legacy retirement remain gates; Phase 05 (#12) is not started. See [pre-Docker audit](PRE_DOCKER_AUDIT.md). See [WEB5_ACCEPTANCE.md](WEB5_ACCEPTANCE.md).
+WEB.5 [#116](https://github.com/Aliz-f/planforge/issues/116) continues on `feat/web5-frontend-acceptance` (draft #117). WEB.0–4 are integrated on main through PR #115. WEB.5 (#116, draft PR #117) adds compiled same-origin serving, browser/security checks, consolidated dashboard and pre-Docker integration corrections. Owner real-provider acceptance is verified at 86904d7 (recorded-pair mode with independent native save/history/export evidence). WEB.5F retires Streamlit; exact post-cutover PR/main CI and standard integration are still required. Phase 05 (#12) is not started. See [pre-Docker audit](PRE_DOCKER_AUDIT.md). See [WEB5_ACCEPTANCE.md](WEB5_ACCEPTANCE.md).
 
 ## Accepted web migration baseline (#104)
 

@@ -84,3 +84,8 @@ uv run --locked python -m scripts.web5_owner_acceptance
 ```
 
 The helper creates fresh private stores, chooses a local port, launches the real compiled service twice, and performs only read-only HTTP/CLI verification. The owner creates the synthetic project, generates both plans and explicitly approves each save in the browser. It validates exact saved plan fields, native tool/transport/consent evidence, additive continuation, immutable revision 1 and CLI parity. The final JSON is safe summary evidence only; keep raw stores/logs local. An incomplete run stops acceptance without automatically retrying or deleting any data. Visual/export checks are reported by the owner, not inferred from automated reads. CI exercises the verifier with the existing actual native loopback browser scenario; that does not verify the official Lehmus endpoint. No legacy retirement or merge before actual owner acceptance.
+
+
+### Current handoff (2026-12-11)
+
+Owner recorded-pair acceptance at 86904d7, actual native browser saves, immutable snapshots, restart, CLI parity, all 15 exports and owner browser inspection verified; missed second live pre-save observation explicitly qualified. WEB.5F retirement candidate 5285185 removes obsolete Streamlit dependency/presentation and preserves shared contracts. Exact final PR/main CI and integration remain required before Phase 05. Review local seed redistribution and offline installation separately. See WEB5_ACCEPTANCE.md.
