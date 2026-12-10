@@ -18,3 +18,7 @@ Code `691327ad7b07487e0adadaaa196daab6d769485e` [frontend checks 48591144015](ht
 ## Next
 
 WEB.3 adapt the eight execution views to exact read-only evidence and SSE. WEB.4 actual roadmap, exact receipt/save, immutable compare and exports. WEB.5 full live owner synthetic campus/VPN acceptance, static serving/CSP, responsive/keyboard/pixel fidelity, remove Streamlit only after parity. Keep #104/#55/#56 open.
+
+## Final acceptance
+
+WEB.2 accepted: standard merge [#111](https://github.com/Aliz-f/planforge/pull/111) `1374b859242c6b0268ec6655e345517f92571ee8`; exact source `8ea003cb8086e44d2fc0afbec38597c7535c7594` retained as second parent and remote ref; identical tree `8125f0733a9a0ecd138e1d0442bf9fcb7dc9f24e`. Exact PR CI [frontend 48592270613](https://github.com/Aliz-f/planforge/actions/runs/48592270613), [Python 48592270588](https://github.com/Aliz-f/planforge/actions/runs/48592270588), merged-main [frontend 48593329366](https://github.com/Aliz-f/planforge/actions/runs/48593329366), [Python 48593329283](https://github.com/Aliz-f/planforge/actions/runs/48593329283) all passed (26 frontend, 478 Python, actual offline Chromium). #110 closed completed.

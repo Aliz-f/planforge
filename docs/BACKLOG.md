@@ -51,4 +51,10 @@ Core must work if optional integrations delayed. No teammate claims another's wo
 
 | Issue | Scope | Owner | Dependency | Gate |
 |---|---|---|---|---|
-| [#110](https://github.com/Aliz-f/planforge/issues/110) | Owner-generated Figma Make export import, clean preview isolation, locked build, generated API client, secure proxy and functional Workspace | Alireza | Accepted #108/#109 | WEB.2A/B static, C/D/E implemented; code and offline browser checks passed; exact final PR/main integration gate remains |
+| [#110](https://github.com/Aliz-f/planforge/issues/110) | Owner-generated Figma Make export import, clean preview isolation, locked build, generated API client, secure proxy and functional Workspace | Alireza | Accepted #108/#109 | Accepted #111; exact PR/main CI, 26 frontend/478 Python, actual Chromium; #110 closed |
+
+## WEB.3 Execution Studio
+
+| Issue | Scope | Owner | Dependency | Gate |
+|---|---|---|---|---|
+| [#112](https://github.com/Aliz-f/planforge/issues/112) | Eight real execution views, exact live/replay, explicit clarification/cancel/retry and terminal export | Alireza | Accepted WEB.2 #111 | Draft #113; exact final unit/build/browser/Python and standard merge/main checks required |

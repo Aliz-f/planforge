@@ -99,11 +99,12 @@ export function reviewTarget(review:Artifact,artifacts:readonly Artifact[]):Arti
   return typeof ref==="string"?artifacts.find(a=>a.run_id===review.run_id&&a.kind==="candidate"&&a.artifact_id===ref&&a.seq<review.seq)??null:null;
 }
 
-export function messageObservations(events:readonly JournalEvent[]){
-  return messageEvents(events).flatMap(event=>{
+export type MessageObservation={id:string;event:JournalEvent;label:string;role:string|null;content:unknown};
+export function messageObservations(events:readonly JournalEvent[]):MessageObservation[]{
+  return messageEvents(events).flatMap<MessageObservation>(event=>{
     const envelope=mapping(event.payload),response=mapping(envelope.response);
     const groups=[["Messages",envelope.messages],["Response messages",response.messages],["SDK instruction field",envelope.system_instructions]] as const;
-    const records=groups.flatMap(([label,raw])=>Array.isArray(raw)?raw.map((value,index)=>({id:event.seq+":"+label+":"+index,event,label,role:observedText(mapping(value).role),content:mapping(value).contents??value})):[]);
+    const records=groups.flatMap<MessageObservation>(([label,raw])=>Array.isArray(raw)?raw.map((value,index)=>({id:event.seq+":"+label+":"+index,event,label,role:observedText(mapping(value).role),content:mapping(value).contents??value})):[]);
     return records.length?records:[{id:event.seq+":envelope",event,label:"Recorded envelope",role:null,content:event.payload}];
   });
 }
