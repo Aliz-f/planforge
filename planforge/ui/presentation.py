@@ -16,6 +16,11 @@ STYLE = """
 [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {background: rgba(37,99,235,.10);}
 [data-testid="stMetric"] {border: 1px solid rgba(127,127,127,.23); border-radius: .8rem; padding: .8rem 1rem;}
 [data-testid="stMetricValue"] {font-variant-numeric: tabular-nums;}
+[data-testid="stText"] pre {white-space: pre-wrap; overflow-wrap: anywhere;}
+[data-testid="stSidebar"] [data-testid="stHeading"] h1 {font-size: 1.65rem; letter-spacing: -.04em;}
+[data-testid="stMainBlockContainer"] h1 {font-size: clamp(2rem,4vw,2.65rem); letter-spacing: -.035em;}
+[data-testid="stMainBlockContainer"] h2 {letter-spacing: -.025em;}
+[data-testid="stMainBlockContainer"] [data-testid="stCaptionContainer"] {line-height: 1.45;}
 [data-testid="stTabs"] [role="tablist"] {gap: .4rem; overflow-x: auto;}
 [data-testid="stExpander"] {border-radius: .7rem;}
 @media (max-width: 700px) {

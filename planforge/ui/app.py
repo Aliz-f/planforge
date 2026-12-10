@@ -117,7 +117,8 @@ def _status_panel(workspace):
     row = data["run"]
     result=data["result"]
     accepted=state=="completed" and result is not None and result.get("status")=="complete" and result.get("validation",{}).get("valid") is True and row["journal_status"]!="failed"
-    journey(state,selected_project=row["project_id"] is not None,accepted=accepted)
+    journey(state,selected_project=row["project_id"] is not None,accepted=accepted,
+            recorded=result is None and state=="completed" and row.get("outcome")=="complete")
     st.subheader("Your planning session")
     st.caption(("Project: "+row["project_id"] if row["project_id"] else "Standalone plan")+" · Run "+row["run_id"][:12])
     with st.expander("Execution identifiers"):
@@ -129,24 +130,25 @@ def _status_panel(workspace):
     elapsed = data["elapsed_ms"]
     b.metric("Elapsed", "Unavailable" if elapsed is None else f"{elapsed/1000:.1f} s")
     c.metric("Capture",row["capture_mode"].title())
-    st.caption("Provider turn: "+row["state"]+" · Session: "+str((data["control"] or {}).get("session_state") or "Unavailable")+" · Journal: "+str(row["journal_status"]))
-    limits = row.get("settings_snapshot") or {}
-    st.caption("Configured per-run limits: "+str(limits.get("max_tool_calls","Unavailable"))+
-               " tools · "+str(limits.get("max_model_turns","Unavailable"))+" model turns")
-    summary = row.get("summary") or {}
-    metrics = summary.get("metadata",summary).get("metrics") or {}
-    if metrics:
-        counters = metrics.get("runtime_counters") or {}
-        tools = counters.get("charged_tool_calls")
-        turns = counters.get("charged_model_turns")
-        st.caption("Recorded tool requests: "+str(metrics.get("tool_requests","Unavailable"))+
-                   " · Model turns: "+str(metrics.get("model_turns","Unavailable")))
-        if (isinstance(tools,int) and isinstance(turns,int) and
-                isinstance(limits.get("max_tool_calls"),int) and isinstance(limits.get("max_model_turns"),int)):
-            st.caption("Remaining native tool budget: "+str(max(0,limits["max_tool_calls"]-tools))+
-                       " · Model turn budget: "+str(max(0,limits["max_model_turns"]-turns)))
-    elif state in ACTIVE:
-        st.caption("Live observed counters and recorded limits are available in the inspector below.")
+    with st.expander("Execution limits & diagnostic status"):
+        st.caption("Provider turn: "+row["state"]+" · Session: "+str((data["control"] or {}).get("session_state") or "Unavailable")+" · Journal: "+str(row["journal_status"]))
+        limits = row.get("settings_snapshot") or {}
+        st.caption("Configured per-run limits: "+str(limits.get("max_tool_calls","Unavailable"))+
+                   " tools · "+str(limits.get("max_model_turns","Unavailable"))+" model turns")
+        summary = row.get("summary") or {}
+        metrics = summary.get("metadata",summary).get("metrics") or {}
+        if metrics:
+            counters = metrics.get("runtime_counters") or {}
+            tools = counters.get("charged_tool_calls")
+            turns = counters.get("charged_model_turns")
+            st.caption("Recorded tool requests: "+str(metrics.get("tool_requests","Unavailable"))+
+                       " · Model turns: "+str(metrics.get("model_turns","Unavailable")))
+            if (isinstance(tools,int) and isinstance(turns,int) and
+                    isinstance(limits.get("max_tool_calls"),int) and isinstance(limits.get("max_model_turns"),int)):
+                st.caption("Remaining native tool budget: "+str(max(0,limits["max_tool_calls"]-tools))+
+                           " · Model turn budget: "+str(max(0,limits["max_model_turns"]-turns)))
+        elif state in ACTIVE:
+            st.caption("Live observed counters and recorded limits are available in the inspector below.")
     result = data["result"]
     pending = st.session_state.pf_pending is not None
     if state in ACTIVE or state=="waiting_for_input":
@@ -221,7 +223,7 @@ def main():
     # not mutate an already instantiated widget's value.
     for source,target in (("pf_next_project","pf_project"),("pf_next_page","pf_page"),
                           ("pf_next_request","pf_request_text"),("pf_next_replay","pf_replay_run"),
-                          ("pf_next_capacity","pf_capacity")):
+                          ("pf_next_capacity","pf_capacity"),("pf_next_saved_project","project-workspace")):
         if source in st.session_state:
             st.session_state[target] = st.session_state.pop(source)
     if st.session_state.pf_error:
@@ -324,32 +326,34 @@ def main():
         st.warning("Configure LEHMUS_API_KEY locally in .env to enable planning.")
     if settings.api_mode!="chat_completions":
         st.warning("Select the validated Chat Completions mode in .env.")
-    heading("Planning request","Describe the outcome, mandatory requirements and constraints. Starting a run never saves a project.")
-    if not locked and project is None:
-        with st.expander("Request templates"):
-            template = st.selectbox("Example request",list(TEMPLATES),key="pf_template")
-            st.caption("Loading a template replaces the draft and capacity; it does not start a run.")
-            if st.button("Load template",key="pf_load_template"):
-                request_text,hours = TEMPLATES[template]
-                st.session_state.pf_next_request=request_text[:settings.max_input_chars]
-                st.session_state.pf_next_capacity=float(hours)
-                st.rerun()
-    with st.form("pf_request"):
-        request = st.text_area("Project goal, mandatory features and constraints",
-            max_chars=settings.max_input_chars,height=200,disabled=locked,key="pf_request_text",
-            placeholder="Describe the software you want to build and its constraints.")
-        capacity = st.number_input("Available effort (hours)",min_value=0.1,value=30.0,
-                                   step=1.0,disabled=locked,key="pf_capacity")
-        a,b = st.columns(2)
-        critic = a.checkbox("Require independent Critic review",disabled=locked,key="pf_critic")
-        interactive = b.checkbox("Allow clarification questions",disabled=locked or project is not None,key="pf_interactive")
-        modes = ["metadata"] if settings.journal_mode=="metadata" else ["detailed","metadata"]
-        mode = st.selectbox("Journal capture",modes,disabled=locked,key="pf_capture")
-        st.caption("Detailed capture stores redacted project text locally. Metadata omits message/artifact payloads. Critic adds an independent review; selected projects always use additive continuation.")
-        disabled = locked or not settings.api_key or settings.api_mode!="chat_completions"
-        a,b = st.columns(2)
-        start = a.form_submit_button("Start planning",type="primary",disabled=disabled)
-        retry = b.form_submit_button("Retry selected run",disabled=disabled or phase not in UNSUCCESSFUL)
+    request_panel=st.expander("Planning request · goal and constraints",expanded=not locked and (st.session_state.pf_run is None or phase in UNSUCCESSFUL))
+    with request_panel:
+        st.caption("Describe the outcome, mandatory requirements and constraints. Starting a run never saves a project.")
+        if not locked and project is None:
+            with st.expander("Request templates"):
+                template = st.selectbox("Example request",list(TEMPLATES),key="pf_template")
+                st.caption("Loading a template replaces the draft and capacity; it does not start a run.")
+                if st.button("Load template",key="pf_load_template"):
+                    request_text,hours = TEMPLATES[template]
+                    st.session_state.pf_next_request=request_text[:settings.max_input_chars]
+                    st.session_state.pf_next_capacity=float(hours)
+                    st.rerun()
+        with st.form("pf_request"):
+            request = st.text_area("Project goal, mandatory features and constraints",
+                max_chars=settings.max_input_chars,height=200,disabled=locked,key="pf_request_text",
+                placeholder="Describe the software you want to build and its constraints.")
+            capacity = st.number_input("Available effort (hours)",min_value=0.1,value=30.0,
+                                       step=1.0,disabled=locked,key="pf_capacity")
+            a,b = st.columns(2)
+            critic = a.checkbox("Require independent Critic review",disabled=locked,key="pf_critic")
+            interactive = b.checkbox("Allow clarification questions",disabled=locked or project is not None,key="pf_interactive")
+            modes = ["metadata"] if settings.journal_mode=="metadata" else ["detailed","metadata"]
+            mode = st.selectbox("Journal capture",modes,disabled=locked,key="pf_capture")
+            st.caption("Detailed capture stores redacted project text locally. Metadata omits message/artifact payloads. Critic adds an independent review; selected projects always use additive continuation.")
+            disabled = locked or not settings.api_key or settings.api_mode!="chat_completions"
+            a,b = st.columns(2)
+            start = a.form_submit_button("Start planning",type="primary",disabled=disabled)
+            retry = b.form_submit_button("Retry selected run",disabled=disabled or phase not in UNSUCCESSFUL)
     if start or retry:
         options = RunOptions(capacity_hours=capacity,critic_enabled=critic,
                              interactive=interactive and project is None,capture_mode=mode,project_id=project)

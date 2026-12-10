@@ -23,10 +23,11 @@ def roadmap_groups(tasks,analysis):
             task=by_id.get(item["task_id"])
             if task is not None:
                 groups[item["earliest_start_hours"]].append((task,item))
-    else:
-        for task in tasks:
+    scheduled={task["id"] for entries in groups.values() for task,_ in entries}
+    for task in tasks:
+        if task["id"] not in scheduled:
             groups[None].append((task,None))
-    return [(start,groups[start]) for start in sorted(groups)]
+    return [(start,groups[start]) for start in sorted(groups,key=lambda value:(value is None,value or 0))]
 
 def render_roadmap(plan,*,namespace,saved=False):
     tasks=plan.get("tasks",[])

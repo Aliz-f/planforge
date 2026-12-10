@@ -94,7 +94,15 @@ def projects_page(workspace,command,*,locked):
         st.info("No matching projects.")
         return
     labels = {r["id"]:f"{r['name']} · revision {r['revision']}" for r in rows}
-    selected = st.selectbox("Saved project",list(labels),format_func=labels.get,key="project-workspace")
+    requested=st.session_state.get("project-workspace")
+    missing=requested is not None and requested not in labels
+    if missing:
+        st.session_state["project-workspace"]=None
+        st.warning("The selected project is not in this list. Clear the search or choose a project.")
+    selected = st.selectbox("Saved project",list(labels),format_func=labels.get,key="project-workspace",index=None if missing else 0)
+    if selected is None:
+        st.caption("Choose a project to view its roadmap.")
+        return
     try:
         current = workspace.query("project_revision",selected,None)
         latest = current["revision"]

@@ -296,10 +296,20 @@ def replay_page(workspace):
         st.info("No retained runs.")
         return
     labels = {r["run_id"]:f"{r['created_at']} · {r['state']} · {r['run_id'][:12]}" for r in rows}
-    selected = st.selectbox("Retained execution",list(labels),format_func=labels.get,key="pf_replay_run")
+    requested=st.session_state.get("pf_replay_run")
+    if requested is not None and requested not in labels:
+        st.warning("The linked execution is no longer in the retained list. Choose another execution explicitly.")
+        st.session_state.pf_replay_run=None
+    selected = st.selectbox("Retained execution",list(labels),index=None if requested is not None and requested not in labels else 0,format_func=labels.get,key="pf_replay_run")
+    if selected is None:
+        return
     row = next(r for r in rows if r["run_id"]==selected)
     if row["project_id"]:
-        st.caption("Saved project association: "+row["project_id"]+" (a run is not necessarily saved).")
+        st.caption("Project association: "+row["project_id"]+" (a run is not necessarily saved).")
+        if st.button("Open associated project",key="replay-project"):
+            st.session_state.pf_next_saved_project=row["project_id"]
+            st.session_state.pf_next_page="Projects"
+            st.rerun()
     if row["parent_run_id"]:
         st.caption("Linked predecessor: "+row["parent_run_id"][:12])
     # Poll selected active run even if a separate browser tab started it.
