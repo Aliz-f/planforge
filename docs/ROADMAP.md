@@ -9,7 +9,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | 01.7 | Accepted | Execution journal, run controls, native tools | #51–54 and #71 integrated; PR #76 302 tests; standard and targeted live gates passed |
 | 02 | Accepted | RAG knowledge and retrieval | #6/#7/#85 accepted; PR #86, 357 tests, 748 docs/11,942 chunks, 90% Hit@5, native live passed |
 | 03 | #88 consistency audit accepted | MCP + SQLite durable project memory | #8/#9/#10 accepted; PR #95, 428 tests and live revision history |
-| 04 | After 01.7/02/03 | Interactive Streamlit workspace and inspector | 04.1 accepted; 04.2 integrated; 04.3 implemented, combined local acceptance pending |
+| 04 | After 01.7/02/03 | Figma-approved React + FastAPI workspace | Legacy 04.1–3 integrated; #104 WEB.0 preparation, WEB.1–5 planned |
 | 05 | After 04 | Docker and both databases volume | Not started |
 | 06 | After integration | Operational/security/semantic evaluation | Not started |
 | 07 | After 06 | Report, agent table, submission | Not started |
@@ -63,13 +63,21 @@ See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 - [ ] Save and retrieve plan/decisions after restart.
 - Pre-UI gate #97 accepted: PR #98 merged; exact PR/main CI 439 tests, retained source. #11 may start.
 
-## Phase 04
-See [PHASE_04.md](PHASE_04.md).
+## Phase 04 — Custom frontend migration
+See [PHASE_04_WEB.md](PHASE_04_WEB.md) for active staged plan (#104); [PHASE_04.md](PHASE_04.md) is historical. Owner approved Figma. No merge of rejected #103 presentation branch.
+- [ ] WEB.0 preparation: neutral shared boundary, architecture/contract docs and CI.
+- [ ] WEB.1 FastAPI single owner, local security, commands/queries and live cursor stream.
+- [ ] WEB.2 React/TypeScript shell, routes, project/library/request flow and locked frontend.
+- [ ] WEB.3 Execution Studio, all evidence drill-downs and live/replay.
+- [ ] WEB.4 Project Roadmap, task/coverage/architecture/risk views, revisions and exports.
+- [ ] WEB.5 E2E acceptance, cutover and remove temporary Streamlit; then #12.
+
+Historical legacy milestones:
 - [x] 04.1 #11 interactive app shell and shared run controls. PR #99, 451 PR/main tests and actual browser run; manual post-fix timing/layout/keyboard checks carried into #55.
 - [ ] 04.2 #55 real-time agent activity, conversation/tool inspector, feedback/revisions, metrics and replay. PR #100 merged; 459 exact PR/main tests. Combined owner browser acceptance pending.
-- [ ] 04.3 #56 project workspace, run history, plan views, comparisons, explicit save/continuation and safe exports. Implementation PR #101; exact CI and consolidated local acceptance tracked separately.
+- [ ] 04.3 #56 project workspace, run history, plan views, comparisons, explicit save/continuation and safe exports. PR #101 integrated; exact PR CI 463 passed; main CI failed one AppTest. Functional acceptance transfers to WEB.5.
 ## Phase 05
-- [ ] Dockerfile using uv locked sync, Compose, localhost port, volume.
+- [ ] Multi-stage locked npm frontend build + uv Python runtime, Compose, same-origin localhost port, both DBs volume.
 - [ ] Fresh build, VPN connectivity, restart/recreate persistence for both databases, interrupted-run reconciliation.
 ## Phase 06
 - [ ] Offline/live functional, operational and safety tests; verify actual journal completeness, missing usage, redaction, cancellation, retries, limits, restart, UI and semantic Critic evaluation; record actual results.
