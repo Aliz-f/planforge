@@ -142,3 +142,5 @@ Each student adds their own factual record. The report requires an accurate AI d
 | 2026-12-10 | ChatGPT | Inspected owner browser screenshot; diagnosed elapsed UI defect, corrected terminal event timing lookup and regression tests | Prior exact CI 450 tests passed; corrected CI pending; no fresh provider call or user DB access. |
 
 | 2026-12-10 | ChatGPT | Compared owner live UI journal, exact candidate/approval and retrieved evidence; corrected screenshot effort reading; verified elapsed-fix CI | 451 tests passed, live functional evidence accepted; manual browser timing/layout/keyboard gate pending; no raw export committed or assistant provider call. |
+
+| 2026-12-10 | ChatGPT | Verified #99 final PR/main CI, standard merge and ancestry; implemented #55 bounded journal queries, observed projections, inspector UI, replay/export and regression tests | #11 integrated, 451 main tests; manual browser checks deferred explicitly into #55; PR #100 draft, no actual provider invocation or user DB access, no dependency change. |

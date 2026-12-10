@@ -72,7 +72,7 @@ def _overview(view):
                        "Type":s["kind"],"Observed state":s["status"],
                        "Duration (ms)":s["duration_ms"],"Dispatched":s["dispatched"]}
                       for s in spans],hide_index=True,width="stretch")
-    m = observed_metrics(view.run,view.events,partial=view.more or view.run["journal_status"]=="failed")
+    m = observed_metrics(view.run,view.events,partial=view.more or view.run["journal_status"] in ("failed","partial"))
     metrics = m["metrics"]
     st.caption(m["source"])
     a,b,c = st.columns(3)
@@ -83,7 +83,7 @@ def _overview(view):
 
 
 def _metrics(view):
-    info = observed_metrics(view.run,view.events,partial=view.more or view.run["journal_status"]=="failed")
+    info = observed_metrics(view.run,view.events,partial=view.more or view.run["journal_status"] in ("failed","partial"))
     m = info["metrics"]
     st.caption(info["source"]+" · missing values are unavailable, not zero.")
     totals = mapping(m.get("token_usage"))

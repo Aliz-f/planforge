@@ -9,7 +9,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | 01.7 | Accepted | Execution journal, run controls, native tools | #51–54 and #71 integrated; PR #76 302 tests; standard and targeted live gates passed |
 | 02 | Accepted | RAG knowledge and retrieval | #6/#7/#85 accepted; PR #86, 357 tests, 748 docs/11,942 chunks, 90% Hit@5, native live passed |
 | 03 | #88 consistency audit accepted | MCP + SQLite durable project memory | #8/#9/#10 accepted; PR #95, 428 tests and live revision history |
-| 04 | After 01.7/02/03 | Interactive Streamlit workspace and inspector | 04.1 draft PR #99, acceptance pending |
+| 04 | After 01.7/02/03 | Interactive Streamlit workspace and inspector | 04.1 integrated; 04.2 draft PR #100, acceptance pending |
 | 05 | After 04 | Docker and both databases volume | Not started |
 | 06 | After integration | Operational/security/semantic evaluation | Not started |
 | 07 | After 06 | Report, agent table, submission | Not started |
@@ -65,8 +65,8 @@ See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 
 ## Phase 04
 See [PHASE_04.md](PHASE_04.md).
-- [ ] 04.1 #11 interactive app shell and shared run controls.
-- [ ] 04.2 #55 real-time agent activity, conversation/tool inspector, feedback/revisions, metrics and replay.
+- [x] 04.1 #11 interactive app shell and shared run controls. PR #99, 451 PR/main tests and actual browser run; manual post-fix timing/layout/keyboard checks carried into #55.
+- [ ] 04.2 #55 real-time agent activity, conversation/tool inspector, feedback/revisions, metrics and replay. Draft PR #100; implementation and acceptance tracked separately.
 - [ ] 04.3 #56 project workspace, run history, plan views, comparisons, explicit save/continuation and safe exports.
 ## Phase 05
 - [ ] Dockerfile using uv locked sync, Compose, localhost port, volume.

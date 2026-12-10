@@ -159,3 +159,28 @@ class AppTests(unittest.TestCase):
         self.assertFalse(at.exception,at.exception)
         self.assertTrue(at.get("download_button"))
         self.assertEqual(len(worker.query("journal_runs")),1)
+
+    def test_inspector_live_events_increment_without_duplicate(self):
+        release = Event()
+        calls = []
+        async def runner(request,*args,**kwargs):
+            calls.append(request)
+            capture = kwargs["run_context"]
+            capture.emit("feedback",payload={"text":"live marker one"})
+            while not release.is_set():
+                await asyncio.sleep(.025)
+            capture.emit("feedback",payload={"text":"live marker two"})
+            return success()
+        at,worker = self.app(runner)
+        at.text_area[0].set_value("Live synthetic request")
+        self.button(at,"Start planning").click().run()
+        self.refresh_until(at,lambda:any(r.label=="Inspector view" for r in at.radio)
+            and any(m.label=="Run state" and m.value=="Running" for m in at.metric))
+        next(r for r in at.radio if r.label=="Inspector view").set_value("Activity").run()
+        next(t for t in at.text_input if t.label=="Search recorded events").set_value("live marker").run()
+        self.refresh_until(at,lambda:any("1 matching recorded events" in c.value for c in at.caption))
+        release.set()
+        self.refresh_until(at,lambda:bool(at.success))
+        self.assertTrue(any("2 matching recorded events" in c.value for c in at.caption))
+        self.assertEqual(calls,["Live synthetic request"])
+        self.assertEqual(len(worker.query("journal_runs")),1)
