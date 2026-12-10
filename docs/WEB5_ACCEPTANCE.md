@@ -59,3 +59,5 @@ Exact pre-remediation head d85560d529c8813c8af27e47625880ce2bd93a4a passed front
 ## WEB.5E.1 real-execution UI corrections (candidate)
 
 Owner screenshot archive shows a completed standalone Lehmus run, not saved-project acceptance. Roadmap scope optimization, source excerpts and immutable revision comparison now use labeled values/lists rather than raw JSON. JSON downloads remain exact. Natural display ordering (not CPM changes), default task details/table, collapsible waves, off-page mapping indicators, capacity warning and recorded architecture grouping. No inferred architecture edges, no change to receipt authority. Exact CI pending.
+
+Corrective navigation and notification: admission notice reads only exact run, polls while unsettled and shows observed terminal state; accepted result offers roadmap link. In-memory last selected run supports navigation outside exact routes but never grants authority or silently changes explicit project context. Settings humanizes units and labels. Exact CI pending.

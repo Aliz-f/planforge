@@ -11,8 +11,8 @@ export function JournalMaintenance({idle}:{idle:boolean}){
   const command=useCommandState(),locked=!idle||command.phase!=="idle";
   const [purge,setPurge]=useState(""),[id,setId]=useState(""),[selected,setSelected]=useState<string|null>(null);
   function lookup(e:FormEvent){e.preventDefault();if(validIdentity(id))setSelected(id);}
-  return <Card className="mt-3 p-4 space-y-4">
-    <h2 className="font-semibold">Local journal maintenance</h2>
+  return <Card className="mt-3 border-amber-300 p-4 space-y-4">
+    <h2 className="font-semibold text-amber-900">Local journal maintenance</h2><p className="text-xs font-semibold text-amber-900">Destructive diagnostic-history actions</p>
     <p className="text-sm text-slate">These explicit operations may permanently remove diagnostic history, including evidence needed for replay, recovery or a live unsaved plan. They do not delete saved project revisions. Export needed evidence first. Retention settings are configured by the operator. Backend protection remains authoritative.</p>
     {!idle&&<p role="status" className="text-sm">Maintenance requires an idle workspace. Refresh workspace status when execution settles.</p>}
     <form className="space-y-2 border-t border-line pt-3" onSubmit={e=>{e.preventDefault();if(!locked&&purge==="PURGE"){setPurge("");void commands.purgeJournal(purge);}}}>

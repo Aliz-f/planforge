@@ -2,10 +2,11 @@ import { Menu } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent } from "react";
 import { Outlet, useLocation } from "react-router";
 import { Sidebar } from "./Sidebar";
+import type {RunIdentity} from "../../app/routeIdentity.mjs";
 
 const desktopQuery = "(min-width: 64rem)";
 
-export function AppLayout({ preview = false, notice }: { preview?: boolean; notice?: ReactNode }) {
+export function AppLayout({ preview = false, notice, navigationRun }: { preview?: boolean; notice?: ReactNode; navigationRun?: RunIdentity|null }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [desktop, setDesktop] = useState(() => window.matchMedia(desktopQuery).matches);
   const opener = useRef<HTMLButtonElement>(null);
@@ -76,7 +77,7 @@ export function AppLayout({ preview = false, notice }: { preview?: boolean; noti
         </button>
       </div>
       {mobileOpen && <div className="fixed inset-0 z-40 bg-slate-950/30 lg:hidden" aria-hidden="true" onClick={() => close()} />}
-      <Sidebar preview={preview} open={mobileOpen} desktop={desktop} onClose={() => close()} onNavigate={() => close(true)} onKeyDown={navigationKey} />
+      <Sidebar navigationRun={navigationRun} preview={preview} open={mobileOpen} desktop={desktop} onClose={() => close()} onNavigate={() => close(true)} onKeyDown={navigationKey} />
       <main ref={main} inert={mobileOpen} id="main-content" tabIndex={-1} className="min-h-dvh min-w-0 lg:ml-[232px]">
         {preview && <div role="status" className="bg-amber-100 px-5 py-3 text-center text-sm font-semibold text-amber-950">Design preview — synthetic data only. No backend connection or real write operations.</div>}
         {notice}

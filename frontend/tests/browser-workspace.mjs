@@ -47,12 +47,12 @@ async function twice(label){
   await until(async()=>await evaluate("(()=>{const e=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==="+JSON.stringify(label)+"&&!x.disabled&&x.getClientRects().length);if(!e)return false;e.click();e.click();return true;})()"),"double click "+label);
 }
 async function inspectAdmitted(expectedProject){
-  await contains("Request admitted. Run ");
+  await contains("Open execution");
   await click("Open execution");await contains("Recorded state:");
   const path=await evaluate("location.pathname");
   assert.match(path,expectedProject?new RegExp("^/projects/"+expectedProject+"/runs/[a-z0-9_-]+/execution$"):/^\/runs\/[a-z0-9_-]+\/execution$/);
   await until(async()=>{if((await text()).includes("Recorded state: incomplete"))return true;await evaluate("[...document.querySelectorAll('button')].find(x=>x.textContent==='Refresh recorded state')?.click()");return false;},"terminal incomplete");
-  await click("Dismiss");
+  await contains("Execution incomplete");await click("Dismiss");
   await cdp("Page.reload");await contains("Recorded state: incomplete");
   assert.equal(await evaluate("location.pathname"),path);
   return path;
@@ -130,7 +130,7 @@ try{
   await twice("Submit clarification answers");const answerPath=await inspectAdmitted(null);
   const answered=await (await fetch(root+"/api/v1/runs/"+answerPath.split("/")[2])).json();assert.equal(answered.run.parent_run_id,questionPath.split("/")[2]);assert.equal(answered.run.attempt,2);
   await go("/planning/new?context=standalone");await contains("Standalone plan · not linked");await fill("Goal, mandatory features and constraints","Synthetic browser cancellation");await fill("Available effort (hours)","10");await twice("Generate plan");
-  await contains("Request admitted. Run ");await click("Open execution");await click("Dismiss");await click("Live");await contains("Recorded state: running");await capture("16-live");
+  await contains("Open execution");await click("Open execution");await click("Dismiss");await click("Live");await contains("Recorded state: running");await capture("16-live");
   const cancelId=(await evaluate("location.pathname")).split("/")[2];await click("Request cancellation");await contains("Request cooperative cancellation?");await click("Confirm cancellation");await contains("Cancellation request returned.");
   await until(async()=>{const r=await (await fetch(root+"/api/v1/runs/"+cancelId)).json();return r.run.state==="cancelled";},"exact cancelled state");
   await click("Dismiss");
