@@ -32,7 +32,7 @@ export function projectPath(id,revision) {
 export function selectedProject(pathname,search) {
   const run=routeIdentity(pathname);
   if(run)return run.projectId;
-  const match=/^\/projects\/([^/]+)\/revisions\/(?:compare|[0-9]+\/roadmap)\/?$/.exec(pathname);
+  const match=/^\/projects\/([^/]+)\/revisions\/(?:compare|[0-9]+\/roadmap(?:\/[^/]+)?)\/?$/.exec(pathname);
   if(match){try{const id=decodeURIComponent(match[1]);return validIdentity(id)?id:null;}catch{return null;}}
   if(pathname==="/planning/new"){const c=planningContext(search);return c.valid?c.projectId:null;}
   if(pathname==="/"||pathname==="/history"){const p=new URLSearchParams(search).getAll("project");return p.length===1&&validIdentity(p[0])?p[0]:null;}
