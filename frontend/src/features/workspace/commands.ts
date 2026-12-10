@@ -22,7 +22,7 @@ export function canRetry(detail:RunDetails):boolean {
 }
 export function canSave(detail:RunDetails,current:ProjectDetails|null):boolean{
   const result=detail.result,revision=result?.base_revision;
-  return !!current&&detail.save_available&&detail.workspace_idle&&!detail.live_pending&&!detail.operation_settlement_unknown&&!detail.successor_run_id&&detail.run.state==="completed"&&detail.run.project_id!==null&&detail.run.project_id===current.id&&result?.project_id===current.id&&result.status==="complete"&&result.validation.valid===true&&typeof revision==="number"&&Number.isSafeInteger(revision)&&revision>=0&&revision<Number.MAX_SAFE_INTEGER&&revision===current.revision&&(!result.critic_requested||result.critic_review?.verdict==="approve");
+  return !!current&&detail.run.settings_snapshot.operation==null&&detail.save_available&&detail.workspace_idle&&!detail.live_pending&&!detail.operation_settlement_unknown&&!detail.successor_run_id&&detail.run.state==="completed"&&detail.run.project_id!==null&&detail.run.project_id===current.id&&result?.project_id===current.id&&result.status==="complete"&&result.validation.valid===true&&typeof revision==="number"&&Number.isSafeInteger(revision)&&revision>=0&&revision<Number.MAX_SAFE_INTEGER&&revision===current.revision&&(!result.critic_requested||result.critic_review?.verdict==="approve");
 }
 export function answerBody(answers:string[],questions:string[],max=1000):boolean {
   return questions.length>0&&questions.length<=3&&answers.length===questions.length&&answers.every(v=>!!v.trim()&&Array.from(v).length<=Math.min(max,1000)&&!/[\p{C}\p{Zl}\p{Zp}]/u.test(v))&&conforms(schemas.Answer,{answers,submission_id:"0".repeat(32)});

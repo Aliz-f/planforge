@@ -13,13 +13,13 @@ export function completeResult(result:PlanResult|null,projectId:string|null):res
     result.tasks.length>0&&result.architecture!==null&&(!result.critic_requested||result.critic_review?.verdict==="approve");
 }
 export function liveRoadmap(detail:RunDetails):Roadmap|null{
-  if(detail.run.state!=="completed"||detail.live_pending||detail.operation_settlement_unknown||!completeResult(detail.result,detail.run.project_id))return null;
+  if(detail.run.settings_snapshot.operation!=null||detail.run.state!=="completed"||detail.live_pending||detail.operation_settlement_unknown||!completeResult(detail.result,detail.run.project_id))return null;
   return fromResult(detail.result,detail.run.run_id,"live",0,0);
 }
 export function recordedRoadmap(value:RecordedResult,projectId:string|null,runId:string):Roadmap|null{
   const {run,artifact}=value,summary=run.summary;
   const meta=isObject(summary?.metadata)?summary.metadata:summary;
-  if(value.provenance!=="recorded"||run.run_id!==runId||run.project_id!==projectId||run.state!=="completed"||
+  if(value.provenance!=="recorded"||run.run_id!==runId||run.project_id!==projectId||run.settings_snapshot.operation!=null||run.state!=="completed"||
     artifact.run_id!==runId||artifact.kind!=="plan_result"||artifact.validation_status!=="accepted"||artifact.artifact_id!==meta?.result_artifact_id||
     artifact.omissions!==0||!conforms(schemas.PlanResult,artifact.payload))return null;
   const result=artifact.payload as PlanResult;
