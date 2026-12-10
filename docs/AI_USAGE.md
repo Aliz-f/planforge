@@ -118,3 +118,5 @@ Each student adds their own factual record. The report requires an accurate AI d
 | 2026-12-09 | ChatGPT | Corrected initial audit test fixture, verified exact PR/main CI, standard merge ancestry and retained source, closed #88 and updated handover | 368 tests on both; initial fixture error preserved in audit record. No live call, full-corpus re-import, dependency change or raw export. |
 
 | 2026-12-10 | ChatGPT | P03-01 #8 specification/tests first, implemented separate SQLite project repository, immutable accepted snapshots, run/source linkage, bounded validation/transaction/conflict checks and updated contracts | No new dependency or provider call; exact CI pending. No MCP, agent/CLI persistence integration or actual user DB inspected. |
+
+| 2026-12-10 | ChatGPT | Fixed escaped credential guard and subprocess fixture after actual CI failures; verified 395-test exact PR/main CI, merged #91, retained source and closed #8 | Actual temporary SQLite persistence across processes; no live provider, user DB, dependency or agent integration. |
