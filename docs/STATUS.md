@@ -88,3 +88,8 @@ Added fixed synthetic sample generator with explicit batch consent, actual nativ
 ### Demo continuation context correction
 
 Owner review.zip shows revision 1 completed (121.822s, 56,511 tokens, native Critic and 3 RAG sources, 12-event native save), revision 2 twice incomplete with memory_context_too_large. Exact projected record 8,981 characters before request vs default 8,000. Scoped generator override to existing 32,000 limit, deterministic preflight/no repeat of memory-size rejection, concise prompt, and explicit verified partial-batch fork/resume. Prior generator head 38ad6d4 all three CI workflows passed (48651615950/48651615897/48651615895). New candidate CI/live verification pending. No global setting, core API or schema change, no Docker implementation, no owner DB access.
+
+
+### Demo provider-timeout follow-up
+
+Owner review(1).zip: three created projects, four saved plans (Task Manager 2/2, Library 2/3), all seven snapshot digests independently matched; Library revision 3 failed with provider_attempt_timeout at 62.869s, 3 model/transport attempts, 2 responses, 1 transport error, zero retries and validation callbacks. Prior context fix head e9939d4 passed all three CI workflows 48653190631/48653190729/48653190692. Demo-only existing timeout settings enlarged to minimum 120s per attempt/420s per run; explicit resume accepts matching settled timeout record with native terminal transport evidence, no replay of saves or automatic workflow retry. No global setting/API/schema/dependency change; candidate CI and live continuation pending. See DEMO_SAMPLES.md.

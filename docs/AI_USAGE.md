@@ -232,3 +232,6 @@ Exact pre-remediation head d85560d529c8813c8af27e47625880ce2bd93a4a passed front
 
 
 2026-12-10 — AI-assisted inspection of owner-provided demo review.zip, diagnosed deterministic shared input/memory budget failure, implemented scoped existing-limit override and verified partial-batch resume. No private database or credential access. New CI and actual owner continuation pending.
+
+
+2026-12-10 — AI-assisted inspection of review(1).zip, verified all seven exported snapshot hashes and diagnosed native provider attempt timeout, scoped demo timeout/resume correction and offline regression coverage. No credentials, original DB access, provider calls or Docker deployment by assistant; exact candidate CI and owner continuation pending.

@@ -65,6 +65,8 @@ SAMPLES = (
 SEED_FILES = ("project.sqlite3", "execution.sqlite3")
 MAX_ATTEMPTS = 2
 DEMO_CONTEXT_CHARS = 32000
+DEMO_ATTEMPT_TIMEOUT = 120
+DEMO_RUN_TIMEOUT = 420
 
 
 def request_for(sample, revision):
@@ -145,6 +147,43 @@ def plan_artifact(journal):
     return matches[0]
 
 
+def provider_timeout_attempt(attempt):
+    """Recognize only the recorded settled provider timeout, not arbitrary errors."""
+    summary = attempt.get("summary") or {}
+    metrics = summary.get("metrics") or {}
+    return (attempt.get("state") == "failed"
+            and summary.get("status") == "error"
+            and summary.get("validation_valid") is False
+            and metrics.get("provider_failure_code") == "provider_attempt_timeout"
+            and metrics.get("transport_observed") is True
+            and type(metrics.get("transport_errors")) is int
+            and metrics["transport_errors"] > 0)
+
+
+def resumable_attempt(attempt):
+    return attempt.get("state") == "incomplete" or provider_timeout_attempt(attempt)
+
+
+def verify_attempt(store, attempt, pid):
+    row = store.get_run(attempt["run_id"])
+    require(row is not None and row["project_id"] == pid
+            and row["state"] == attempt["state"]
+            and row["summary"] == attempt["summary"]
+            and row.get("ended_at") is not None
+            and row["journal_status"] != "failed"
+            and row["settings_snapshot"].get("operation") is None
+            and (row["state"] == "completed" or resumable_attempt(attempt)),
+            "Planning attempt differs or is unsettled")
+    if provider_timeout_attempt(attempt):
+        journal = store.export_run(row["run_id"])
+        require(row["outcome"] == "error" and journal["events"]
+                and journal["events"][-1]["kind"] == "run_end"
+                and any(e["kind"] == "provider_attempt_end" and e["status"] == "error"
+                        and (e.get("payload") or {}).get("error_code") == "provider_attempt_timeout"
+                        for e in journal["events"]),
+                "Provider timeout lacks actual terminal transport evidence")
+
+
 def verify_project_set(settings, report, *, partial=False):
     repo = ProjectRepository.from_settings(settings, read_only=True)
     expected = {s.id: s.revisions for s in SAMPLES}
@@ -178,12 +217,7 @@ def verify_project_set(settings, report, *, partial=False):
             run_id = attempt["run_id"]
             require(run_id not in known_runs, "Duplicate planning attempt")
             known_runs.add(run_id)
-            row = store.get_run(run_id)
-            require(row is not None and row["project_id"] == pid
-                    and row["state"] == attempt["state"]
-                    and row["summary"] == attempt["summary"]
-                    and row["state"] in ("completed", "incomplete"),
-                    "Planning attempt differs or is unsettled")
+            verify_attempt(store, attempt, pid)
         previous = None
         for record in revisions:
             snap = repo.get_revision(pid, record["revision"])
@@ -235,6 +269,8 @@ def local_settings(folder, *, live):
                    journal_db_path=folder / SEED_FILES[1],
                    knowledge_dir=knowledge, auto_retry_run=False,
                    max_input_chars=DEMO_CONTEXT_CHARS,
+                   provider_attempt_timeout_seconds=max(DEMO_ATTEMPT_TIMEOUT, settings.provider_attempt_timeout_seconds),
+                   run_timeout_seconds=max(DEMO_RUN_TIMEOUT, settings.run_timeout_seconds),
                    journal_max_runs=max(100, settings.journal_max_runs),
                    journal_max_mib=max(1024, settings.journal_max_mib))
 
@@ -298,6 +334,8 @@ async def generate(settings, folder, report):
                         break
                     # Only a settled incomplete plan may be tried again; never
                     # repeat transport failures, saves, uncertain writes, or a stale baseline.
+                    if provider_timeout_attempt(project["attempts"][-1]):
+                        raise AcceptanceError("Provider attempt timed out; check VPN/provider and explicitly resume the verified batch")
                     require("memory_context_too_large" not in live.get("reason", ""),
                             "Selected project exceeds configured demo memory budget")
                     require(live["status"] == "incomplete"
@@ -372,10 +410,10 @@ def resume_demo(source, folder, settings):
             "Resume requires the same model and a settled partial planning stage")
     last = report["projects"][-1]
     require(last["snapshots"] and last["attempts"]
-            and last["attempts"][-1]["state"] == "incomplete"
+            and resumable_attempt(last["attempts"][-1])
             and last["attempts"][-1]["revision"] == last["snapshots"][-1]["revision"] + 1
             and report["stage"] == f"{last['id']}:revision-{last['attempts'][-1]['revision']}:planning",
-            "No verified incomplete planning attempt to resume")
+            "No verified incomplete or provider-timeout planning attempt to resume")
     lease = WorkspaceLease(source / SEED_FILES[1])
     lease.acquire()
     try:
@@ -502,6 +540,8 @@ def main(argv=None):
         if args.resume:
             report = resume_demo(args.resume, folder, settings)
         report["context_limit_chars"] = settings.max_input_chars
+        report["provider_attempt_timeout_seconds"] = settings.provider_attempt_timeout_seconds
+        report["run_timeout_seconds"] = settings.run_timeout_seconds
         asyncio.run(generate(settings, folder, report))
         report["stage"] = "complete"
         report["status"] = "complete"

@@ -5,10 +5,12 @@ import sqlite3
 import tempfile
 import unittest
 from zipfile import ZipFile
+from unittest.mock import Mock
 
 from scripts.generate_demo_samples import (
     SAMPLES, request_for, verify_extension, private_json, make_review,
     sqlite_backup, sha256_file, install_seed, check_context, DEMO_CONTEXT_CHARS, local_settings,
+    provider_timeout_attempt, resumable_attempt, verify_attempt,
 )
 from scripts.web5_owner_acceptance import AcceptanceError
 
@@ -33,6 +35,46 @@ class DemoSamplesTests(unittest.TestCase):
             check_context(record, "x" * 32000, DEMO_CONTEXT_CHARS)
         settings = local_settings(Path("/tmp/demo"), live=False)
         self.assertEqual(settings.max_input_chars, 32000)
+
+    def test_demo_timeouts_are_bounded_and_scoped(self):
+        settings = local_settings(Path("/tmp/demo"), live=False)
+        self.assertEqual(settings.provider_attempt_timeout_seconds, 120)
+        self.assertEqual(settings.run_timeout_seconds, 420)
+        self.assertFalse(settings.auto_retry_run)
+
+    def test_explicit_resume_accepts_only_observed_settled_provider_timeout(self):
+        summary = {"status": "error", "validation_valid": False,
+                   "metrics": {"provider_failure_code": "provider_attempt_timeout",
+                               "transport_observed": True, "transport_errors": 1}}
+        attempt = {"state": "failed", "run_id": "r", "summary": summary}
+        self.assertTrue(provider_timeout_attempt(attempt))
+        self.assertTrue(resumable_attempt(attempt))
+        self.assertTrue(resumable_attempt({"state": "incomplete"}))
+        for code in ("authentication_failed", "quota_exhausted", "provider_policy_violation"):
+            bad = {**attempt, "summary": {**summary, "metrics": {**summary["metrics"],
+                                                              "provider_failure_code": code}}}
+            self.assertFalse(resumable_attempt(bad))
+        self.assertFalse(resumable_attempt({**attempt, "state": "running"}))
+        self.assertFalse(resumable_attempt({**attempt, "state": "completed"}))
+        row = {**attempt, "project_id": "p", "ended_at": "2026-01-01",
+               "journal_status": "complete", "settings_snapshot": {}, "outcome": "error"}
+        store = Mock()
+        store.get_run.return_value = row
+        events = [{"kind": "provider_attempt_end", "status": "error",
+                   "payload": {"error_code": "provider_attempt_timeout"}},
+                  {"kind": "run_end"}]
+        store.export_run.return_value = {"events": events}
+        verify_attempt(store, attempt, "p")
+        for changed in ({"ended_at": None}, {"journal_status": "failed"},
+                        {"settings_snapshot": {"operation": "save_project_plan"}},
+                        {"project_id": "other"}):
+            store.get_run.return_value = {**row, **changed}
+            with self.assertRaises(AcceptanceError):
+                verify_attempt(store, attempt, "p")
+        store.get_run.return_value = row
+        store.export_run.return_value = {"events": [{"kind": "run_end"}]}
+        with self.assertRaises(AcceptanceError):
+            verify_attempt(store, attempt, "p")
 
     def test_additive_history_validation(self):
         old = {"id": "p", "revision": 2, "requirements": [{"id": "R1", "description": "Original"}],
