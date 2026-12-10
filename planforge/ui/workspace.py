@@ -1,0 +1,147 @@
+"""One process-local asyncio owner for the shared RunManager.
+
+Streamlit script threads submit explicit commands and poll detached snapshots.
+No agent creation, automatic retry, write grant or persisted request queue here.
+"""
+from __future__ import annotations
+
+import asyncio
+from concurrent.futures import Future, TimeoutError
+from threading import Lock, Thread
+
+from planforge.config import Settings
+from planforge.journal import JournalError
+from planforge.memory import ProjectRepository, ProjectError
+from planforge.run_manager import RunManager, ManagerError, RunOptions
+from planforge.safety import contains_configured_secret
+from planforge.validation import validate_plan
+
+
+class WorkspaceError(RuntimeError):
+    """Fixed local UI diagnostic; never exposes raw exception text."""
+
+
+def validate_submission(settings, request, capacity, *, project_id=None, interactive=False):
+    if not isinstance(request,str) or not request.strip() or len(request)>settings.max_input_chars:
+        raise WorkspaceError("Enter a nonempty request within the configured input limit.")
+    if contains_configured_secret(request,settings.api_key):
+        raise WorkspaceError("Do not include credentials in a planning request.")
+    if validate_plan([],capacity)["capacity_hours"] is None:
+        raise WorkspaceError("Capacity must be finite and positive.")
+    if project_id is not None and interactive:
+        raise WorkspaceError("Selected-project clarification is not supported.")
+    if not settings.api_key:
+        raise WorkspaceError("Configure LEHMUS_API_KEY locally before starting.")
+    if settings.api_mode!="chat_completions":
+        raise WorkspaceError("Planning requires the validated Chat Completions mode.")
+
+
+class Workspace:
+    """Lifetime is the application process, not a browser session or rerun."""
+
+    def __init__(self,settings: Settings,*,manager_factory=RunManager):
+        self.settings = settings
+        self._factory = manager_factory
+        self._ready = Future()
+        self._lock = Lock()
+        self._closed = False
+        self._loop = None
+        self._stop = None
+        self._manager = None
+        self._thread = Thread(target=self._serve,name="planforge-workspace",daemon=True)
+        self._thread.start()
+        try:
+            self._ready.result(timeout=15)
+        except Exception:
+            self.close()
+            raise WorkspaceError("Cannot open local execution workspace. Check storage and whether another manager owns it.") from None
+
+    def _serve(self):
+        try:
+            asyncio.run(self._lifetime())
+        except BaseException:
+            if not self._ready.done():
+                self._ready.set_exception(WorkspaceError("Workspace initialization failed."))
+
+    async def _lifetime(self):
+        self._loop = asyncio.get_running_loop()
+        self._stop = asyncio.Event()
+        async with self._factory(self.settings) as manager:
+            self._manager = manager
+            with self._lock:
+                if self._closed:
+                    self._stop.set()
+            self._ready.set_result(True)
+            await self._stop.wait()
+
+    async def _dispatch(self,action,args):
+        manager = self._manager
+        try:
+            if action in ("start","retry"):
+                request,options = args[-3],args[-2]
+                if not isinstance(options,RunOptions):
+                    raise WorkspaceError("Invalid run options.")
+                validate_submission(self.settings,request,options.capacity_hours,
+                    project_id=options.project_id,interactive=options.interactive)
+                return getattr(manager,action)(*args)
+            if action=="answer":
+                if contains_configured_secret(args[1],self.settings.api_key):
+                    raise WorkspaceError("Do not include credentials in clarification answers.")
+                return manager.answer(*args)
+            if action=="cancel":
+                manager.cancel(*args)
+                return None
+            if action=="snapshot":
+                value = manager.inspect_live(*args)
+                if value is not None and contains_configured_secret(value,self.settings.api_key):
+                    raise WorkspaceError("Result contains sensitive data and cannot be displayed.")
+                return value
+            if action=="projects":
+                try:
+                    return ProjectRepository.from_settings(self.settings,read_only=True).list()
+                except ProjectError as exc:
+                    if exc.code=="not_found":
+                        return []
+                    raise WorkspaceError("Project list unavailable.") from None
+            raise WorkspaceError("Unsupported workspace command.")
+        except ManagerError as exc:
+            # ManagerError messages are fixed by the shared manager.
+            raise WorkspaceError(str(exc)) from None
+        except JournalError:
+            raise WorkspaceError("Local execution journal is unavailable. Inspect storage before retrying.") from None
+        except WorkspaceError:
+            raise
+        except Exception:
+            raise WorkspaceError("Workspace command failed. Inspect local status before retrying.") from None
+
+    def submit(self,action,*args):
+        """Return a future immediately; a timed-out UI must never resubmit it."""
+        with self._lock:
+            if self._closed or not self._thread.is_alive() or self._loop is None:
+                raise WorkspaceError("Local workspace is closed.")
+            coro = self._dispatch(action,args)
+            try:
+                return asyncio.run_coroutine_threadsafe(coro,self._loop)
+            except RuntimeError:
+                coro.close()
+                raise WorkspaceError("Local workspace is closed.") from None
+
+    def query(self,action,*args):
+        if action not in ("snapshot","projects"):
+            raise WorkspaceError("Only read commands may be polled.")
+        try:
+            return self.submit(action,*args).result(timeout=5)
+        except TimeoutError:
+            raise WorkspaceError("Workspace is busy; status is temporarily unavailable.") from None
+
+    def close(self):
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
+            if self._loop is not None and self._stop is not None:
+                try:
+                    self._loop.call_soon_threadsafe(self._stop.set)
+                except RuntimeError:
+                    pass
+        self._thread.join(timeout=15)
