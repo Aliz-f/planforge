@@ -2,7 +2,7 @@
 
 A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current milestone:** Phases 00–03 (including 01.6, 01.7 and 02.3) functionally accepted; normal provider smoke and broader semantic/operational evaluation remain Phase 06 work. Local native RAG has 748 documents / 11,942 chunks after the explicit import; the owner measured 90% document-anchor Hit@5 and a complete native run with three exact imported citations and Critic approval. The Phase 02 runtime passed 357 offline tests; pre-Phase 03 audit #88 passed 368 tests and is merged. Phase 03.1 standalone versioned SQLite project repository is accepted (#8, PR #91, 395 tests); scoped MCP stdio is accepted (#9, PR #93, 407 tests); supervisor memory integration is accepted (#10, PR #95, 428 tests, live revision 1 → 2 and immutable history verified); Pre-UI consistency audit #97 / PR #98 hardens storage, capture and protocol boundaries; see [audit](docs/PRE_PHASE_04_AUDIT.md) and its live CI/merge state. Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
+**Current milestone:** Phases 00–03 (including 01.6, 01.7 and 02.3) functionally accepted; normal provider smoke and broader semantic/operational evaluation remain Phase 06 work. Local native RAG has 748 documents / 11,942 chunks after the explicit import; the owner measured 90% document-anchor Hit@5 and a complete native run with three exact imported citations and Critic approval. The Phase 02 runtime passed 357 offline tests; pre-Phase 03 audit #88 passed 368 tests and is merged. Phase 03.1 standalone versioned SQLite project repository is accepted (#8, PR #91, 395 tests); scoped MCP stdio is accepted (#9, PR #93, 407 tests); supervisor memory integration is accepted (#10, PR #95, 428 tests, live revision 1 → 2 and immutable history verified); Pre-UI consistency audit #97 / PR #98 hardens storage, capture and protocol boundaries; see [audit](docs/PRE_PHASE_04_AUDIT.md) and its live CI/merge state. Phase 04.1 local Streamlit shell is implemented on draft PR #99 (offline CI and actual owner-run acceptance required); detailed inspector, project management and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
 
 ## Implemented capabilities
 
@@ -96,3 +96,14 @@ Create explicitly, plan with a selected project, and inspect revision history. T
     uv run --locked --offline python -m planforge.cli --project-show example --revision 1
 
 Use an unused ID, review before approval, and check persistence status independently of planning status. No automatic replay. Continuation is additive; prior requirements, decisions and existing architecture selection/stack are protected. Selected-project interactive clarification and automatic workflow recovery are not supported. See [live validation](docs/LOCAL_VALIDATION.md); actual live continuation and immutable history verified; broader evaluation remains Phase 06.
+
+## Local interactive application (Phase 04.1)
+
+On the passing Phase 04.1 branch or accepted main, use the same local `.env` and locked environment as the CLI:
+
+```bash
+uv sync --locked
+uv run --locked python -m planforge.ui.launch
+```
+
+Open http://127.0.0.1:8501 (or the configured PLANFORGE_UI_PORT). The launcher binds loopback and disables telemetry. Enter a goal, mandatory features and constraints, positive capacity, optional Critic/clarification and capture policy, then explicitly start. Existing projects can be selected for additive continuation without saving. Cancel active/waiting work or explicitly retry an unsuccessful retained run with resupplied input. The status panel polls actual shared manager state; closing a tab does not cancel the run. Open a retained run from the sidebar to reconnect. The application cannot run concurrently with another manager on the same journal DB. Do not expose it on a network; single trusted local user only. Historical result replay, detailed inspector, project create/save/compare and exports follow in #55/#56. See docs/PHASE_04.md and docs/PHASE_04_1.md.

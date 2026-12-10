@@ -4,7 +4,7 @@ This is the current handover, not a chronological development diary. For complet
 
 ## Current gate before Phase 04
 
-Pre-UI audit #97 / PR #98 corrects storage, lifecycle, capture, MCP and documentation inconsistencies. Exact corrected code head a9b03bb58700121e7f952442cef9ae332aab71c7 CI 48519960340 passed 439 tests. See PRE_PHASE_04_AUDIT.md; check live PR/issue for final merge/main CI. No Phase 04 implementation until audit gate passes.
+Pre-UI audit #97 closed after PR #98 standard merge 539511753c1606dc49b2b45744ef39a2136bb52f. Exact PR CI 48521151520 and main CI 48521502363 passed 439 tests (main 60.542s); source retained, tested tree identical. Gate satisfied. Phase 04.1 #11 / draft PR #99 is the current implementation work; no acceptance claim until offline and actual local UI validation. See PHASE_04_1.md.
 
 ## Accepted foundation
 

@@ -155,3 +155,16 @@ Final #10 acceptance passed. Preserve the existing synthetic demo DBs and export
 ## Pre-Phase 04 audit (#97)
 
 From the accepted audit commit run `uv sync --locked` and `uv run --locked --offline python -m unittest discover -s tests -v`. The targeted regressions are in `tests/test_pre_ui_audit.py` (`uv run --locked --offline python -m unittest discover -s tests -p test_pre_ui_audit.py -v`). Tests use temporary synthetic DBs and actual local MCP stdio where applicable; no provider credentials required. Project list/show are nonmutating readers; an absent DB lists no projects, while a missing project/revision is an explicit error. Explicit `--project-create ... --journal-mode metadata` is supported; read-only query commands reject capture/planning flags. Verify exact PR and merged-main CI before beginning #11. No additional live provider invocation was performed for this audit.
+
+## Phase 04.1 shell validation (#11)
+
+```bash
+git fetch origin
+git switch feat/p04-01-streamlit-shell
+git pull --ff-only origin feat/p04-01-streamlit-shell
+uv sync --locked
+uv run --locked --offline python -m unittest discover -s tests -p 'test_ui*.py' -v
+uv run --locked python -m planforge.ui.launch
+```
+
+Before the live run, optionally export fresh synthetic PLANFORGE_DB_PATH and PLANFORGE_JOURNAL_DB_PATH inside data/ (do not overwrite the accepted demo). Close any CLI manager using this journal. Open the configured loopback port. In Planner, choose New plan, enter a synthetic task manager with mandatory auth, CRUD, tests and 40h capacity; enable Critic, detailed capture, no interactive clarification. Start once; observe real state transitions, then inspect completed result and exact review. If incomplete, record actual diagnostic rather than claim success. Cancel/clarification/retry are tested offline; no deliberate live faults required. Reopen the retained run in another tab to verify no duplicate start. After stopping the app, export the actual redacted journal via CLI --journal-show RUN_ID; share synthetic evidence and exact HEAD, not .env or private data. Manual browser layout and keyboard access verification remain owner tasks. Full event replay and project writes are later phases. No additional Phase 03 live run required.

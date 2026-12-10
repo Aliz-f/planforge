@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
+from copy import deepcopy
 from dataclasses import dataclass, field, replace
 import os
 from pathlib import Path
@@ -394,6 +395,35 @@ class RunManager:
 
     def status(self,run_id):
         return self.store.managed_status(run_id)
+
+    def inspect_live(self,run_id):
+        """Nonblocking detached UI view; follow actual automatic recovery links.
+
+        Unlike wait(), this never waits for a provider turn. Persisted lifecycle
+        is authoritative; a live result is only available in this process.
+        """
+        self._owner()
+        job = self._jobs.get(run_id)
+        while job is not None and job.successor is not None:
+            job = job.successor
+            run_id = job.record["run_id"]
+        current = self.status(run_id)
+        if current is None:
+            return None
+        result = None
+        # RunRecord has no elapsed_ms column. The terminal event stores the
+        # measured duration even in metadata-only mode or after restart.
+        elapsed = (self.store.terminal_elapsed_ms(run_id)
+                   if current["run"]["state"] in TERMINAL_STATES else None)
+        if job is not None:
+            if job.future.done() and not job.future.cancelled():
+                observed = job.future.result()
+                result = observed.result
+            elif job.started is not None:
+                elapsed = max(0,int((monotonic()-job.started)*1000))
+        return deepcopy({"run":current["run"],"control":current["control"],
+                         "result":result,"elapsed_ms":elapsed,
+                         "live_pending":job is not None and not job.future.done()})
 
     async def wait(self,run_id):
         self._owner()
