@@ -21,6 +21,8 @@ from planforge.journal_store import JournalStore
 from planforge.observed import ObservedRun, _safe_snapshot, run_observed_plan
 from planforge.orchestration import _result
 from planforge.validation import validate_plan
+from planforge.memory import ProjectRepository, ProjectError, _id, _name, _safe
+from planforge.project_actions import AcceptedProjectPlan, execute_project_operation
 
 
 class ManagerError(JournalError):
@@ -74,6 +76,7 @@ class RunOptions:
     critic_enabled: bool = False
     interactive: bool = False
     capture_mode: str | None = None
+    project_id: str | None = None
 
 
 @dataclass
@@ -94,7 +97,7 @@ class Session:
 
     @property
     def recovery_limit(self):
-        return self.settings.max_run_retries if self.settings.auto_retry_run else 0
+        return self.settings.max_run_retries if self.settings.auto_retry_run and self.options.project_id is None else 0
 
     @property
     def max_runs(self):
@@ -123,6 +126,7 @@ class Job:
     cancel_write_failed: bool = False
     accounted: bool = False
     successor: Job | None = field(default=None,repr=False)
+    memory_save_attempted: bool = False
 
 
 class RunManager:
@@ -147,6 +151,7 @@ class RunManager:
         self._sessions = {}
         self._active = None
         self._worker = None
+        self._memory_task = None
         self.recovered = []
 
     async def __aenter__(self):
@@ -175,6 +180,8 @@ class RunManager:
         self._owner()
         if self._failed:
             raise ManagerError("Workspace journal failure; reopen and inspect before submitting")
+        if self._memory_task is not None:
+            raise ManagerError("Project operation is active")
         if len(self._queue)+(self._active is not None)>=1+self.settings.max_queued_runs:
             raise ManagerError("Local run queue is full")
 
@@ -189,6 +196,13 @@ class RunManager:
     def _new_session(self,request,options,parent):
         if not isinstance(options,RunOptions) or type(options.critic_enabled) is not bool or type(options.interactive) is not bool:
             raise ManagerError("Invalid trusted run options")
+        if options.project_id is not None:
+            try:
+                _safe(_id(options.project_id),self.settings.api_key)
+            except ProjectError:
+                raise ManagerError("Invalid selected project") from None
+            if options.interactive:
+                raise ManagerError("Selected-project interactive clarification is not supported")
         if not isinstance(request,str) or len(request)>128000:
             raise ManagerError("Request is not bounded text")
         mode = options.capture_mode or self.settings.journal_mode
@@ -226,6 +240,9 @@ class RunManager:
                 or previous["run"]["session_id"] in self._sessions
                 or (previous["control"] or {}).get("session_state")=="waiting_for_input"):
             raise ManagerError("Retry requires a retained finished unsuccessful session")
+        if (not isinstance(options,RunOptions) or previous["run"]["project_id"]!=options.project_id
+                or previous["run"]["settings_snapshot"].get("operation") is not None):
+            raise ManagerError("Retry requires the same project and a planning run")
         session = self._new_session(request,options,run_id)
         return self._submit(session,submission_id)
 
@@ -283,7 +300,7 @@ class RunManager:
                              "provider_retries":ordinal*session.settings.max_provider_retries,
                              "active_timeout_seconds":ordinal*session.settings.run_timeout_seconds},
                          "session_active_wall_ms_before":session.active_ms})
-        record = self.store.create_run(session_id=session.session_id,
+        record = self.store.create_run(session_id=session.session_id,project_id=session.options.project_id,
                     parent_run_id=recovering or continuing or session.parent_run_id,attempt=ordinal,
                     capture_mode=session.mode,settings_snapshot=snapshot,
                     submission_id=submission_id,continue_run_id=continuing,
@@ -303,6 +320,71 @@ class RunManager:
         if self._worker is None or self._worker.done():
             self._worker = self._loop.create_task(self._drain())
         return record["run_id"]
+
+    def _memory_admission(self):
+        self._owner()
+        if self._failed:
+            raise ManagerError("Workspace journal failure; reopen and inspect before submitting")
+        if self._memory_task is not None or self._active is not None or self._queue or self._sessions:
+            raise ManagerError("Project operation requires an idle workspace")
+
+    def list_projects(self):
+        self._owner()
+        try:
+            return ProjectRepository.from_settings(self.settings).list()
+        except ProjectError:
+            raise ManagerError("Project list unavailable") from None
+
+    def get_project(self,project_id,revision=None):
+        self._owner()
+        try:
+            repo = ProjectRepository.from_settings(self.settings)
+            return repo.get(project_id) if revision is None else repo.get_revision(project_id,revision)
+        except ProjectError:
+            raise ManagerError("Project revision unavailable") from None
+
+    async def _run_memory_operation(self,**kwargs):
+        self._memory_admission()
+        task = self._loop.create_task(execute_project_operation(self.settings,self.store,**kwargs))
+        self._memory_task = task
+        try:
+            result = await task
+            if result["journal_status"]=="failed":
+                self._failed = True
+            return result
+        except JournalError:
+            self._failed = True
+            raise ManagerError("Project operation journal failure; inspect storage before retrying") from None
+        finally:
+            self._memory_task = None
+
+    async def create_project(self,project_id,name):
+        self._memory_admission()
+        try:
+            _safe([_id(project_id),_name(name)],self.settings.api_key)
+        except ProjectError:
+            raise ManagerError("Invalid project ID or name") from None
+        return await self._run_memory_operation(project_id=project_id,approved=True,create_name=name)
+
+    async def save_project_plan(self,run_id,*,approved):
+        self._memory_admission()
+        if type(approved) is not bool:
+            raise ManagerError("Explicit project save consent is required")
+        job = self._jobs.get(run_id)
+        if job is None or not job.future.done() or job.memory_save_attempted:
+            raise ManagerError("No unused live accepted project plan")
+        observed = job.future.result()
+        receipt = observed.memory_acceptance
+        row = self.store.get_run(run_id)
+        if (not isinstance(receipt,AcceptedProjectPlan) or receipt.run_id!=run_id
+                or not receipt.matches_result(observed.result) or row is None
+                or row["state"]!="completed" or row["outcome"]!="complete"
+                or row["project_id"]!=receipt.project_id or row["journal_status"]=="failed"):
+            raise ManagerError("No exact accepted project plan available for saving")
+        if approved:
+            job.memory_save_attempted = True
+        return await self._run_memory_operation(project_id=receipt.project_id,approved=approved,
+            receipt=receipt,capture_mode=row["capture_mode"])
 
     def status(self,run_id):
         return self.store.managed_status(run_id)
@@ -425,7 +507,7 @@ class RunManager:
             raise asyncio.CancelledError
         job.record = self.store.transition_managed(job.record["run_id"],"running")
         job.started = monotonic()
-        return await run_observed_plan(session.request,None,False,job.settings,
+        return await run_observed_plan(session.request,session.options.project_id,False,job.settings,
             capacity_hours=session.options.capacity_hours,
             clarification_history=session.history,critic_enabled=session.options.critic_enabled,
             store=self.store,capture_mode=session.mode,runner=self.runner,
@@ -505,6 +587,13 @@ class RunManager:
             return
         self._closing = True
         try:
+            if self._memory_task is not None:
+                task = self._memory_task
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
             for job in list(self._jobs.values()):
                 if not job.future.done():
                     try:

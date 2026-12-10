@@ -159,6 +159,7 @@ class PlanResult(TypedDict):
     status: Status
     project_id: str | None
     base_revision: NotRequired[int]
+    persistence: NotRequired[dict[str,object]]
     requirements: list[Requirement]
     assumptions: list[str]
     architecture: Architecture | None

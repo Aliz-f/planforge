@@ -14,6 +14,7 @@ from planforge.orchestration import run_plan
 from planforge.run_manager import RunManager, RunOptions, ManagerError
 from planforge.journal import new_id
 from planforge.journal_store import JournalStore
+from planforge.rendering import render_markdown
 
 SAMPLE_REQUEST = (
     "Plan a small Python web task manager for a solo developer. "
@@ -32,6 +33,13 @@ def parser() -> argparse.ArgumentParser:
     source.add_argument("--sample", action="store_true", help="Run the real planner on a synthetic task-manager request; default capacity 30 hours.")
     source.add_argument("--journal-list", action="store_true", help="List up to 100 most recent local journal runs as JSON without calling a model.")
     source.add_argument("--journal-show", metavar="RUN_ID", help="Export the redacted journal for a run as JSON, without calling a model.")
+    source.add_argument("--project-list", action="store_true", help="List local projects as JSON without model calls.")
+    source.add_argument("--project-create", metavar="ID", help="Explicitly create a local project via MCP.")
+    source.add_argument("--project-show", metavar="ID", help="Read a project or historical revision as JSON.")
+    p.add_argument("--project", metavar="ID", help="Select an existing project for native read-only planning.")
+    p.add_argument("--project-name", help="Name for --project-create.")
+    p.add_argument("--revision", type=int, help="Historical revision for --project-show.")
+    p.add_argument("--save", action="store_true", help="Review the accepted selected-project plan and ask for explicit save consent.")
     p.add_argument("--retry-run", metavar="RUN_ID", help="Explicit fresh session linked to a finished unsuccessful run; supply --request or --sample again.")
     p.add_argument("--journal-mode", choices=("detailed","metadata"), help="Capture policy; operator metadata policy cannot be overridden.")
     p.add_argument("--capacity-hours", type=float, help="Available effort in hours; required for a complete custom request.")
@@ -57,8 +65,8 @@ def _journal_notice(run):
 
 
 async def _managed_plan(request,capacity,settings,*,critic_enabled=False,
-                        capture_mode=None,interactive=False,retry_run=None):
-    options = RunOptions(capacity,critic_enabled,interactive,capture_mode)
+                        capture_mode=None,interactive=False,retry_run=None,project_id=None,save_requested=False):
+    options = RunOptions(capacity,critic_enabled,interactive,capture_mode,project_id)
     async with RunManager(settings,runner=run_plan) as manager:
         if manager.recovered:
             print(f"Recovered {len(manager.recovered)} interrupted managed run/session record(s); no automatic replay.",
@@ -75,6 +83,14 @@ async def _managed_plan(request,capacity,settings,*,critic_enabled=False,
             _journal_notice(observed.run)
             current = manager.status(run_id)
             if current is None or (current["control"] or {}).get("session_state")!="waiting_for_input":
+                if save_requested and result["status"]=="complete":
+                    print(render_markdown(result),file=sys.stderr)
+                    print("Type SAVE to persist this exact accepted candidate, or press Enter to decline: ",
+                          end="",file=sys.stderr,flush=True)
+                    approved = sys.stdin.readline(16).rstrip("\r\n")=="SAVE"
+                    operation = await manager.save_project_plan(run_id,approved=approved)
+                    result = {**result,"persistence":operation}
+                    result["markdown"] = render_markdown(result)
                 return result
             print("\nClarification requested by PlanForge. Never enter credentials or sensitive information. Blank answer or EOF stops without another call.",file=sys.stderr)
             answers = []
@@ -90,15 +106,39 @@ async def _managed_plan(request,capacity,settings,*,critic_enabled=False,
             run_id = manager.answer(run_id,answers,new_id())
 
 
+async def _project_command(settings,args):
+    async with RunManager(settings) as manager:
+        if args.project_list:
+            return manager.list_projects()
+        if args.project_show is not None:
+            return manager.get_project(args.project_show,args.revision)
+        return await manager.create_project(args.project_create,args.project_name)
+
+
+def _operation_exit(operation):
+    if operation["journal_status"]=="failed" or operation["status"] in ("unknown","error","cancelled"):
+        return 1
+    return 0 if operation["status"] in ("committed","not_authorized") else 2
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     journal_query = args.journal_list or args.journal_show is not None
+    project_query = args.project_list or args.project_create is not None or args.project_show is not None
     if journal_query and args.retry_run is not None:
         print('ERROR: Explicit retry requires --request or --sample.',file=sys.stderr)
         return 2
+    if ((journal_query or project_query) and (args.project is not None or args.save)
+            or project_query and (args.retry_run is not None or args.interactive or args.critic)
+            or (args.project_name is None)!=(args.project_create is None)
+            or args.revision is not None and (args.project_show is None or args.revision<0)
+            or args.save and args.project is None
+            or args.project is not None and args.interactive):
+        print("ERROR: Invalid project command combination; saving requires a selected project and explicit review.",file=sys.stderr)
+        return 2
     if args.output is not None:
         try:
-            _check_destination(args.output, "json" if journal_query else args.format)
+            _check_destination(args.output, "json" if journal_query or project_query else args.format)
         except (ValueError, OSError):
             print("ERROR: Choose a new output file with the correct extension in an existing directory.", file=sys.stderr)
             return 2
@@ -111,15 +151,22 @@ def main(argv: list[str] | None = None) -> int:
             result = store.list_runs() if args.journal_list else store.export_run(args.journal_show)
             output = json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False) + "\n"
             exit_code = 0
+        elif project_query:
+            result = asyncio.run(_project_command(settings,args))
+            output = json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False)+"\n"
+            exit_code = _operation_exit(result) if args.project_create is not None else 0
         else:
             print("Local journal capture enabled; do not enter secrets. Use --journal-mode metadata to omit message payloads.", file=sys.stderr)
             result = asyncio.run(_managed_plan(request,capacity,settings,
                 critic_enabled=args.critic,capture_mode=args.journal_mode,
-                interactive=args.interactive,retry_run=args.retry_run))
+                interactive=args.interactive,retry_run=args.retry_run,
+                project_id=args.project,save_requested=args.save))
             output = result["markdown"] if args.format == "markdown" else json.dumps(
                 result, ensure_ascii=True, indent=2, allow_nan=False
             ) + "\n"
             exit_code = EXIT_CODES.get(result["status"], 1)
+            if "persistence" in result:
+                exit_code = _operation_exit(result["persistence"])
         # stdout is one document only. Export is an explicit user action,
         # never a model-selected path or a persistence/MCP operation.
         if args.output is not None:

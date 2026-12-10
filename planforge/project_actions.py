@@ -96,7 +96,8 @@ def _reconcile(settings,project_id,receipt,create_name,response):
         if (response is not None and response.get("ok") is True
                 and record["name"]==create_name and record==response["data"]):
             return 0
-    except (ProjectError,ValueError,TypeError,KeyError,OSError):
+    except Exception:
+        # Any unverified storage read leaves the commit uncertain.
         pass
     return None
 
