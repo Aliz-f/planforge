@@ -54,6 +54,18 @@ def main():
             if calls != ["Synthetic transport run"]:
                 raise AssertionError("Native managed command was not dispatched exactly once")
             print("Real FastAPI + Vite transport: exactly one managed runner dispatch; temporary stores only.")
+            # Seed additional exact project records for actual browser keyset pagination.
+            repo = ProjectRepository.from_settings(settings)
+            for i in range(12):
+                repo.create(f"seed-{i:02d}", f"Seed project {i:02d}")
+            subprocess.run(["node", "--experimental-strip-types", "tests/browser-workspace.mjs", str(port)],
+                           cwd=frontend, check=True, timeout=180)
+            expected = ["Synthetic transport run", "Synthetic browser continuation", "Synthetic browser standalone"]
+            if calls != expected:
+                raise AssertionError(f"Expected exactly three managed runner dispatches, observed {len(calls)}")
+            if repo.get("browser-project")["revision"] != 0:
+                raise AssertionError("Planning or navigation unexpectedly modified saved revision")
+            print("Browser acceptance: one actual create, two explicit planning submissions, no implicit reruns or saves.")
         finally:
             server.should_exit = True
             thread.join(20)

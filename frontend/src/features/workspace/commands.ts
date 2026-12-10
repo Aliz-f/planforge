@@ -16,8 +16,8 @@ export type CommandState=
   |{phase:"unknown";kind:Intent["kind"];message:string;reconciliation:Reconciliation|null;checking:boolean};
 
 export function planningBody(input:{request:string;hours:string;critic:boolean;interactive:boolean;capture:"detailed"|"metadata";projectId:string|null},limits:WorkspaceLimits):PlanningDraft|null {
-  const request=input.request.trim(),capacity_hours=Number(input.hours);
-  if(!request||Array.from(request).length>Math.min(limits.max_input_chars,32000)||!input.hours.trim()||!Number.isFinite(capacity_hours)||capacity_hours<=0||
+  const request=input.request,capacity_hours=Number(input.hours);
+  if(!request.trim()||Array.from(request).length>Math.min(limits.max_input_chars,32000)||!input.hours.trim()||!Number.isFinite(capacity_hours)||capacity_hours<=0||
     (Number.isInteger(capacity_hours)&&!Number.isSafeInteger(capacity_hours))||
     (limits.capture_mode==="metadata"&&input.capture!=="metadata")||
     (input.projectId!==null&&!/^[A-Za-z0-9_-]{1,64}$/.test(input.projectId)))return null;
@@ -43,12 +43,12 @@ export class WorkspaceCommands {
   #set(state:CommandState){this.#state=state;for(const listener of this.#listeners)listener();}
   // Claim the local command slot synchronously, before any async read or dispatch.
   start(draft:PlanningDraft):Promise<void> {
-    if(blocked(this.#state))return Promise.resolve();
+    if(blocked(this.#state)||this.#state.phase==="accepted")return Promise.resolve();
     const intent:Intent={kind:"start",body:{...draft,submission_id:this.#id()}};
     return this.#execute(intent,false);
   }
   create(body:CreateProject):Promise<void> {
-    if(blocked(this.#state))return Promise.resolve();
+    if(blocked(this.#state)||this.#state.phase==="operation")return Promise.resolve();
     return this.#execute({kind:"create",body:{...body}},false);
   }
   async #execute(intent:Intent,replay:boolean):Promise<void> {

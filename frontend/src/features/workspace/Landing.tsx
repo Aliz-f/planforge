@@ -12,7 +12,7 @@ import {ApiFailure} from "../../api/client";
 
 export function ExactRunLanding(){
   const location=useLocation(),identity=routeIdentity(location.pathname);
-  const roadmap=location.pathname.includes("/roadmap");
+  const roadmap=/\/runs\/[^/]+\/roadmap(?:\/|$)/.test(location.pathname);
   return <section className="mx-auto max-w-[1208px] p-5 pt-16 sm:p-7"><PageHeader crumb={roadmap?"Project Roadmap":"Execution Studio"} title={roadmap?"Project Roadmap":"Execution Studio"} description="Exact run identity and recorded state. Detailed views follow in WEB.3/4."/>
     {!identity?<StatePanel type="error" title="Invalid run identity" message="Open an exact retained run from history."/>:<RunDetails key={JSON.stringify(identity)} identity={identity} roadmap={roadmap}/>}<Link className={linkStyle+" mt-3"} to="/history">Run history</Link></section>;
 }

@@ -1,4 +1,4 @@
-import {useCallback,useState,type FormEvent} from "react";
+import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {Link,useSearchParams} from "react-router";
 import {Card} from "../../components/ui/Card";
 import {Button} from "../../components/ui/Button";
@@ -17,6 +17,9 @@ export function ProjectLibrary(){
   const [createOpen,setCreateOpen]=useState(false);
   const load=useCallback((cursor:string|null,signal:AbortSignal)=>api.projects({limit:PAGE_SIZE,...(cursor?{after_id:cursor}:{})},signal),[]);
   const page=useKeyset(load,projectIdentity,"project-library");
+  const command=useCommandState();
+  const refreshPage=page.refresh;
+  useEffect(()=>{if(command.phase==="operation"&&command.operation.status==="committed"){refreshPage();setCreateOpen(false);}},[command,refreshPage]);
   return <Card className="p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Your projects</h2><p className="mt-2 text-xs text-slate">Current immutable revisions and linked accepted planning runs.</p></div><Button onClick={()=>setCreateOpen(v=>!v)}>{createOpen?"Close creation form":"Create project"}</Button></div>
     {createOpen&&<CreateProjectForm/>}
     <div className="mt-3"><KeysetNav {...page} label="Projects"/></div>
@@ -40,10 +43,10 @@ export function CreateProjectForm(){
 }
 function CreateFields({info,refresh}:{info:WorkspaceInfo;refresh:()=>void}){
   const [id,setId]=useState(""),[name,setName]=useState(""),[capture,setCapture]=useState<"detailed"|"metadata">(info.limits.capture_mode);
-  const state=useCommandState(),locked=blocked(state);
+  const state=useCommandState(),locked=blocked(state)||state.phase==="operation";
   const effective=info.limits.capture_mode==="metadata"?"metadata":capture;
   const body=createBody(id,name,effective,info.limits);
   function submit(e:FormEvent){e.preventDefault();if(body&&info.idle&&!locked)void commands.create(body);}
-  return <form className="mt-3 space-y-3" onSubmit={submit}><fieldset disabled={locked} className="space-y-3"><label className="block text-xs font-semibold">Project ID<input className={inputStyle} value={id} onChange={e=>setId(e.target.value)} maxLength={64} required pattern="[A-Za-z0-9_\\-]+" placeholder="my-project"/></label><label className="block text-xs font-semibold">Project name<input className={inputStyle} value={name} onChange={e=>setName(e.target.value)} maxLength={200} required/></label><label className="block text-xs font-semibold">Evidence capture<select className={inputStyle} value={effective} onChange={e=>setCapture(e.target.value==="metadata"?"metadata":"detailed")}><option value="metadata">Metadata only</option>{info.limits.capture_mode==="detailed"&&<option value="detailed">Detailed</option>}</select></label></fieldset>
+  return <form className="mt-3 space-y-3" onSubmit={submit}><fieldset disabled={locked} className="space-y-3"><label className="block text-xs font-semibold">Project ID<input className={inputStyle} value={id} onChange={e=>setId(e.target.value)} maxLength={64} required placeholder="my-project"/></label><label className="block text-xs font-semibold">Project name<input className={inputStyle} value={name} onChange={e=>setName(e.target.value)} maxLength={200} required/></label><label className="block text-xs font-semibold">Evidence capture<select className={inputStyle} value={effective} onChange={e=>setCapture(e.target.value==="metadata"?"metadata":"detailed")}><option value="metadata">Metadata only</option>{info.limits.capture_mode==="detailed"&&<option value="detailed">Detailed</option>}</select></label></fieldset>
     <p className="text-xs text-slate">{info.idle?"Creates an empty revision; no planning run is started.":"Workspace busy. Refresh status after execution settles."}</p><div className="flex flex-wrap gap-2"><Button type="submit" disabled={!body||!info.idle||locked}>Create saved project</Button><Button variant="secondary" onClick={refresh}>Refresh status</Button></div></form>;
 }

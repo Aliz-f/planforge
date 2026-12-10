@@ -11,9 +11,10 @@ export function Sidebar({ open, onNavigate, preview = false }: { open: boolean; 
   const location = useLocation();
   const identity = routeIdentity(location.pathname);
   const projectId = selectedProject(location.pathname,location.search);
+  const savedRoadmap = /^\/projects\/[^/]+\/revisions\/[0-9]+\/roadmap\/?$/.test(location.pathname) && projectId ? location.pathname : null;
   const runLinks = [
     { label: "01  Execution Studio", to: runPath(identity, "execution") ?? "/execution" },
-    { label: "02  Project Roadmap", to: runPath(identity, "roadmap") ?? "/roadmap" },
+    { label: "02  Project Roadmap", to: runPath(identity, "roadmap") ?? savedRoadmap ?? "/roadmap" },
     { label: "Run history", to: projectId ? "/history?project="+encodeURIComponent(projectId) : "/history" },
   ];
   return (

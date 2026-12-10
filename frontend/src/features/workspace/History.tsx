@@ -1,16 +1,18 @@
-import {useCallback,useState,type FormEvent} from "react";
+import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {Link,useSearchParams} from "react-router";
 import {PageHeader} from "../../components/layout/PageHeader";
 import {Card} from "../../components/ui/Card";
 import {Button} from "../../components/ui/Button";
 import {StatePanel} from "../../components/ui/StatePanel";
 import {api,PAGE_SIZE,runIdentity,useKeyset} from "./data";
-import {KeysetNav,ReadState,inputStyle} from "./Shared";
+import {KeysetNav,ReadState,inputStyle,useCommandState} from "./Shared";
 import {runPath,validIdentity} from "../../app/routeIdentity.mjs";
 
 export function RunHistory({projectId=null,title="Recent planning sessions"}:{projectId?:string|null;title?:string}){
   const load=useCallback((cursor:string|null,signal:AbortSignal)=>api.runs({limit:PAGE_SIZE,...(cursor?{before_id:cursor}:{}),...(projectId?{project_id:projectId}:{})},signal),[projectId]);
   const page=useKeyset(load,runIdentity,"history:"+String(projectId));
+  const command=useCommandState(),refreshPage=page.refresh;
+  useEffect(()=>{if(command.phase==="accepted"||command.phase==="operation")refreshPage();},[command,refreshPage]);
   return <Card className="p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">{title}</h2><p className="mt-2 text-xs text-slate">Exact retained execution and memory-operation records. {projectId?"Project filter: "+projectId:"All projects and standalone runs."}</p></div><KeysetNav {...page} label="Execution history"/></div>
     <ReadState state={page.state} refresh={page.reset} emptyTitle="No execution records on this page">{rows=><div className="mt-3 overflow-x-auto rounded-lg border border-line"><table className="w-full min-w-[880px] text-left text-xs"><thead className="bg-table-head text-slate"><tr>{["Run","Project","State / outcome","Elapsed","Capture","Operation","Link"].map(x=><th key={x} scope="col" className="p-2.5">{x}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={row.run_id} className={i%2?"bg-slate-50":"bg-white"}><td className="max-w-40 break-all p-2.5">{row.run_id}<div className="text-slate">{row.created_at}</div></td><td className="max-w-32 break-all p-2.5">{row.project_id??"Standalone"}</td><td className="p-2.5">{row.state} / {row.outcome??"Unavailable"}</td><td className="p-2.5">{row.elapsed_ms===null?"Unavailable":(row.elapsed_ms/1000).toLocaleString(undefined,{maximumFractionDigits:3})+" s"}</td><td className="p-2.5">{row.capture_mode}</td><td className="p-2.5">{row.operation??"Planning"}</td><td className="p-2.5"><Link className="font-semibold text-brand underline" to={runPath({projectId:row.project_id,runId:row.run_id},"execution")!}>Inspect run</Link></td></tr>)}</tbody></table></div>}</ReadState>
     <div className="mt-3 rounded-lg bg-brand-soft p-3 text-xs">Historical copies are diagnostic; opening one never reruns agents or grants permission to save.</div></Card>;

@@ -6,7 +6,7 @@ import {Button} from "../../components/ui/Button";
 import {StatePanel} from "../../components/ui/StatePanel";
 import {api,commands,PAGE_SIZE,projectIdentity,useKeyset,useRead} from "./data";
 import {planningBody,blocked} from "./commands";
-import {inputStyle,KeysetNav,linkStyle,ReadState,useCommandState} from "./Shared";
+import {inputStyle,KeysetNav,ReadState,useCommandState} from "./Shared";
 import {planningContext,validIdentity} from "../../app/routeIdentity.mjs";
 import type {ProjectDetails} from "../../api/generated";
 import type {WorkspaceInfo} from "../../api/client";
@@ -15,12 +15,13 @@ export function PlanningPage(){
   const location=useLocation(),[params,setParams]=useSearchParams();
   const context=planningContext(location.search);
   const [choosing,setChoosing]=useState(false);
+  const command=useCommandState();
   return <section className="mx-auto max-w-[1208px] p-5 pt-16 sm:p-7">
     <PageHeader crumb="Start a new plan" title="Start a new plan" description="Choose a context, describe what to build and follow the run through the two dedicated workspaces."/>
     <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">{[["01 Describe","Goal & constraints"],["02 Generate","Execution Studio"],["03 Review","Project Roadmap"],["04 Keep","Save or export"]].map(([title,detail],i)=><div key={title} className={"min-h-[92px] rounded-[10px] border border-line p-3 "+(i===0?"bg-brand-soft":"bg-white")}><p className="font-semibold">{title}</p><p className="mt-1 text-xs text-slate">{detail}</p></div>)}</div>
     <div className="mt-3.5 grid items-start gap-3.5 lg:grid-cols-[minmax(0,736px)_minmax(280px,402px)]">
       <Card className="p-4"><h2 className="text-xl font-semibold">Your project request</h2><p className="mt-2 text-xs text-slate">Start standalone, or continue the latest saved revision.</p>
-        <div className="mt-4"><p className="mb-2 text-xs font-semibold">Planning context</p><div className="grid grid-cols-2 gap-2"><Button variant={context.valid&&!context.projectId&&!choosing?"primary":"secondary"} onClick={()=>{setChoosing(false);setParams({context:"standalone"});}}>Standalone</Button><Button variant={context.valid&&context.projectId?"primary":"secondary"} onClick={()=>setChoosing(v=>!v)}>Existing project</Button></div></div>
+        <div className="mt-4"><p className="mb-2 text-xs font-semibold">Planning context</p><div className="grid grid-cols-2 gap-2"><Button variant={context.valid&&!context.projectId&&!choosing?"primary":"secondary"} disabled={blocked(command)} onClick={()=>{setChoosing(false);setParams({context:"standalone"});}}>Standalone</Button><Button variant={context.valid&&context.projectId?"primary":"secondary"} disabled={blocked(command)} onClick={()=>setChoosing(v=>!v)}>Existing project</Button></div></div>
         {choosing&&<ProjectChooser onChoose={id=>{setChoosing(false);setParams({context:"project",project:id});}}/>}
         {!context.valid?<div className="mt-3"><StatePanel type="error" title="Invalid planning context" message="Select a standalone request or a valid exact project."/></div>:choosing?<p className="mt-3 text-xs text-slate">Select an exact project before generating.</p>:<PlanningLoader key={params.toString()} projectId={context.projectId}/>}
       </Card><WorkflowExplainer/>
@@ -45,10 +46,10 @@ function PlanningLoader({projectId}:{projectId:string|null}){
 function PlanningForm({info,project}:{info:WorkspaceInfo;project:ProjectDetails|null}){
   const [request,setRequest]=useState(""),[hours,setHours]=useState(""),[critic,setCritic]=useState(false),[interactive,setInteractive]=useState(false),[capture,setCapture]=useState<"detailed"|"metadata">(info.limits.capture_mode);
   const [submitted,setSubmitted]=useState(false);
-  const command=useCommandState(),locked=blocked(command)||submitted&&command.phase==="accepted";
+  const command=useCommandState(),locked=blocked(command)||command.phase==="accepted";
   const effective=info.limits.capture_mode==="metadata"?"metadata":capture;
   const draft=planningBody({request,hours,critic,interactive,capture:effective,projectId:project?.id??null},info.limits);
-  function submit(e:FormEvent){e.preventDefault();if(draft&&!locked&&info.provider_ready){setSubmitted(true);void commands.start(draft);}}
+  function submit(e:FormEvent){e.preventDefault();if(draft&&!locked&&info.provider_ready&&!(submitted&&command.phase==="idle")){setSubmitted(true);void commands.start(draft);}}
   const change=()=>setSubmitted(false);
   return <form className="mt-3.5 space-y-3.5" onSubmit={submit}>
     <div className="rounded-lg border border-line bg-canvas p-3 text-sm break-all">{project?project.name+" · current revision "+project.revision:"Standalone plan · not linked to a saved project"}</div>

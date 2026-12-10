@@ -53,5 +53,7 @@ jobs:
       - run: uv sync --locked
       - run: npm ci --no-audit --no-fund
         working-directory: frontend
-      - name: Real FastAPI via actual Vite proxy (temporary stores)
+      - name: Verify installed Chromium browser
+        run: google-chrome --version
+      - name: Real FastAPI and Chromium Workspace via Vite (temporary stores)
         run: uv run --locked --offline python -m scripts.test_web_frontend_transport
