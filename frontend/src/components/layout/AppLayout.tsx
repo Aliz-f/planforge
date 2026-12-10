@@ -1,9 +1,9 @@
 import { Menu } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Outlet } from "react-router";
 import { Sidebar } from "./Sidebar";
 
-export function AppLayout({ preview = false }: { preview?: boolean }) {
+export function AppLayout({ preview = false, notice }: { preview?: boolean; notice?: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -31,6 +31,7 @@ export function AppLayout({ preview = false }: { preview?: boolean }) {
       <Sidebar preview={preview} open={sidebarOpen} onNavigate={() => setSidebarOpen(false)} />
       <main id="main-content" tabIndex={-1} className="min-h-dvh lg:ml-[232px]">
         {preview && <div role="status" className="bg-amber-100 px-5 py-3 text-center text-sm font-semibold text-amber-950">Design preview — synthetic data only. No backend connection or real write operations.</div>}
+        {notice}
         <Outlet />
       </main>
     </div>

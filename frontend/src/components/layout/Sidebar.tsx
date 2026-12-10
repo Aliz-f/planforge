@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from "react-router";
-import { routeIdentity, runPath } from "@/app/routeIdentity.mjs";
+import { routeIdentity, runPath, selectedProject } from "@/app/routeIdentity.mjs";
 
 const workspaceLinks = [
   { label: "Overview", to: "/" },
@@ -10,10 +10,11 @@ const workspaceLinks = [
 export function Sidebar({ open, onNavigate, preview = false }: { open: boolean; onNavigate: () => void; preview?: boolean }) {
   const location = useLocation();
   const identity = routeIdentity(location.pathname);
+  const projectId = selectedProject(location.pathname,location.search);
   const runLinks = [
     { label: "01  Execution Studio", to: runPath(identity, "execution") ?? "/execution" },
     { label: "02  Project Roadmap", to: runPath(identity, "roadmap") ?? "/roadmap" },
-    { label: "Run history", to: "/history" },
+    { label: "Run history", to: projectId ? "/history?project="+encodeURIComponent(projectId) : "/history" },
   ];
   return (
     <aside
@@ -27,7 +28,7 @@ export function Sidebar({ open, onNavigate, preview = false }: { open: boolean; 
       </div>
       <div className="rounded-[10px] bg-sidebar-panel p-3">
         <div className="text-[10px] font-semibold text-sidebar-muted">CURRENT PROJECT</div>
-        <div className="mt-1.5 text-sm font-semibold">{identity?.projectId ?? "No project selected"}</div>
+        <div className="mt-1.5 text-sm font-semibold">{projectId ?? (identity ? "Standalone" : "No project selected")}</div>
         <div className="mt-1.5 text-[11px] text-[#b2c4db]">{identity ? `Run ${identity.runId}` : "No run selected"}{preview ? " · sample" : ""}</div>
       </div>
       <NavGroup title="WORKSPACE" links={workspaceLinks} onNavigate={onNavigate} />
