@@ -20,10 +20,11 @@ test("production source has no direct preview dependency", () => {
   assert.match(read("index.html"), /src\/main\.tsx/);
   assert.match(read("preview.html"), /src\/preview\/main\.tsx/);
 });
-test("dev server remains loopback-only, no backend proxy", () => {
+test("dev server remains loopback-only with explicit local proxy", () => {
   const config=read("vite.config.ts");
   assert.match(config,/server: \{ host: "127\.0\.0\.1", port: 5173, strictPort: true, cors: false \}/);
   assert.doesNotMatch(config,/0\.0\.0\.0|proxy\s*:/);
+  assert.match(config,/localApiProxy\(upstreamPort/);
 });
 
 test("preview run and plan cannot be aliased to an arbitrary URL or granted save by tab", () => {

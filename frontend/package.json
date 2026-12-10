@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "preview": "vite preview",
-    "verify:production": "node scripts/verify-production.mjs"
+    "verify:production": "node scripts/verify-production.mjs",
+    "generate:api": "node scripts/generate-api.mjs",
+    "verify:api": "node scripts/generate-api.mjs --check"
   },
   "dependencies": {
     "@xyflow/react": "13.1.0",
