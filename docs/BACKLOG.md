@@ -51,4 +51,4 @@ Core must work if optional integrations delayed. No teammate claims another's wo
 
 | Issue | Scope | Owner | Dependency | Gate |
 |---|---|---|---|---|
-| [#110](https://github.com/Aliz-f/planforge/issues/110) | Owner-generated Figma Make export import, clean preview isolation, locked build, generated API client, secure proxy and functional Workspace | Alireza | Accepted #108/#109 | WEB.2A/B static; C staging, D/E pending; no merge until real lock and tests pass |
+| [#110](https://github.com/Aliz-f/planforge/issues/110) | Owner-generated Figma Make export import, clean preview isolation, locked build, generated API client, secure proxy and functional Workspace | Alireza | Accepted #108/#109 | WEB.2A/B static, C/D/E implemented; code and offline browser checks passed; exact final PR/main integration gate remains |
