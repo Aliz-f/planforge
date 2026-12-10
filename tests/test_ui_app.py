@@ -264,3 +264,19 @@ class AppTests(unittest.TestCase):
         self.button(at,"Open execution inspector").click().run()
         self.assertFalse(at.exception,at.exception)
         self.assertEqual(next(x.value for x in at.selectbox if x.label=="Retained execution"),rid)
+
+    def test_fresh_request_preserves_previous_run(self):
+        calls=[]
+        async def runner(request,*args,**kwargs):
+            calls.append(request)
+            return success()
+        at,worker=self.app(runner)
+        at.text_area[0].set_value("Original")
+        self.button(at,"Start planning").click().run()
+        self.refresh_until(at,lambda:any(b.label=="Start a fresh planning request" for b in at.button))
+        previous=worker.query("journal_runs")[0]["run_id"]
+        self.button(at,"Start a fresh planning request").click().run()
+        self.assertFalse(at.exception,at.exception)
+        self.assertEqual(at.text_area[0].value,"")
+        self.assertEqual(calls,["Original"])
+        self.assertEqual([r["run_id"] for r in worker.query("journal_runs")],[previous])

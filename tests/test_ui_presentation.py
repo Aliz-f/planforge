@@ -52,6 +52,7 @@ class PresentationTests(unittest.TestCase):
         from planforge.planning_analysis import analyze_schedule
         from planforge.ui.roadmap import roadmap_groups
         tasks=sample()["tasks"]
+        tasks.append({**tasks[0],"id":"T2","title":"Verify tasks","estimated_hours":2,"depends_on":["T1"]})
         analysis=analyze_schedule(tasks,10)
         groups=roadmap_groups(tasks,analysis)
         self.assertEqual({t["id"] for _,group in groups for t,_ in group},{t["id"] for t in tasks})
