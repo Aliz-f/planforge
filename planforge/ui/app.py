@@ -1,26 +1,19 @@
 """Phase 04.1 shell. Only shared manager commands and trusted result rendering."""
 from __future__ import annotations
 
-import atexit
 import streamlit as st
 
-from planforge.config import load_settings
 from planforge.journal import new_id
 from planforge.run_manager import RunOptions
 from planforge.clarification import MAX_ANSWER_CHARS, valid_answer
-from planforge.ui.workspace import Workspace, WorkspaceError
+from planforge.ui.workspace import get_process_workspace, WorkspaceError
 
 ACTIVE = frozenset(("queued","running","cancelling"))
 UNSUCCESSFUL = frozenset(("incomplete","failed","timed_out","cancelled","interrupted"))
 
 
-@st.cache_resource(show_spinner=False)
 def get_workspace():
-    # No settings or credentials in cache keys; operator settings fixed until
-    # process restart. A single manager is shared by all local browser tabs.
-    workspace = Workspace(load_settings())
-    atexit.register(workspace.close)
-    return workspace
+    return get_process_workspace()
 
 
 def _phase(snapshot):
@@ -32,6 +25,8 @@ def _phase(snapshot):
         return "waiting_for_input"
     if control=="recovering":
         return "running"
+    if state=="incomplete" and control in ("cancelled","interrupted"):
+        return control
     return state
 
 
@@ -114,10 +109,17 @@ def _status_panel(workspace):
     elapsed = data["elapsed_ms"]
     b.metric("Elapsed", "Unavailable" if elapsed is None else f"{elapsed/1000:.1f} s")
     c.metric("Capture",row["capture_mode"].title())
-    st.caption("Journal status: "+str(row["journal_status"]))
+    st.caption("Provider turn: "+row["state"]+" · Session: "+str((data["control"] or {}).get("session_state") or "Unavailable")+" · Journal: "+str(row["journal_status"]))
     limits = row.get("settings_snapshot") or {}
     st.caption("Configured per-run limits: "+str(limits.get("max_tool_calls","Unavailable"))+
                " tools · "+str(limits.get("max_model_turns","Unavailable"))+" model turns")
+    summary = row.get("summary") or {}
+    metrics = summary.get("metadata",summary).get("metrics") or {}
+    if metrics:
+        st.caption("Recorded tool calls: "+str(metrics.get("charged_tool_calls","Unavailable"))+
+                   " · Model turns: "+str(metrics.get("charged_model_turns","Unavailable")))
+    elif state in ACTIVE:
+        st.caption("Live budget consumption and event inspection: Phase 04.2.")
     result = data["result"]
     pending = st.session_state.pf_pending is not None
     if state in ACTIVE or state=="waiting_for_input":
@@ -196,6 +198,23 @@ def main():
         st.caption("Provider credential configured" if settings.api_key else "Provider credential not configured")
         st.caption("Project management and history: Phase 04.3")
         st.caption("Execution inspector: Phase 04.2")
+        if page=="Planner" and not locked:
+            try:
+                recent = workspace.query("runs")
+            except WorkspaceError:
+                recent = []
+                st.caption("Retained run list unavailable.")
+            if recent:
+                summaries = {row["run_id"]:row for row in recent}
+                selected = st.selectbox("Open a retained run",list(summaries),
+                    format_func=lambda rid:rid[:12]+" · "+summaries[rid]["state"],
+                    key="pf_open_run")
+                if st.button("Open run",key="pf_open"):
+                    st.session_state.pf_run = selected
+                    st.session_state.pf_phase = "queued"  # refresh actual state before enabling controls
+                    st.session_state.pf_notice = None
+                    st.session_state.pf_error = None
+                    st.rerun()
     if page=="Help & settings":
         st.header("Help & settings")
         st.write("The planner uses the shared native Supervisor, Architect, Planner and optional Critic. The UI never grants model write access.")
@@ -203,7 +222,7 @@ def main():
         st.text(f"Tool budget: {settings.max_tool_calls}")
         st.text(f"Model turn budget: {settings.max_model_turns}")
         st.text(f"Capture policy: {settings.journal_mode}")
-        st.write("Configure provider settings locally in .env and restart the application. Do not enter credentials or private secrets in requests. Closing a browser tab does not cancel a run; use Cancel in the Planner.")
+        st.write("Configure provider settings locally in .env and restart the application. Do not enter credentials or private secrets in requests. Closing a browser tab does not cancel a run; reopen a retained run in the Planner to inspect its current status or cancel an active local session.")
         return
     try:
         projects = workspace.query("projects")

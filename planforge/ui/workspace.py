@@ -6,10 +6,11 @@ No agent creation, automatic retry, write grant or persisted request queue here.
 from __future__ import annotations
 
 import asyncio
+import atexit
 from concurrent.futures import Future, TimeoutError
 from threading import Lock, Thread
 
-from planforge.config import Settings
+from planforge.config import Settings, load_settings
 from planforge.journal import JournalError
 from planforge.memory import ProjectRepository, ProjectError
 from planforge.run_manager import RunManager, ManagerError, RunOptions
@@ -96,6 +97,14 @@ class Workspace:
                 if value is not None and contains_configured_secret(value,self.settings.api_key):
                     raise WorkspaceError("Result contains sensitive data and cannot be displayed.")
                 return value
+            if action=="runs":
+                # Minimal status-only selection/reconnection, not journal replay.
+                rows = manager.store.list_runs(limit=100)
+                return [{"run_id":row["run_id"],"state":row["state"],
+                         "project_id":row["project_id"]}
+                        for row in rows
+                        if row["settings_snapshot"].get("managed") is True
+                        and row["settings_snapshot"].get("operation") is None]
             if action=="projects":
                 try:
                     return ProjectRepository.from_settings(self.settings,read_only=True).list()
@@ -127,7 +136,7 @@ class Workspace:
                 raise WorkspaceError("Local workspace is closed.") from None
 
     def query(self,action,*args):
-        if action not in ("snapshot","projects"):
+        if action not in ("snapshot","projects","runs"):
             raise WorkspaceError("Only read commands may be polled.")
         try:
             return self.submit(action,*args).result(timeout=5)
@@ -145,3 +154,18 @@ class Workspace:
                 except RuntimeError:
                     pass
         self._thread.join(timeout=15)
+
+
+# Python module registry, independent of Streamlit's cache invalidation.
+# Never silently replace a failed/closed workspace; restart explicitly.
+_REGISTRY_LOCK = Lock()
+_WORKSPACE = None
+
+
+def get_process_workspace():
+    global _WORKSPACE
+    with _REGISTRY_LOCK:
+        if _WORKSPACE is None:
+            _WORKSPACE = Workspace(load_settings())
+            atexit.register(_WORKSPACE.close)
+        return _WORKSPACE
