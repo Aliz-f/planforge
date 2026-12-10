@@ -10,11 +10,11 @@ from planforge.config import Settings
 from planforge.journal import JournalError, new_id
 from planforge.journal_store import JournalStore
 from planforge.run_manager import RunManager, RunOptions
-from planforge.ui.inspection import (JournalView, observed_metrics, observed_spans, graph_dot,
+from planforge.inspection import (JournalView, observed_metrics, observed_spans, graph_dot,
     filtered, artifact_diff, comparable_artifacts, historical_result, journal_bytes, journal_jsonl)
-from planforge.ui.workspace import Workspace, WorkspaceError
+from planforge.workspace import Workspace, WorkspaceError
 from test_orchestration import local_gateway
-from test_ui_workspace import until
+from test_workspace import until
 from test_run_manager import success
 
 

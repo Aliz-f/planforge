@@ -20,7 +20,7 @@ from planforge.memory import ProjectRepository
 from planforge.run_manager import RunManager
 from planforge.workspace import Workspace
 from test_run_manager import failure
-from test_ui_workspace import until
+from test_workspace import until
 from test_orchestration import local_gateway
 from planforge.orchestration import _result
 

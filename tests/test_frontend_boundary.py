@@ -1,4 +1,5 @@
-"""Migration guard: new clients do not import the temporary Streamlit view layer."""
+"""Cutover guard: shared clients remain independent of retired presentation code."""
+import importlib.util
 import subprocess
 import sys
 import unittest
@@ -19,10 +20,8 @@ assert not any(n == 'streamlit' or n.startswith('streamlit.') or n == 'planforge
                                 capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_legacy_imports_share_identical_contracts(self):
-        from planforge import workspace, inspection
-        from planforge.ui import workspace as legacy_workspace, inspection as legacy_inspection
-        for name in legacy_workspace.__all__:
-            self.assertIs(getattr(legacy_workspace, name), getattr(workspace, name))
-        for name in legacy_inspection.__all__:
-            self.assertIs(getattr(legacy_inspection, name), getattr(inspection, name))
+    def test_retired_frontend_and_dependency_absent(self):
+        self.assertIsNone(importlib.util.find_spec("streamlit"))
+        self.assertIsNone(importlib.util.find_spec("planforge.ui"))
+        for path in ("app.py", ".streamlit", "planforge/ui"):
+            self.assertFalse((ROOT / path).exists(), path)
