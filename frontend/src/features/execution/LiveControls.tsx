@@ -5,7 +5,7 @@ import {Button} from "../../components/ui/Button";
 import {Dialog} from "../../components/ui/Dialog";
 import {commands,api,useRead} from "../workspace/data";
 import {answerBody,blocked,canCancel,canRetry,clarificationQuestions,planningBody} from "../workspace/commands";
-import {inputStyle,linkStyle,ReadState,useCommandState} from "../workspace/Shared";
+import {inputStyle,ReadState,useCommandState} from "../workspace/Shared";
 import {runPath} from "../../app/routeIdentity.mjs";
 import type {RunRecord,RunDetails} from "../../api/generated";
 import type {WorkspaceInfo} from "../../api/client";

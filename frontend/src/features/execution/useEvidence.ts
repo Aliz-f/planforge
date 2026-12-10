@@ -26,7 +26,7 @@ export function useEvidence(identity:RunIdentity){
       try{
         const detail=await api.run(runId,abort.signal);identityChecked(detail);
         update({detail});
-        for await(const received of observeRun(api,state,abort.signal)){
+        for await(const received of observeRun(api,state,abort.signal,{onStatus:status=>update({source:status==="reconnecting"?"Reconnecting from last verified cursor":status==="polling"?"Bounded read-only polling":"Connecting"})})){
           if(abort.signal.aborted)return;
           identityChecked(received.page);
           update({page:received.page,events:state.events,artifacts:state.artifacts,source:received.source==="stream"?"SSE observation":"Polling observation"});

@@ -98,3 +98,29 @@ export function reviewTarget(review:Artifact,artifacts:readonly Artifact[]):Arti
   const ref=mapping(review.payload).reviewed_candidate_ref;
   return typeof ref==="string"?artifacts.find(a=>a.run_id===review.run_id&&a.kind==="candidate"&&a.artifact_id===ref&&a.seq<review.seq)??null:null;
 }
+
+export function messageObservations(events:readonly JournalEvent[]){
+  return messageEvents(events).flatMap(event=>{
+    const envelope=mapping(event.payload),response=mapping(envelope.response);
+    const groups=[["Messages",envelope.messages],["Response messages",response.messages],["SDK instruction field",envelope.system_instructions]] as const;
+    const records=groups.flatMap(([label,raw])=>Array.isArray(raw)?raw.map((value,index)=>({id:event.seq+":"+label+":"+index,event,label,role:observedText(mapping(value).role),content:mapping(value).contents??value})):[]);
+    return records.length?records:[{id:event.seq+":envelope",event,label:"Recorded envelope",role:null,content:event.payload}];
+  });
+}
+export function knowledgeEvidence(events:readonly JournalEvent[]){
+  return toolEvidence(events).filter(g=>g.name==="search_knowledge").flatMap(g=>g.returned.flatMap(e=>{
+    const raw=mapping(e.payload).result;
+    let decoded:unknown=raw;
+    if(typeof raw==="string"&&raw.length<=262144){try{decoded=JSON.parse(raw);}catch{return [];}}
+    const result=mapping(decoded);
+    if(result.ok!==true||!Array.isArray(result.chunks))return [];
+    return result.chunks.flatMap((chunk,index)=>{
+      const row=mapping(chunk);
+      if(typeof row.id!=="string"||typeof row.source!=="string"||typeof row.text!=="string"||typeof row.score!=="number"||!Number.isFinite(row.score))return [];
+      return [{key:e.seq+":"+index,seq:e.seq,spanId:g.id,id:row.id,source:row.source,text:row.text,score:row.score,query:observedText(mapping(mapping(g.requested?.payload).arguments).query)}];
+    });
+  }));
+}
+export function mcpDiscovery(events:readonly JournalEvent[]){
+  return events.filter(e=>e.kind==="feedback"&&metadata(e.payload).stage==="mcp_discovery"&&metadata(e.payload).protocol==="mcp_stdio");
+}

@@ -41,12 +41,12 @@ def main():
                 model = capture.begin_model([{"role": "user", "contents": [{"type": "text", "text": "Test input"}]}], stream=False)
                 capture.end_model(model, SimpleNamespace(messages=[{"role": "assistant", "contents": [{"type": "text", "text": "Test output"}]}],
                     model="offline-test", finish_reason="stop", usage_details={"input_token_count": 10, "output_token_count": 5, "total_token_count": 15}))
-                tool = capture.begin_tool("test_retrieve_knowledge", "RequirementsEngineer", {"query": "test"})
+                tool = capture.begin_tool("search_knowledge", "RequirementsEngineer", {"query": "test"})
                 token = capture.current_tool.set(tool)
                 try:
                     capture.admit_tool(True, {"charged_tool_calls": 1})
                     capture.mark_dispatched(tool)
-                    capture.raw_tool_result([{"id": "test-chunk", "score": .75, "source": "test-source", "text": "Test excerpt"}])
+                    capture.raw_tool_result({"ok": True, "chunks": [{"id": "test-chunk", "score": .75, "source": "test-source", "text": "Test excerpt"}], "error_code": None})
                     capture.mark_tool(True)
                     capture.end_tool(tool, {"ok": True})
                 finally:

@@ -90,10 +90,11 @@ function retryable(error:unknown):boolean {
 }
 // One stream at a time; one reconnect, then a bounded number of read-only polls.
 // Resume with the same accumulator after the caller explicitly requests more observation.
-export async function* observeRun(api:PlanForgeApi, state:EventAccumulator, signal:AbortSignal, options:{pollMs?:number;maxPolls?:number}={}):AsyncGenerator<RunUpdate> {
+export async function* observeRun(api:PlanForgeApi, state:EventAccumulator, signal:AbortSignal, options:{pollMs?:number;maxPolls?:number;onStatus?:(status:"connecting"|"reconnecting"|"polling")=>void}={}):AsyncGenerator<RunUpdate> {
   if(state.page&&settled(state.page))return;
   for(let attempt=0;attempt<2&&!signal.aborted;attempt++){
     try {
+      options.onStatus?.(attempt===0?"connecting":"reconnecting");
       const stream=await api.stream(state.runId,state.cursor,signal);
       for await(const frame of readFrames(stream)){
         if(signal.aborted)return;
@@ -106,6 +107,7 @@ export async function* observeRun(api:PlanForgeApi, state:EventAccumulator, sign
     } catch(error) { if(signal.aborted)return;if(!retryable(error))throw error; }
     if(attempt===0)await pause(250,signal).catch(()=>{});
   }
+  if(!signal.aborted)options.onStatus?.("polling");
   const maxPolls=Math.min(120,Math.max(1,options.maxPolls??60)), interval=Math.max(100,options.pollMs??500);
   for(let i=0;i<maxPolls&&!signal.aborted;i++){
     try {

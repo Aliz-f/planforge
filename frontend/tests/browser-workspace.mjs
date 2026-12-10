@@ -89,7 +89,7 @@ try{
   await click("Event stream");await contains("matching loaded records");await until(async()=>await evaluate("document.querySelector('ol button')!==null"),"retained events");
   await evaluate("document.querySelector('ol button').click()");await contains("Captured payload (inert)");
   await click("Messages");await contains("Observable message records");
-  await click("Tools & knowledge");await contains("Native tool calls");await contains("Knowledge and MCP evidence");await contains("test_retrieve_knowledge");await evaluate("[...document.querySelectorAll('button')].find(x=>x.textContent.includes('test_retrieve_knowledge')).click()");await contains("Actual captured envelope");
+  await click("Tools & knowledge");await contains("Native tool calls");await contains("Knowledge and MCP evidence");await contains("search_knowledge");await evaluate("[...document.querySelectorAll('button')].find(x=>x.textContent.includes('search_knowledge')).click()");await contains("Actual captured envelope");await contains("test-chunk");await contains("Captured excerpt");
   await click("Changes & review");await contains("Recorded artifacts and exact references");
   await click("Metrics");await contains("Usage coverage");await contains("Charged budgets and settings");
   await click("Export & capture");await contains("Capture information");await until(async()=>await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Download JSON'&&!b.disabled)"),"terminal export enabled");

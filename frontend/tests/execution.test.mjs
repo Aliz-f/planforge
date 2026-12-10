@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {observedSpans,toolEvidence,observedMetrics,comparableArtifacts,compareArtifacts,resultArtifact,reviewTarget,messageEvents,metadata} from "../src/features/execution/evidence.ts";
+import {observedSpans,toolEvidence,observedMetrics,comparableArtifacts,compareArtifacts,resultArtifact,reviewTarget,messageEvents,messageObservations,knowledgeEvidence,mcpDiscovery,metadata} from "../src/features/execution/evidence.ts";
 const run={run_id:"r",project_id:null,state:"running",summary:null};
 const e=(seq,kind,span_id=null,parent_span_id=null,payload={},status="info")=>({seq,kind,span_id,parent_span_id,payload,status,run_id:"r",actor:"ProjectPlanner",redactions:0,omissions:0});
 const a=(seq,kind,payload,extra={})=>({seq,kind,payload,artifact_id:"artifact_"+seq,run_id:"r",omissions:0,redactions:0,validation_status:"draft",...extra});
@@ -85,4 +85,17 @@ test("cancel exact, explicit true, lost response never replayed",async()=>{
   await Promise.all([c.cancel(target),c.cancel(target)]);assert.deepEqual(calls,[["parent",{approved:true}]]);assert.equal(c.snapshot().phase,"unknown");
   current=detail("cancelled");await c.reconcile();await c.retrySameStart();assert.equal(calls.length,1);assert.equal(c.snapshot().reconciliation.target.run.state,"cancelled");
   c.acknowledgeUnknown();await c.cancel(target);assert.equal(calls.length,1);assert.equal(c.snapshot().phase,"rejected");
+});
+
+test("message projection preserves captured role, duplicate observations and omitted fields",()=>{
+  const first=e(1,"model_request","m",null,{messages:[{role:"user",contents:[{type:"text",text:"A"}]}],system_instructions:[{role:"system",contents:[{type:"text",text:"B"}]}]});
+  const rows=messageObservations([first,e(2,"model_response","m",null,{omitted:"metadata_only"})]);
+  assert.deepEqual(rows.map(r=>[r.event.seq,r.role]),[[1,"user"],[1,"system"],[2,null]]);
+  assert.equal(rows[2].content.omitted,"metadata_only");assert.equal(rows[0].content[0].text,"A");
+});
+test("knowledge evidence is exact native return, not guessed from unrelated tool; MCP discovery explicit",()=>{
+  const chunk={id:"c",source:"s",score:.8,text:"excerpt"};
+  const events=[e(1,"tool_requested","t",null,{tool_name:"search_knowledge",arguments:{query:"q"}}),e(2,"tool_result","t",null,{result:JSON.stringify({ok:true,chunks:[chunk],error_code:null})}),e(3,"tool_end","t",null,{result:{ok:true,chunks:[{...chunk,id:"fake"}]}}),e(4,"feedback",null,null,{stage:"mcp_discovery",protocol:"mcp_stdio"})];
+  assert.deepEqual(knowledgeEvidence(events),[{key:"2:0",seq:2,spanId:"t",id:"c",source:"s",text:"excerpt",score:.8,query:"q"}]);
+  assert.deepEqual(mcpDiscovery(events),[events[3]]);
 });
