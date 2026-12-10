@@ -22,3 +22,7 @@ Status: implementation in progress; no acceptance claim. Branch from accepted do
 ## Handover
 
 First implementation slice is read-only. Do not mark #10 complete or merge incomplete behavior as full acceptance. Record actual test commands and CI evidence in the PR and update STATUS/ROADMAP/VERIFICATION only when their gates are met. Preserve source branch and original commit ancestry. No actual user database or provider credentials accessed.
+
+## First implementation slice (unverified)
+
+Added `planforge/project_read.py`, opt-in `build_agents(..., project_read_session=...)` and `tests/test_project_read.py`. Actual SDK discovery checks the two read schemas; host opens a scope without grants, native supervisor tools are no-argument (selected ID is bound to the protocol call by host), at most one dispatch per read operation per session, no overlapping dispatch, no write tools. Full actual record is available as a detached in-process receipt only while the session is open; model projection omits historical source text and run linkage and rejects oversized context instead of truncating. No selected project planning entry point is enabled yet. Native middleware, shared budget/journal, continuation validation, manager/CLI, consent and save are still outstanding; no live claim. Existing default agent wiring remains unchanged. Tests committed before implementation; no preimplementation test run claimed.
