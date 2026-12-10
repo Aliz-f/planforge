@@ -28,3 +28,7 @@ Initial audit CI 48570251307: 474 tests, one new fixture mistakenly supplied lit
 ## Acceptance and residual risk
 
 Require final exact-head PR CI and standard merge, verify original source as second parent/tree and retained branch, merged-main CI and issue evidence. Once all are verified WEB.2 may begin from current main. #104/#55/#56 stay open through WEB.5. Retention can remove anchors, recovery links and recorded data; bounded process-local reconciliation and conservative memory activity remain. Dev proxy/browser integration, responsive/accessibility verification, broader semantic/operational evaluation, third-party vulnerability scan and live provider acceptance remain separate; no assertion that all possible defects are eliminated.
+
+## Final acceptance
+
+2026-12-10: [PR #109](https://github.com/Aliz-f/planforge/pull/109) standard merge `553c72be158fb0f13ae94d0198c098a454a9d634`; retained exact source `4bb696e507f9284f78f5165a9ff1b79f0e8aa6fd` is the second parent, identical tree `881156be9c18743dc2d5ddb5d78a6120a2ef26f2`. [Exact PR CI](https://github.com/Aliz-f/planforge/actions/runs/48572834088) and [merged-main CI](https://github.com/Aliz-f/planforge/actions/runs/48573304498) succeeded, including full locked unittest, compile, schema equality and unchanged lock. #108 closed completed; no browser/live/SAST acceptance claim.

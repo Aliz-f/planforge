@@ -2,9 +2,11 @@
 
 This is the current handover, not a chronological development diary. For complete historical handovers, see the immutable [pre-audit status](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/STATUS.md) and [verification log](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/VERIFICATION.md). Those snapshots preserve the original decisions, failed attempts, source SHAs and CI links.
 
-## Current gate — pre-WEB.2 consistency audit (#108)
+## Current gate — WEB.2 foundation (#110)
 
-Owner requested code/docs/design consistency review before React. [Audit](PRE_WEB2_AUDIT.md), [issue #108](https://github.com/Aliz-f/planforge/issues/108), [PR #109](https://github.com/Aliz-f/planforge/pull/109). WEB.1 documentation #107 merged at `ce3a3d5576edc5aff4e9aa51491c745fa8e404f2` with identical source tree; main CI 48569148730 succeeded. Audit corrected exact cursors, bounded list pagination, actual duration/outcome, typed schemas, core/HTTP validation, recovery and settlement, and two Figma labels. Code CI 48571097446 passed 478 tests (six new); final gate is exact PR and merged-main CI with generated schema equality. Once verified, WEB.2 may start from passing main. No React work, dependency upgrade, user DB or live provider claim.
+2026-12-10: [PR #109](https://github.com/Aliz-f/planforge/pull/109) standard merge `553c72be158fb0f13ae94d0198c098a454a9d634`; retained exact source `4bb696e507f9284f78f5165a9ff1b79f0e8aa6fd` is the second parent, identical tree `881156be9c18743dc2d5ddb5d78a6120a2ef26f2`. [Exact PR CI](https://github.com/Aliz-f/planforge/actions/runs/48572834088) and [merged-main CI](https://github.com/Aliz-f/planforge/actions/runs/48573304498) succeeded, including full locked unittest, compile, schema equality and unchanged lock. #108 closed completed; no browser/live/SAST acceptance claim.
+
+Owner generated and supplied the Figma Make export; source audit and staged import are in progress on `feat/web2-frontend-foundation`. See [WEB.2 source audit](WEB2_FRONTEND_IMPORT.md). WEB.2C is not accepted: initial source staged without manifest until real npm lock is generated in CI; full build/typecheck/CI and preview isolation are required. WEB.2D/E (generated API client, secure proxy and real Workspace), WEB.3–5 remain pending. No changes to native agents, Python lock, DB schema or provider operation.
 
 ## Accepted web migration baseline (#104)
 
