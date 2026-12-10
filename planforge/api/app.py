@@ -8,7 +8,7 @@ import json
 import secrets
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, Path, Query, Request
+from fastapi import FastAPI, Path, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response, StreamingResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -18,8 +18,11 @@ from planforge.inspection import journal_bytes, journal_jsonl
 from planforge.journal import MAX_EVENTS, TERMINAL_STATES
 from planforge.safety import contains_configured_secret
 from planforge.workspace import Workspace, WorkspaceError, WorkspaceNotFound
+from planforge.validation import validate_plan
 
-from .schemas import Accepted, Answer, Consent, CreateProject, Delete, Identifier, Purge, Start
+from .schemas import (Accepted, Answer, Consent, CreateProject, Delete, Purge, Start,
+                      RunSummary, RunDetails, EventPage, WorkspaceStatus, ProjectDetails, RecordedResult,
+                      ProjectSummary)
 from .security import LocalSecurity, error
 
 PREFIX = "/api/v1"
@@ -143,34 +146,32 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
         return Accepted(run_id=await settle(future, timeout=30, command=True))
 
     async def page(run_id, after_seq):
-        value = await query("inspection", run_id, after_seq)
+        value = await query("api_page", run_id, after_seq)
         if value is None:
             raise missing()
         return value
 
     async def exact(run_id):
-        value = await page(run_id, 0)
-        live = await query("snapshot", run_id)
-        successor = None
-        if live and live["run"]["run_id"] != run_id:
-            successor = live["run"]["run_id"]
-            live = None
-        operation = value["run"]["settings_snapshot"].get("operation")
-        pending = bool(live and live["live_pending"])
-        if operation is not None:
-            pending = pending or not await query("idle")
-        return {"run": live["run"] if live else value["run"],
-                "control": live["control"] if live else value["control"],
-                "result": live["result"] if live else None,
-                "elapsed_ms": live["elapsed_ms"] if live else None,
-                "live_pending": pending, "save_available": bool(live and live["save_available"]),
-                "successor_run_id": successor}
+        value = await query("api_exact", run_id)
+        if value is None:
+            raise missing()
+        return value
+
+    def validate_start(payload):
+        check(payload.model_dump())
+        if (not payload.request.strip() or len(payload.request) > settings.max_input_chars
+                or validate_plan([], payload.capacity_hours)["capacity_hours"] is None
+                or (payload.project_id is not None and payload.interactive)
+                or (settings.journal_mode == "metadata" and payload.capture_mode == "detailed")):
+            raise ApiError(422, "invalid_request", "Invalid request or unsupported planning options.")
+        if not settings.api_key or settings.api_mode != "chat_completions":
+            raise ApiError(503, "provider_unavailable", "Configure the supported local provider before starting.")
 
     @app.get("/health")
     async def health():
         return {"ready": True}
 
-    @app.get(PREFIX + "/workspace")
+    @app.get(PREFIX + "/workspace", response_model=WorkspaceStatus)
     async def workspace():
         return safe({"idle": await query("idle"), "journal": await query("journal_health"),
                      "credential_configured": bool(settings.api_key),
@@ -181,19 +182,20 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
                                 "capture_mode": settings.journal_mode},
                      "csrf_token": csrf})
 
-    @app.get(PREFIX + "/runs")
+    @app.get(PREFIX + "/runs", response_model=list[RunSummary])
     async def runs():
         return await query("api_runs")
 
     @app.post(PREFIX + "/runs", response_model=Accepted, status_code=202)
     async def start(payload: Start):
+        validate_start(payload)
         return await submit("start", payload, payload.request, payload.options())
 
-    @app.get(PREFIX + "/runs/{run_id}")
+    @app.get(PREFIX + "/runs/{run_id}", response_model=RunDetails)
     async def run(run_id: RunId):
         return await exact(run_id)
 
-    @app.get(PREFIX + "/runs/{run_id}/events")
+    @app.get(PREFIX + "/runs/{run_id}/events", response_model=EventPage)
     async def events(run_id: RunId, after_seq: Cursor = 0):
         return await page(run_id, after_seq)
 
@@ -212,16 +214,14 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
             previous = None
             try:
                 while not await request.is_disconnected():
-                    status = await exact(run_id)
-                    control = {"state": status["run"]["state"], "control": status["control"],
-                               "live_pending": status["live_pending"],
-                               "successor_run_id": status["successor_run_id"]}
+                    control = current["status"]
                     if current["events"] or previous != control:
-                        payload = {**current, "status": control}
-                        yield "id: %d\nevent: page\ndata: %s\n\n" % (
-                            current["cursor"], json.dumps(payload, ensure_ascii=True, allow_nan=False))
+                        yield "id: %d\\nevent: page\\ndata: %s\\n\\n" % (
+                            current["cursor"], json.dumps(current, ensure_ascii=True, allow_nan=False))
                         cursor = current["cursor"]
                         previous = control
+                    # State and cursor page are read together in one owner dispatch.
+                    # Never close on a terminal snapshot newer than the page.
                     if (not current["more"] and control["state"] in TERMINAL_STATES
                             and not control["live_pending"]):
                         break
@@ -232,12 +232,16 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
             except ApiError as exc:
                 yield "event: unavailable\ndata: %s\n\n" % json.dumps(
                     {"error": {"code": exc.code, "message": exc.message}})
+            except Exception:
+                yield 'event: unavailable\\ndata: {"error":{"code":"unavailable","message":"Stream unavailable."}}\\n\\n'
         return StreamingResponse(frames(), media_type="text/event-stream",
                                  headers={"X-Accel-Buffering": "no"})
 
-    @app.get(PREFIX + "/runs/{run_id}/recorded-result")
+    @app.get(PREFIX + "/runs/{run_id}/recorded-result", response_model=RecordedResult)
     async def recorded(run_id: RunId):
-        await page(run_id, 0)
+        state = await exact(run_id)
+        if state["run"]["state"] not in TERMINAL_STATES or state["live_pending"]:
+            raise conflict()
         value = await query("compare_run", run_id)
         if value["artifact"] is None:
             raise missing()
@@ -246,7 +250,8 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
     @app.get(PREFIX + "/runs/{run_id}/export")
     async def export(run_id: RunId, format: Literal["json", "jsonl", "summary"] = "json"):
         state = await exact(run_id)
-        if state["run"]["state"] not in TERMINAL_STATES or state["live_pending"]:
+        if (state["run"]["state"] not in TERMINAL_STATES or state["live_pending"]
+                or state["operation_settlement_unknown"]):
             raise conflict()
         value = await query("journal_export", run_id)
         if format == "summary":
@@ -265,15 +270,16 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
     @app.post(PREFIX + "/runs/{run_id}/retry", response_model=Accepted, status_code=202)
     async def retry(run_id: RunId, payload: Start):
         check(run_id)
+        validate_start(payload)
         return await submit("retry", payload, run_id, payload.request, payload.options())
 
-    @app.post(PREFIX + "/runs/{run_id}/cancel")
+    @app.post(PREFIX + "/runs/{run_id}/cancel", response_model=RunDetails)
     async def cancel(run_id: RunId, payload: Consent):
         check(run_id)
         await command("cancel_exact", run_id)
         return await exact(run_id)
 
-    @app.get(PREFIX + "/projects")
+    @app.get(PREFIX + "/projects", response_model=list[ProjectSummary])
     async def projects():
         return await query("projects")
 
@@ -282,11 +288,11 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
         check(payload.model_dump())
         return await command("create_project", payload.project_id, payload.name, payload.capture_mode)
 
-    @app.get(PREFIX + "/projects/{project_id}")
+    @app.get(PREFIX + "/projects/{project_id}", response_model=ProjectDetails)
     async def project(project_id: RunId):
         return await query("project_revision", project_id, None)
 
-    @app.get(PREFIX + "/projects/{project_id}/revisions/{revision}")
+    @app.get(PREFIX + "/projects/{project_id}/revisions/{revision}", response_model=ProjectDetails)
     async def revision(project_id: RunId, revision: Annotated[int, Path(ge=0, le=2**63-1)]):
         return await query("project_revision", project_id, revision)
 

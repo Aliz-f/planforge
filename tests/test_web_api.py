@@ -15,6 +15,8 @@ from planforge.run_manager import RunManager
 from planforge.workspace import Workspace
 from test_run_manager import failure
 from test_ui_workspace import until
+from test_orchestration import local_gateway
+from planforge.orchestration import _result
 
 
 class WebApiTests(unittest.TestCase):
@@ -93,3 +95,94 @@ class WebApiTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/v1/projects/sample/revisions/1").status_code, 404)
         self.assertEqual(self.post("/journal/purge", {"confirmation":"yes"}).status_code, 422)
         self.assertEqual(self.post("/journal/missing/delete", {"confirmation":"other"}).status_code, 422)
+
+
+class NativeWebApiTests(unittest.TestCase):
+    def test_native_mcp_save_restart_and_immutable_revision(self):
+        with tempfile.TemporaryDirectory() as folder, local_gateway("critic_fixed") as (gateway, _):
+            gateway.memory_calls = [("get_project", {})]
+            root = Path(folder)
+            settings = replace(Settings.from_env({"LEHMUS_API_KEY": "synthetic-web-private"}),
+                               journal_db_path=root/"journal.db", db_path=root/"project.db",
+                               base_url=gateway.base_url)
+            origin = f"http://127.0.0.1:{settings.ui_port}"
+            body = {"request": "Plan selected project", "capacity_hours": 10,
+                    "critic_enabled": True, "project_id": "p1", "submission_id": new_id()}
+            def authorize(client):
+                return {"Origin": origin, "X-PlanForge-CSRF":
+                        client.get("/api/v1/workspace").json()["csrf_token"]}
+            with TestClient(create_app(settings), base_url=origin) as client:
+                headers = authorize(client)
+                created = client.post("/api/v1/projects", json={"project_id":"p1",
+                    "name":"Synthetic task manager", "capture_mode":"detailed"}, headers=headers)
+                self.assertEqual(created.status_code, 200, created.text)
+                self.assertEqual(created.json()["status"], "committed", created.text)
+                first = client.post("/api/v1/runs", json=body, headers=headers)
+                self.assertEqual(first.status_code, 202, first.text)
+                rid = first.json()["run_id"]
+                path = "/api/v1/runs/" + rid
+                def done():
+                    value = client.get(path).json()
+                    return value if value["result"] is not None and not value["live_pending"] else None
+                state = until(done, timeout=20)
+                self.assertIsNone(gateway.failure)
+                self.assertEqual(state["result"]["status"], "complete", state)
+                self.assertTrue(state["save_available"])
+                self.assertEqual(state["result"]["critic_review"]["verdict"], "approve")
+                self.assertEqual(client.get("/api/v1/projects/p1").json()["revision"], 0)
+                self.assertEqual(client.post(path+"/save", json={"approved":1}, headers=headers).status_code,422)
+                saved = client.post(path+"/save", json={"approved":True}, headers=headers)
+                self.assertEqual(saved.status_code, 200, saved.text)
+                self.assertEqual(saved.json()["status"], "committed", saved.text)
+                revision = client.get("/api/v1/projects/p1/revisions/1").json()
+                self.assertEqual(revision["run_id"], rid)
+                self.assertEqual(revision["tasks"], state["result"]["tasks"])
+                self.assertEqual(client.post(path+"/save",json={"approved":True},headers=headers).status_code,409)
+                recorded = client.get(path+"/recorded-result")
+                self.assertEqual(recorded.status_code,200,recorded.text)
+                self.assertEqual(recorded.json()["provenance"], "recorded")
+            with TestClient(create_app(settings), base_url=origin) as client:
+                headers = authorize(client)
+                self.assertEqual(client.get("/api/v1/projects/p1/revisions/1").json(),revision)
+                self.assertFalse(client.get(path).json()["save_available"])
+                self.assertIsNone(client.get(path).json()["result"])
+                self.assertEqual(client.post("/api/v1/runs",json=body,headers=headers).status_code,409)
+                self.assertEqual(client.post(path+"/save",json={"approved":True},headers=headers).status_code,409)
+
+    def test_clarify_retry_and_cancel_use_real_owner(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            settings = replace(Settings.from_env({"LEHMUS_API_KEY":"synthetic-web-private"}),
+                journal_db_path=root/"journal.db", db_path=root/"project.db")
+            calls = []
+            async def runner(request,*args,**kwargs):
+                calls.append(request)
+                if len(calls)==1:
+                    return _result("incomplete",10,"Question","Answer it",
+                                   clarification_questions=["Which database?"])
+                if len(calls)==2:
+                    return failure()
+                await asyncio.sleep(30)
+            app = create_app(settings,workspace_factory=lambda s:Workspace(s,
+                manager_factory=lambda v:RunManager(v,runner=runner)))
+            origin = f"http://127.0.0.1:{settings.ui_port}"
+            with TestClient(app,base_url=origin) as client:
+                headers={"Origin":origin,"X-PlanForge-CSRF":client.get("/api/v1/workspace").json()["csrf_token"]}
+                def post(path, body):
+                    result=client.post("/api/v1"+path,json=body,headers=headers)
+                    self.assertLess(result.status_code,300,result.text)
+                    return result.json()
+                def read(rid):
+                    return client.get("/api/v1/runs/"+rid).json()
+                rid=post("/runs",{"request":"Plan","capacity_hours":10,"interactive":True,
+                                   "submission_id":new_id()})["run_id"]
+                until(lambda:read(rid)["control"]["session_state"]=="waiting_for_input" and not read(rid)["live_pending"])
+                child=post("/runs/"+rid+"/answer",{"answers":["SQLite"],"submission_id":new_id()})["run_id"]
+                until(lambda:read(child)["run"]["state"]=="incomplete" and not read(child)["live_pending"])
+                retry=post("/runs/"+child+"/retry",{"request":"Retry","capacity_hours":10,
+                                                   "submission_id":new_id()})["run_id"]
+                until(lambda:read(retry)["run"]["state"]=="running")
+                post("/runs/"+retry+"/cancel",{"approved":True})
+                until(lambda:read(retry)["run"]["state"]=="cancelled" and not read(retry)["live_pending"])
+                self.assertEqual(read(child)["run"]["parent_run_id"],rid)
+                self.assertEqual(read(retry)["run"]["parent_run_id"],child)

@@ -145,6 +145,45 @@ class Workspace:
                 if contains_configured_secret(value,self.settings.api_key):
                     raise WorkspaceError("Recorded comparison contains sensitive data.")
                 return value
+            if action in ("api_exact", "api_page"):
+                run_id = args[0]
+                exact = manager.status(run_id)
+                if exact is None:
+                    return None
+                live = manager.inspect_live(run_id)
+                successor = None
+                if live is not None and live["run"]["run_id"] != run_id:
+                    successor = live["run"]["run_id"]
+                    live = None
+                row = exact["run"]
+                idle = manager.workspace_idle()
+                details = {"run": row, "control": exact["control"],
+                    "result": live["result"] if live else None,
+                    "elapsed_ms": live["elapsed_ms"] if live else manager.store.terminal_elapsed_ms(run_id),
+                    "live_pending": bool(live and live["live_pending"]),
+                    "workspace_idle": idle,
+                    "save_available": bool(live and live["save_available"]),
+                    "successor_run_id": successor}
+                # Operation journal completion may precede the owner future.
+                # Conservatively report unknown settlement while workspace is busy;
+                # do not claim that a historical operation is still executing.
+                details["operation_settlement_unknown"] = (
+                    row["settings_snapshot"].get("operation") is not None and not idle)
+                if action == "api_page":
+                    page = manager.store.inspection_page(run_id, after_seq=args[1])
+                    if page is None:
+                        return None
+                    value = {**page, "status": {
+                        "state": row["state"], "control": details["control"],
+                        "live_pending": details["live_pending"],
+                        "workspace_idle": idle,
+                        "operation_settlement_unknown": details["operation_settlement_unknown"],
+                        "successor_run_id": successor}}
+                else:
+                    value = details
+                if contains_configured_secret(value,self.settings.api_key):
+                    raise WorkspaceError("Result contains sensitive data and cannot be displayed.")
+                return value
             if action=="snapshot":
                 value = manager.inspect_live(*args)
                 if value is not None and contains_configured_secret(value,self.settings.api_key):
@@ -216,7 +255,7 @@ class Workspace:
                 raise WorkspaceError("Local workspace is closed.") from None
 
     def query(self,action,*args):
-        if action not in ("snapshot","projects","runs","inspection","journal_export","journal_runs","idle","journal_health","project_revision","compare_run","submission_exists","api_runs"):
+        if action not in ("snapshot","projects","runs","inspection","journal_export","journal_runs","idle","journal_health","project_revision","compare_run","submission_exists","api_runs","api_exact","api_page"):
             raise WorkspaceError("Only read commands may be polled.")
         try:
             return self.submit(action,*args).result(timeout=5)

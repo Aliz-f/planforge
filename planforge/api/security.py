@@ -22,8 +22,12 @@ class LocalSecurity:
         def values(name):
             return [value.decode("latin1") for key, value in scope["headers"] if key == name]
 
+        started = False
+
         async def secured_send(message):
+            nonlocal started
             if message["type"] == "http.response.start":
+                started = True
                 headers = [(key, value) for key, value in message.get("headers", [])
                            if key.lower() not in (b"cache-control", b"x-content-type-options",
                                                   b"referrer-policy", b"content-security-policy")]
@@ -77,4 +81,10 @@ class LocalSecurity:
                     delivered = True
                     return {"type": "http.request", "body": bytes(body), "more_body": False}
                 return await original_receive()
-        return await self.app(scope, receive, secured_send)
+        try:
+            return await self.app(scope, receive, secured_send)
+        except Exception:
+            # Never log raw request validation, provider payload or exception text.
+            if not started:
+                return await deny(503, "unavailable", "Local service unavailable.")
+            return await secured_send({"type": "http.response.body", "body": b"", "more_body": False})
