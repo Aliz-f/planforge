@@ -14,7 +14,7 @@ Copy .env.example to .env; OS environment overrides dotenv. Run from the reposit
 | PLANFORGE_MAX_REVISIONS | integer | 2 | 0–5 additional delegations per specialist beyond the first; also 0–5 additional validation attempts per run beyond the first | core runtime |
 | PLANFORGE_RAG_TOP_K | integer | 3 | 1–10 chunks | Native Architect retrieval |
 | PLANFORGE_KNOWLEDGE_DIR | path | knowledge_base | inside repo knowledge_base; no symlinks or redirected paths (including parent traversal) | Native Architect retrieval |
-| PLANFORGE_DB_PATH | path | data/planforge.sqlite3 | inside repo data directory; .db or .sqlite3; no symlinks or redirected paths | ProjectRepository (P03-01); MCP planned |
+| PLANFORGE_DB_PATH | path | data/planforge.sqlite3 | inside repo data directory; .db or .sqlite3; no symlinks or redirected paths | ProjectRepository (P03-01); scoped MCP (P03-02/03) |
 | PLANFORGE_LOG_LEVEL | enum | INFO | DEBUG, INFO, WARNING, ERROR; redact even DEBUG | planned |
 | PLANFORGE_UI_PORT | integer | 8501 | 1024–65535; local binding | planned |
 
@@ -76,3 +76,5 @@ P02-03: no new environment settings. Existing knowledge_dir default includes kno
 P03-01 uses existing PLANFORGE_DB_PATH via ProjectRepository.from_settings; separate from PLANFORGE_JOURNAL_DB_PATH. No new environment settings. Reject redirected project paths before resolution; repository refuses linked/nonregular files and mismatched schema. Existing journal configuration is unchanged. No project DB created on regular CLI planning through 03.1.
 
 P03-02 adds no env settings. Trusted host passes selected DB/journal paths in private temporary startup scope, not MCP args; fixed Python executable and repo cwd, SDK OS allowlist only, no dotenv or LEHMUS_API_KEY in child. The SDK's standard OS values are checked for configured credential before launch. The child refuses unexpected environment keys. No network listener.
+
+P03-03 uses the existing DB paths and limits without new environment settings. Selected-project runs disable automatic workflow recovery regardless of its setting; the default no-project path retains configured behavior. Use separate synthetic DB paths for live acceptance; never overwrite actual user data.

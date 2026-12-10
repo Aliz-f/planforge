@@ -117,3 +117,31 @@ Tests use temporary SQLite files and synthetic accepted candidate/evidence fixtu
     uv run --locked --offline python -m unittest discover -s tests -v
 
 Actual SDK subprocesses, temporary synthetic DBs and grants, no network or campus credentials. Do not start the server with a real key or untrusted scope; ordinary CLI remains unchanged until #10.
+
+## Phase 03.3 native memory acceptance (#10)
+
+Run only from the passing PR #95 head, not an earlier branch or main. Use a new dedicated synthetic project ID and separate test DB paths within data; if either path/ID already exists, choose another unused pair/ID instead of removing or overwriting anything. The user must run the live provider workflow on campus/VPN with their local configured Lehmus key. Do not copy .env, credentials, or raw private project/journal exports into Git.
+
+```bash
+git fetch origin
+git switch feat/p03-03-supervisor-memory
+git pull --ff-only origin feat/p03-03-supervisor-memory
+git rev-parse HEAD
+uv lock --check
+uv sync --locked
+uv run --locked --offline python -m unittest discover -s tests -v
+export PLANFORGE_DB_PATH=data/phase03-live-projects.sqlite3
+export PLANFORGE_JOURNAL_DB_PATH=data/phase03-live-journal.sqlite3
+# Choose unused paths above before executing create.
+uv run --locked --offline python -m planforge.cli --project-create memory-demo --project-name "Synthetic task manager"
+uv run --locked python -m planforge.cli --project memory-demo --sample --capacity-hours 40 --critic --save --format json --output data/phase03-live-plan1.json
+uv run --locked --offline python -m planforge.cli --project-show memory-demo --revision 1
+# Each CLI invocation is a fresh process. Preserve requirements, selected pattern,
+# existing stack and decisions, and add exactly one new requirement.
+uv run --locked python -m planforge.cli --project memory-demo --request "Continue the saved synthetic task manager. Preserve all prior requirement records and decisions, the selected architecture pattern and existing stack. Add search of tasks as a new required feature, with tests. Adjust the roadmap within 45 hours." --capacity-hours 45 --critic --save --format json --output data/phase03-live-plan2.json
+uv run --locked --offline python -m planforge.cli --project-show memory-demo --revision 1
+uv run --locked --offline python -m planforge.cli --project-show memory-demo --revision 2
+uv run --locked --offline python -m planforge.cli --journal-list
+```
+
+For each accepted plan, review the printed plan first and type SAVE only if acceptable; blank/EOF or anything else declines. Do not pipe automatic approval. A complete plan alone is not a saved revision. Check persistence.status=committed, revision 1 then 2, base_revision 0 then 1, exact native get_project and required Critic approval, unique accepted run linkage, unchanged revision 1, prior requirement/decision preservation, new requirement in revision 2, and the linked save journal (use --journal-show with persistence.journal_run_id and accepted run ID). Record actual HEAD, exit codes, revision numbers and sanitized event/status evidence; retain raw files locally. If incomplete, conflict, unknown, cancellation or journal failure, inspect storage/history, stop and report rather than automatically retrying or replaying writes. The offline provider fixture is not campus acceptance. No need to rerun already accepted earlier milestones.

@@ -1,6 +1,6 @@
 # Phase 03.3 — Supervisor memory integration (#10)
 
-Status: implementation in progress; no acceptance claim. Branch from accepted documentation merge 36948144b829453803c881ffe0a0367518f043f7. Owner Alireza; dependencies #54 and #9 accepted. Preserve ADR-039/041/042/050/053/054 and the existing default one-shot path.
+Status: implementation on draft PR #95; full locked CI and actual Lehmus acceptance required before merge. Branch from accepted documentation merge 36948144b829453803c881ffe0a0367518f043f7. Owner Alireza; dependencies #54 and #9 accepted. Preserve ADR-039/041/042/050/053/054 and the existing default one-shot path.
 
 ## Scope and implementation slices
 
@@ -23,6 +23,17 @@ Status: implementation in progress; no acceptance claim. Branch from accepted do
 
 First implementation slice is read-only. Do not mark #10 complete or merge incomplete behavior as full acceptance. Record actual test commands and CI evidence in the PR and update STATUS/ROADMAP/VERIFICATION only when their gates are met. Preserve source branch and original commit ancestry. No actual user database or provider credentials accessed.
 
-## First implementation slice (unverified)
+## First implementation slice (offline verified)
 
-Added `planforge/project_read.py`, opt-in `build_agents(..., project_read_session=...)` and `tests/test_project_read.py`. Actual SDK discovery checks the two read schemas; host opens a scope without grants, native supervisor tools are no-argument (selected ID is bound to the protocol call by host), at most one dispatch per read operation per session, no overlapping dispatch, no write tools. Full actual record is available as a detached in-process receipt only while the session is open; model projection omits historical source text and run linkage and rejects oversized context instead of truncating. No selected project planning entry point is enabled yet. Native middleware, shared budget/journal, continuation validation, manager/CLI, consent and save are still outstanding; no live claim. Existing default agent wiring remains unchanged. Tests committed before implementation; no preimplementation test run claimed.
+Added `planforge/project_read.py`, opt-in `build_agents(..., project_read_session=...)` and `tests/test_project_read.py`. Actual SDK discovery checks the two read schemas; host opens a scope without grants, native supervisor tools are no-argument (selected ID is bound to the protocol call by host), at most one dispatch per read operation per session, no overlapping dispatch, no write tools. Full actual record is available as a detached in-process receipt only while the session is open; model projection omits historical source text and run linkage and rejects oversized context instead of truncating. At this first slice the selected planning entry point, native middleware and save path were still outstanding. Existing default agent wiring remains unchanged. Tests committed before implementation; no preimplementation test run claimed.
+
+
+Exact first-slice CI [48509152480](https://github.com/Aliz-f/planforge/actions/runs/48509152480) passed 411 tests.
+
+## Second implementation slice (offline verified)
+
+Native selected-project planning uses real stdio discovery and read receipt, native shared-budget admission, selected-project read before any delegation, and redacted host/protocol results. Continuation conservatively preserves exact prior requirements, decisions and architecture pattern, and includes all prior stack entries; historical sources are never fresh retrieval authorization. Selected-project interactive clarification and automatic workflow recovery are disabled until a pinned multi-turn baseline can be supported. Exact second-slice CI [48509968544](https://github.com/Aliz-f/planforge/actions/runs/48509968544) passed 417 tests; no actual Lehmus call.
+
+## Third implementation slice (CI gate pending)
+
+RunManager accepts selected project, provides trusted list/show/create and one-shot save operations, and reserves an idle workspace for a write. Native final acceptance generates an immutable in-process receipt binding the exact candidate, capacity, current observed source rows, base revision, run identity and optional Critic verdict. A model or journal artifact cannot mint a receipt. The CLI asks for explicit SAVE only after displaying the full plan. A separate managed journal run records consent, MCP discovery/dispatch/reply and reconciliation; save operation links to the completed plan run, which is not edited. Revision and original planning run ID in the project DB identify a committed save even if the reply was lost. Creation without a verified reply remains uncertain. Never replay a write. CLI list/show use the trusted local repository, not model tools; create/save use real SDK stdio and exact grants. Save receipts are live-only, not resumable from journal after restart. New plan after restart must reload the selected project. No new dependency or settings. Full CI and campus acceptance are still required. See LOCAL_VALIDATION.md.
