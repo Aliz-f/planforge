@@ -212,3 +212,5 @@ Exact pre-remediation head d85560d529c8813c8af27e47625880ce2bd93a4a passed front
 - 2026-12-10 — ChatGPT extended only the native offline browser fixture with actual local knowledge retrieval and exact returned citation. Added browser assertions for numbered source, full provenance, original rationale and unchanged result. Exact CI pending.
 
 - 2026-12-10 — ChatGPT consolidated workspace navigation and project/run selection, updated isolated preview, browser regressions and editable Figma revision page in original file (original frames retained). Prior citation CI green; intermediate pagination test failed before load and was corrected. No backend/contract/persistence/dependency changes, no owner data or actual provider calls. Exact candidate CI pending.
+
+- 2026-12-10 — ChatGPT checked intermediate browser failures and replaced stale label/asynchronous test assumptions with exact loaded-record checks. Workspace browser passed at f3f3a9f. Final Figma page 28:50 contains 19 editable frames (Inter, zero raster fills). Full exact-head CI pending.

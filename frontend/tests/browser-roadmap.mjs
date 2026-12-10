@@ -62,7 +62,7 @@ async function plan(critic){
   await evaluate("[...document.querySelectorAll('#workspace-navigation a')].find(a=>a.getAttribute('href')==='/').click()");
   await contains("Dashboard");await click("Runs");await contains("Recorded executions");
   const exact="/projects/native-browser/runs/"+rid+"/roadmap";
-  assert.ok(await evaluate("[...document.querySelectorAll('main a')].some(a=>a.getAttribute('href')==="+JSON.stringify(exact)+"&&a.textContent==='Open roadmap')"));
+  await until(async()=>await evaluate("[...document.querySelectorAll('main a')].some(a=>a.getAttribute('href')==="+JSON.stringify(exact)+"&&a.textContent==='Open roadmap')"),"exact completed run roadmap link after history loads");
   await evaluate("[...document.querySelectorAll('main a')].find(a=>a.getAttribute('href')==="+JSON.stringify(exact)+").click()");
   await contains("Live accepted result");await contains("Development roadmap");await contains("Critical path:");
   assert.equal(await evaluate("location.pathname"),exact);
