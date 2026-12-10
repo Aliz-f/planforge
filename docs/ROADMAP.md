@@ -9,7 +9,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | 01.7 | Accepted | Execution journal, run controls, native tools | #51–54 and #71 integrated; PR #76 302 tests; standard and targeted live gates passed |
 | 02 | Accepted | RAG knowledge and retrieval | #6/#7/#85 accepted; PR #86, 357 tests, 748 docs/11,942 chunks, 90% Hit@5, native live passed |
 | 03 | #88 consistency audit accepted | MCP + SQLite durable project memory | #8/#9/#10 accepted; PR #95, 428 tests and live revision history |
-| 04 | After 01.7/02/03 | Interactive Streamlit workspace and inspector | Not started |
+| 04 | After 01.7/02/03 | Interactive Streamlit workspace and inspector | 04.1 draft PR #99, acceptance pending |
 | 05 | After 04 | Docker and both databases volume | Not started |
 | 06 | After integration | Operational/security/semantic evaluation | Not started |
 | 07 | After 06 | Report, agent table, submission | Not started |
@@ -61,7 +61,7 @@ See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 - [x] #9: actual MCP stdio discovery/invocation with scoped project tools; PR #93 merged, 407 tests on exact PR/main CI, source retained.
 - [x] #10: authorized supervisor memory integration, journal linkage and actual restart continuation. PR #95 merged; exact PR/main CI 428 tests, actual live revision 1 → 2 and immutable history verified; retained source. #11 next.
 - [ ] Save and retrieve plan/decisions after restart.
-- Pre-UI gate #97 / PR #98: 439 tests passed on corrected code head; final PR/main CI and merge are required (see PRE_PHASE_04_AUDIT.md and live issue).
+- Pre-UI gate #97 accepted: PR #98 merged; exact PR/main CI 439 tests, retained source. #11 may start.
 
 ## Phase 04
 See [PHASE_04.md](PHASE_04.md).
