@@ -496,6 +496,13 @@ class JournalStore:
             return [_row(row) for row in db.execute("SELECT * FROM events WHERE run_id=? "
                      "AND seq>? ORDER BY seq LIMIT ?", (run_id, after_seq, limit))]
 
+    def terminal_elapsed_ms(self, run_id) -> int | None:
+        """Read the actual persisted terminal event duration, not a wall-clock estimate."""
+        with self._transaction(write=False) as db:
+            row = db.execute("SELECT elapsed_ms FROM events WHERE run_id=? AND kind='run_end' "
+                             "ORDER BY seq DESC LIMIT 1",(check_id(run_id),)).fetchone()
+            return None if row is None else row["elapsed_ms"]
+
     def get_artifact(self, run_id, artifact_id) -> Artifact | None:
         with self._transaction(write=False) as db:
             return _row(db.execute("SELECT * FROM artifacts WHERE run_id=? AND artifact_id=?",

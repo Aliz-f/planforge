@@ -9,6 +9,7 @@ import unittest
 
 from planforge.config import Settings
 from planforge.journal import new_id
+from planforge.journal_store import JournalStore
 from planforge.memory import ProjectRepository
 from planforge.orchestration import _result
 from planforge.run_manager import RunManager, RunOptions
@@ -67,6 +68,7 @@ class WorkspaceTests(unittest.TestCase):
         worker.submit("cancel",rid).result(5)
         state = self.terminal(worker,rid)
         self.assertEqual(state["run"]["state"],"cancelled")
+        self.assertIsInstance(state["elapsed_ms"],int)
         self.assertNotEqual(state["result"]["status"],"complete")
         state["run"]["state"]="forged"
         self.assertEqual(worker.query("snapshot",rid)["run"]["state"],"cancelled")
@@ -158,6 +160,28 @@ class WorkspaceTests(unittest.TestCase):
             self.assertEqual(final["result"]["critic_review"]["verdict"],"approve")
             self.assertEqual(repo.get("p1"),before)
             self.assertEqual(len(worker.query("runs")),1)
+
+    def test_terminal_elapsed_matches_journal_in_both_modes_and_after_restart(self):
+        async def runner(*args,**kwargs):
+            await asyncio.sleep(.05)
+            return success()
+        worker = self.workspace(runner)
+        ids = []
+        for mode in ("detailed","metadata"):
+            rid = worker.submit("start","Plan",RunOptions(10,capture_mode=mode),new_id()).result(5)
+            state = self.terminal(worker,rid)
+            store = JournalStore.from_settings(self.settings)
+            terminal = store.events(rid)[-1]
+            self.assertEqual(terminal["kind"],"run_end")
+            self.assertEqual(state["elapsed_ms"],terminal["elapsed_ms"])
+            self.assertGreater(state["elapsed_ms"],0)
+            ids.append((rid,terminal["elapsed_ms"]))
+        worker.close()
+        reopened = self.workspace(runner)
+        for rid,elapsed in ids:
+            state = reopened.query("snapshot",rid)
+            self.assertIsNone(state["result"])
+            self.assertEqual(state["elapsed_ms"],elapsed)
 
     def test_close_releases_lease_without_replaying(self):
         async def runner(*args,**kwargs):

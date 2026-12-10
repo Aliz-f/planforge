@@ -138,3 +138,5 @@ Each student adds their own factual record. The report requires an accurate AI d
 | 2026-12-10 | ChatGPT | Repository-wide tracked inventory/content scan, targeted source/contract review, tests-first storage/lifecycle/MCP corrections and docs reconciliation before UI | #97/PR #98; 439 tests at corrected code CI 48519960340, final exact PR/main verification tracked separately; no provider call, direct user DB, new deps or security certification. |
 
 | 2026-12-10 | ChatGPT | Phase 04.1 implementation: scoped uv resolver, shared worker adapter, local Streamlit shell, detached status, rerun-safe controls and offline UI/native loopback tests | PR #99 draft; exact CI and campus/browser acceptance pending; no direct user DB, credential or provider access. |
+
+| 2026-12-10 | ChatGPT | Inspected owner browser screenshot; diagnosed elapsed UI defect, corrected terminal event timing lookup and regression tests | Prior exact CI 450 tests passed; corrected CI pending; no fresh provider call or user DB access. |

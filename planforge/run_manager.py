@@ -411,7 +411,10 @@ class RunManager:
         if current is None:
             return None
         result = None
-        elapsed = current["run"].get("elapsed_ms")
+        # RunRecord has no elapsed_ms column. The terminal event stores the
+        # measured duration even in metadata-only mode or after restart.
+        elapsed = (self.store.terminal_elapsed_ms(run_id)
+                   if current["run"]["state"] in TERMINAL_STATES else None)
         if job is not None:
             if job.future.done() and not job.future.cancelled():
                 observed = job.future.result()

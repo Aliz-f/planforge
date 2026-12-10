@@ -75,6 +75,8 @@ class AppTests(unittest.TestCase):
         self.assertFalse(at.exception)
         self.assertEqual(len(calls),1)
         self.assertTrue(any(x.label=="Estimated effort" for x in at.metric))
+        elapsed = next(x.value for x in at.metric if x.label=="Elapsed")
+        self.assertTrue(elapsed.endswith(" s"),elapsed)
 
     def test_clarification_then_cancel(self):
         calls = []
