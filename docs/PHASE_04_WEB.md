@@ -1,6 +1,6 @@
 # Phase 04 replacement — Figma-approved custom web application
 
-Owner approved the Figma design 2026-12-10. Issue #104; WEB.0 and WEB.1 accepted; pre-WEB.2 audit #108/#109 is current gate, not finished replacement. ADR-061 supersedes Streamlit as the target; existing CLI, native agents, deterministic planning, RAG, MCP, RunManager and both SQLite stores remain authoritative.
+Owner approved the Figma design 2026-12-10. Issue #104; WEB.0–4 accepted; owner WEB.5E acceptance verified, WEB.5F retirement implemented and final integration pending. ADR-061 supersedes Streamlit as the target; existing CLI, native agents, deterministic planning, RAG, MCP, RunManager and both SQLite stores remain authoritative.
 
 ## Baseline and integration
 
@@ -114,3 +114,7 @@ WEB.5 [#116](https://github.com/Aliz-f/planforge/issues/116) starts from accepte
 Exact corrected code `729dbc5277702b885c199ccdebe71e295f1a4f7a` passed all three workflows: [frontend](https://github.com/Aliz-f/planforge/actions/runs/48634033981) 66/66 tests and real Vite/compiled Chromium; [Python](https://github.com/Aliz-f/planforge/actions/runs/48634034012) 484/484 in 69.580s; [advisories](https://github.com/Aliz-f/planforge/actions/runs/48634034053) both jobs succeeded. Actual browser logs confirm native loopback MCP save, restart, additive revision 2, immutable revision 1, exact recorded plan comparison and no recorded CSP violations in normal compiled use. Synthetic loopback model gateway, not actual Lehmus.
 
 See [PRE_DOCKER_AUDIT.md](PRE_DOCKER_AUDIT.md) for phase inventory, confirmed fixes, updated design and prerequisites. Owner live acceptance, legacy retirement and exact PR/main integration are still required; Phase 05 not started.
+
+### WEB.5E/F cutover candidate — 2026-12-11
+
+Owner actual browser planning/saves and recorded-pair readback/CLI/export/comparison passed at 86904d7; explicit qualification: no second pre-save helper observation. WEB.5F removes Streamlit launcher, dependency, config, shims and AppTest only; retains shared backend test coverage and React Chromium regressions. See [WEB5_ACCEPTANCE.md](WEB5_ACCEPTANCE.md). Exact final PR and merged-main CI remain mandatory before Phase 05.

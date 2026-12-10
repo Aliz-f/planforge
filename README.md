@@ -2,7 +2,7 @@
 
 A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current milestone:** Phases 00–03 functionally accepted; WEB.0–4 are integrated on main through PR #115. WEB.5 (#116, draft PR #117) adds compiled same-origin serving, browser/security checks, consolidated dashboard and pre-Docker integration corrections. Owner real-provider selected-project acceptance and legacy retirement remain gates; Phase 05 (#12) is not started. See [current status](docs/STATUS.md), [verification](docs/VERIFICATION.md), [pre-Docker audit](docs/PRE_DOCKER_AUDIT.md) and [WEB.5 acceptance](docs/WEB5_ACCEPTANCE.md).
+**Current milestone:** Phases 00–03 functionally accepted; WEB.0–4 are integrated on main through PR #115. WEB.5 (#116, draft PR #117) adds compiled same-origin serving, browser/security checks, consolidated dashboard and pre-Docker integration corrections. Owner real-provider acceptance is verified at 86904d7 (recorded-pair mode with independent native save/history/export evidence). WEB.5F retires Streamlit; exact post-cutover PR/main CI and standard integration are still required. Phase 05 (#12) is not started. See [current status](docs/STATUS.md), [verification](docs/VERIFICATION.md), [pre-Docker audit](docs/PRE_DOCKER_AUDIT.md) and [WEB.5 acceptance](docs/WEB5_ACCEPTANCE.md).
 
 ## Implemented capabilities
 
@@ -97,34 +97,25 @@ Create explicitly, plan with a selected project, and inspect revision history. T
 
 Use an unused ID, review before approval, and check persistence status independently of planning status. No automatic replay. Continuation is additive; prior requirements, decisions and existing architecture selection/stack are protected. Selected-project interactive clarification and automatic workflow recovery are not supported. See [live validation](docs/LOCAL_VALIDATION.md); actual live continuation and immutable history verified; broader evaluation remains Phase 06.
 
-## Temporary legacy interactive application (Phase 04)
+## Interactive application (React + FastAPI)
 
-The approved custom frontend migration is documented in [PHASE_04_WEB.md](docs/PHASE_04_WEB.md). Until WEB.5 cutover, the existing Streamlit app is a fallback and CLI remains supported. Do not run both managers on the same journal.
-
-On the passing Phase 04.3 branch or integrated main, use the same local `.env` and locked environment as the CLI:
-
-```bash
-uv sync --locked
-uv run --locked python -m planforge.ui.launch
-```
-
-Open http://127.0.0.1:8501 (or the configured PLANFORGE_UI_PORT). The launcher binds loopback and disables telemetry. Enter a goal, mandatory features and constraints, positive capacity, optional Critic/clarification and capture policy, then explicitly start. Existing projects can be selected for additive continuation without saving. Cancel active/waiting work or explicitly retry an unsuccessful retained run with resupplied input. The status panel polls actual shared manager state; closing a tab does not cancel the run. Open a retained run from the sidebar to reconnect. The application cannot run concurrently with another manager on the same journal DB. Do not expose it on a network; single trusted local user only. Phase 04.2 (#55) adds live and historical journal inspection: select Overview, Activity, Conversations, Tools, Feedback & revisions, RAG evidence, Metrics, Recorded result or Export. Use the Execution inspector navigation to select the exact retained run. Journal export is explicit and terminal-only. Projects provides actual trusted create, immutable revision selection/compare and explicit continuation. In Planner review a live accepted selected-project plan and authorize Save new revision; no automatic save or replay. Run history compares retained runs and exposes explicit journal maintenance. Structured plan tabs show requirements, architecture, tasks/DAG/ideal parallel schedule, risk/review, sources/decisions and Markdown/JSON downloads. Saved revisions lack live risk/review/trace; inspect the linked retained run. See docs/PHASE_04.md, docs/PHASE_04_1.md and docs/PHASE_04_2.md, docs/PHASE_04_3.md and the consolidated test in docs/LOCAL_VALIDATION.md.
+The approved local frontend replaces Streamlit. The earlier implementation remains available in retained Git history, not in this checkout. The CLI and both SQLite stores remain supported without data migration. Run one manager at a time against the same journal.
 
 ### Custom web API (WEB.1)
 
-The approved local web transport is integrated. Run `uv sync --locked` and `uv run --locked python -m planforge.api` (close Streamlit first; loopback configured port). `/health` and `/api/v1/openapi.json` expose readiness and the versioned schema. See [WEB_API](docs/WEB_API.md) for trusted local write protocol. React and final browser acceptance remain future stages.
+The approved local web transport is integrated. Run `uv sync --locked` and `uv run --locked python -m planforge.api` (loopback configured port). `/health` and `/api/v1/openapi.json` expose readiness and the versioned schema. See [WEB_API](docs/WEB_API.md) for trusted local write protocol. The production React frontend uses the same API.
 
-**WEB.2 frontend foundation (accepted):** #110 / PR #111, [Workspace handover](docs/WEB2_WORKSPACE.md). Real project library, creation, history, settings and explicit planning admission now consume the typed local API. Offline Chromium exercised actual local Vite/FastAPI and temporary stores; Execution Studio is accepted in WEB.3 #112/#113 and Project Roadmap is accepted in WEB.4 #114/#115, owner live/browser and cutover WEB.5. The dev-only preview is synthetic. See PR CI for exact-head and integration evidence.
+**WEB.2 frontend foundation (accepted):** #110 / PR #111, [Workspace handover](docs/WEB2_WORKSPACE.md). Real project library, creation, history, settings and explicit planning admission now consume the typed local API. Offline Chromium exercised actual local Vite/FastAPI and temporary stores; Execution Studio is accepted in WEB.3 #112/#113 and Project Roadmap is accepted in WEB.4 #114/#115, owner live/browser evidence verified in WEB.5; final integration pending. The dev-only preview is synthetic. See PR CI for exact-head and integration evidence.
 
 **WEB.3 Execution Studio:** [implementation handover](docs/WEB3_EXECUTION.md). Eight real evidence views and explicit live controls accepted in PR #113 with exact PR/main CI. No new backend authority, provider call from browser or dependency.
 
-**WEB.4 Project Roadmap:** [implementation handover](docs/WEB4_ROADMAP.md). Seven real plan/revision views and exact native receipt save accepted in PR #115. Exact PR and merged-main CI passed (47 frontend and 478 Python tests, actual Chromium/native loopback agent/MCP save and restart). Full owner live, production static serving/security and legacy cutover remain WEB.5.
+**WEB.4 Project Roadmap:** [implementation handover](docs/WEB4_ROADMAP.md). Seven real plan/revision views and exact native receipt save accepted in PR #115. Exact PR and merged-main CI passed (47 frontend and 478 Python tests, actual Chromium/native loopback agent/MCP save and restart). Owner live and compiled serving/security verified in WEB.5.
 
-**WEB.5:** [#116](https://github.com/Aliz-f/planforge/issues/116) — [acceptance and cutover plan](docs/WEB5_ACCEPTANCE.md). Streamlit remains a fallback until the replacement passes real-provider and parity gates.
+**WEB.5:** [#116](https://github.com/Aliz-f/planforge/issues/116) — [acceptance and cutover plan](docs/WEB5_ACCEPTANCE.md). The owner real-provider and parity evidence passed; legacy presentation code has been removed. Exact final integration is pending.
 
-### Compiled React application (WEB.5C candidate)
+### Run the compiled React application
 
-Close the legacy launcher and any existing local API first. From the repository root:
+Close any existing local API or CLI manager using the same journal first. From the repository root:
 
 ```bash
 uv sync --locked
@@ -132,4 +123,6 @@ uv sync --locked
 uv run --locked python -m planforge.api --serve-ui
 ```
 
-Open http://127.0.0.1:8501 (or the configured PLANFORGE_UI_PORT). One local service serves both the compiled frontend and API; no Vite server required. Missing build fails before starting the owner. Restart after rebuilding. Without --serve-ui the launcher remains API-only for development. Streamlit stays available as fallback until final acceptance, never concurrently on the same journal. See ADR-070 and WEB5_ACCEPTANCE.md; actual provider acceptance pending.
+Open http://127.0.0.1:8501 (or the configured PLANFORGE_UI_PORT). One local service serves both the compiled frontend and API; no Vite server required. Missing build fails before starting the owner. Restart after rebuilding. Without --serve-ui the launcher remains API-only for development. Do not run two managers on the same journal. See ADR-070, ADR-080 and WEB5_ACCEPTANCE.md for owner acceptance and the cutover evidence.
+
+To inspect the real five-project demo seed without new model calls, use the owner-reviewed local seed installer described in [DEMO_SAMPLES.md](docs/DEMO_SAMPLES.md). Generated seed files are not tracked or automatically distributed yet; Docker and release redistribution are Phase 05 tasks.

@@ -1,7 +1,7 @@
 # Phase 04 — Historical Streamlit implementation and functional requirements
 
 
-> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is temporary legacy fallback. Existing native backend and data contracts remain. No custom web service/frontend is runnable yet.
+> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is retired in WEB.5F; this document preserves the historical implementation. Current compiled React/FastAPI is runnable; see README and WEB5_ACCEPTANCE.md. Existing native backend and data contracts remain.
 
 **Historical baseline: Phase 04.1 accepted; Phase 04.2/04.3 integrated (PRs #100/#101). Consolidated browser acceptance transfers to WEB.5.** Business-style local dashboard inspired by the earlier assignment's Activity/Feedback/Logs/Metrics layout, built from scratch (no copied assignment code). The original implementation used Streamlit as UI technology, shared Python run manager, journal and project repository. No separate frontend/backend service or multi-user hosting. UI shell can be designed earlier, but integrated acceptance depends on Phase 01.7, RAG and MCP.
 

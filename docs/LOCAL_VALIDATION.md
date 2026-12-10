@@ -1,6 +1,6 @@
 # Local validation guide
 
-> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is temporary legacy fallback. Existing native backend and data contracts remain. WEB.1–4 provide integrated local API and React frontend; WEB.5 candidate implements compiled serving, dashboard and offline browser acceptance. Final owner real-provider acceptance is pending; see [pre-Docker audit](PRE_DOCKER_AUDIT.md).
+> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is retired in WEB.5F; historical code remains in retained Git commits. Existing native backend and data contracts remain. WEB.1–4 provide integrated local API and React frontend; WEB.5 candidate implements compiled serving, dashboard and offline browser acceptance. Owner real-provider acceptance was verified at 86904d7; final cutover CI/integration pending; see [pre-Docker audit](PRE_DOCKER_AUDIT.md).
 
 
 Phases 01–03 functional acceptance is complete; no need to rerun successful samples solely for evidence. Historical commands, intermediate failures and earlier acceptance steps remain in the [immutable pre-audit validation log](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/LOCAL_VALIDATION.md).
@@ -159,7 +159,9 @@ Final #10 acceptance passed. Preserve the existing synthetic demo DBs and export
 
 From the accepted audit commit run `uv sync --locked` and `uv run --locked --offline python -m unittest discover -s tests -v`. The targeted regressions are in `tests/test_pre_ui_audit.py` (`uv run --locked --offline python -m unittest discover -s tests -p test_pre_ui_audit.py -v`). Tests use temporary synthetic DBs and actual local MCP stdio where applicable; no provider credentials required. Project list/show are nonmutating readers; an absent DB lists no projects, while a missing project/revision is an explicit error. Explicit `--project-create ... --journal-mode metadata` is supported; read-only query commands reject capture/planning flags. Verify exact PR and merged-main CI before beginning #11. No additional live provider invocation was performed for this audit.
 
-## Phase 04.1 shell validation (#11)
+## Historical Phase 04.1 shell validation (#11)
+
+**Historical only:** the Streamlit commands in this and the following two Phase 04 sections require the retained pre-cutover source and lock. Do not execute them on the current checkout; use the compiled React application below.
 
 ```bash
 git fetch origin
@@ -217,14 +219,14 @@ C. Restart app using same env, inspect revision 1 and old run, verify no reconst
 D. Check browser resize, keyboard Tab navigation and elapsed display. Retention/deletion: use a disposable terminal journal only, not the acceptance records. Wrong typed ID must not delete; exact confirmation removes only that journal and saved revisions remain. Offline tests already cover conflict, cancellation, clarification and protected records. Do not induce live faults unless needed. Stop app and optionally run CLI --journal-list, --project-show p04-demo --revision 1 and --revision 2 with same environment to compare immutable snapshots. Share exact HEAD, synthetic screenshots and downloaded redacted journals/records, not .env or private data. No claim that all live checks have passed until evidence verified.
 
 ## WEB.0 preparation and future acceptance
-Use locked full Python suite and compile checks; tests/test_frontend_boundary.py verifies shared imports do not import Streamlit and legacy shims have same objects. No new provider call necessary. Historical Streamlit procedures above are fallback/evidence, not custom UI acceptance. WEB.1–5 gates in PHASE_04_WEB.md; WEB.5 repeats consolidated synthetic browser workflow with the new routes, exact retained replay and owner-approved two-mode UI. WEB.1 local API launcher and WEB.5 offline custom-browser checks are available; owner real-provider acceptance remains separate. Preserve existing DBs and previous actual evidence.
+Use locked full Python suite and compile checks; tests/test_frontend_boundary.py now verifies shared imports and the absence of the retired module/dependency. No new provider call necessary. Historical Streamlit procedures above are archived evidence, not runnable current procedures. WEB.1–5 gates in PHASE_04_WEB.md; WEB.5 repeats consolidated synthetic browser workflow with the new routes, exact retained replay and owner-approved two-mode UI. WEB.1 local API launcher and WEB.5 offline custom-browser checks are available; owner real-provider acceptance remains separate. Preserve existing DBs and previous actual evidence.
 
 ## WEB.1 local HTTP validation
 Use temporary fixture stores in `tests/test_web_api.py`; do not test against private journals. Run locked Python test discovery and compile checks. The native local gateway test exercises actual framework dispatch and explicit MCP save/restart, not Lehmus. Verify GET `/health`, `/api/v1/openapi.json`, `/api/v1/workspace` on the configured loopback port if running locally; no secrets or payloads in terminal logs. Use the same-origin CSRF protocol in WEB_API.md. Real browser and campus gate remains WEB.5.
 
 Pre-WEB.2 audit verification: full locked unittest suite and generated OpenAPI equality, including focused keyset, future-cursor, settlement/recovery and JSON boundary tests. See [PRE_WEB2_AUDIT](PRE_WEB2_AUDIT.md). No actual browser or provider call in this audit.
 
-WEB.5C candidate offline: build frontend with locked npm, then run `uv run --locked --offline python -m scripts.test_web_frontend_transport --compiled`. Tests use temporary stores, not owner databases; actual native SDK/MCP loopback is not Lehmus. For owner use `uv run --locked python -m planforge.api --serve-ui` after build; do not start legacy or another manager against the same journal. Real-provider acceptance procedure follows WEB.5E.
+WEB.5C candidate offline: build frontend with locked npm, then run `uv run --locked --offline python -m scripts.test_web_frontend_transport --compiled`. Tests use temporary stores, not owner databases; actual native SDK/MCP loopback is not Lehmus. For owner use `uv run --locked python -m planforge.api --serve-ui` after build; do not start another manager against the same journal. Real-provider acceptance procedure follows WEB.5E.
 
 
 ## Remaining WEB.5 owner acceptance
@@ -245,3 +247,7 @@ uv run --locked python -m scripts.web5_owner_acceptance
 ```
 
 The helper creates fresh private stores, chooses a local port, launches the real compiled service twice, and performs only read-only HTTP/CLI verification. The owner creates the synthetic project, generates both plans and explicitly approves each save in the browser. It validates exact saved plan fields, native tool/transport/consent evidence, additive continuation, immutable revision 1 and CLI parity. The final JSON is safe summary evidence only; keep raw stores/logs local. An incomplete run stops acceptance without automatically retrying or deleting any data. Visual/export checks are reported by the owner, not inferred from automated reads. CI exercises the verifier with the existing actual native loopback browser scenario; that does not verify the official Lehmus endpoint. No legacy retirement or merge before actual owner acceptance.
+
+### Current WEB.5 owner evidence and cutover regression
+
+Owner accepted at checkout 86904d761725f36ba0711933bd22fe9cd31fdf71 using recorded-pair mode. Native exact save/approval and R1/R2 readback confirmed, old R1 independently compared across two uploads, all 15 exports checked; CLI parity and owner inspection true. The second pre-save helper observation was missed and remains explicitly false. No additional inference required. For current offline checks use `uv sync --locked`, `uv run --locked --offline python -m unittest discover -s tests -v`, `uv run --locked --offline python -m scripts.export_web_openapi --check`, and the frontend locked build/browser workflows. See WEB5_ACCEPTANCE.md for exact evidence.
