@@ -117,7 +117,7 @@ try{
   await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
   assert.ok(await evaluate("document.documentElement.scrollWidth<=window.innerWidth+2"),"execution narrow viewport overflow");await capture("mobile-execution",390,844);
   await cdp("Emulation.clearDeviceMetricsOverride");
-  await go("/history?project=browser-project");await contains("Project filter: browser-project");await contains(projectRun.split("/")[4]);
+  await go("/history?project=browser-project");await contains("Project filter: browser-project");const historyRunId=projectRun.split("/")[4];await contains(historyRunId.slice(0,8)+"…"+historyRunId.slice(-6));await until(async()=>await evaluate("[...document.querySelectorAll('main time')].some(t=>t.dateTime&&t.textContent.includes(' · ')&&!t.textContent.includes('T'))"),"human-readable history timestamp");await evaluate("[...document.querySelectorAll('main button[title]')].find(b=>b.title==="+JSON.stringify(historyRunId)+").click()");await contains(historyRunId);
   assert.ok(!(await text()).includes(standaloneRun.split("/")[2]));
   // Explicit retry, clarification and cancellation through the same shared command lifecycle.
   await go(standaloneRun+"/live");await contains("Retained settled record");await click("Prepare explicit retry");await fill("New request","Synthetic browser linked retry");await fill("Available effort (hours)","10");
