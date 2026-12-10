@@ -27,7 +27,7 @@ GitHub Issues are live ownership and discussion records; IDs below are stable de
 | [P02-03](https://github.com/Aliz-f/planforge/issues/85) | Large local corpus, import and evaluation | A | P02-02 | Accepted: 733 verified imports, 748 docs/11,942 chunks, 90% anchor Hit@5, native imported citations; PR #86 |
 | [P02-AUDIT](https://github.com/Aliz-f/planforge/issues/88) | Pre-Phase 03 consistency audit | A | P02-03 | Accepted: PR #89, 368 tests, exact main CI and retained source |
 | [P03-01](https://github.com/Aliz-f/planforge/issues/8) | SQLite repository | C | P01-07-01 storage boundary coordinated, P02-AUDIT | create/get/list/save/history, restart/isolation/revision conflicts, accepted source/run linkage; accepted PR #91, 395 tests |
-| [P03-02](https://github.com/Aliz-f/planforge/issues/9) | MCP server | C | P03-01 | actual stdio discovery and invocation, selected scope and one-shot exact write grants; CI pending |
+| [P03-02](https://github.com/Aliz-f/planforge/issues/9) | MCP server | C | P03-01 | actual stdio discovery and invocation, selected scope and one-shot exact write grants; accepted PR #93, 407 tests |
 | [P03-03](https://github.com/Aliz-f/planforge/issues/10) | Memory integration | C/A | P01-07-04,P03-02 | journaled authorized save/load and continuation |
 | [P04-01](https://github.com/Aliz-f/planforge/issues/11) | Interactive Streamlit shell | B/A | P01-07-03,P02-02,P03-03 | shared run controls, clarification/cancel and result |
 | [P04-02](https://github.com/Aliz-f/planforge/issues/55) | Live execution inspector | B/A | P04-01,P01-07-02/03 | actual timeline, messages, artifacts, metrics, replay |

@@ -8,7 +8,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | 01 | Dec 9–10 | Three native agents, tools, CLI | Core integrated; 01.6.1 integrated/live verified; 01.6.2 live verified; 01.6.3 live critical path verified; 01.6.4 integrated/live verified; 01.6.5 integrated/live functional demonstration passed |
 | 01.7 | Accepted | Execution journal, run controls, native tools | #51–54 and #71 integrated; PR #76 302 tests; standard and targeted live gates passed |
 | 02 | Accepted | RAG knowledge and retrieval | #6/#7/#85 accepted; PR #86, 357 tests, 748 docs/11,942 chunks, 90% Hit@5, native live passed |
-| 03 | #88 consistency audit accepted | MCP + SQLite durable project memory | #8 accepted; #9 implementation CI pending |
+| 03 | #88 consistency audit accepted | MCP + SQLite durable project memory | #8/#9 accepted; #10 next |
 | 04 | After 01.7/02/03 | Interactive Streamlit workspace and inspector | Not started |
 | 05 | After 04 | Docker and both databases volume | Not started |
 | 06 | After integration | Operational/security/semantic evaluation | Not started |
@@ -58,7 +58,7 @@ See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 - [x] #88: pre-Phase 03 consistency audit; PR #89 merged, 368 tests on exact PR/main CI, source retained. Phase 03 #8 next.
 ## Phase 03
 - [x] #8: standalone SQLite ProjectRepository, immutable revisions, trusted evidence, restart/isolation/conflicts; PR #91 merged, 395 tests on exact PR/main CI, source retained.
-- [ ] #9: actual MCP stdio discovery/invocation with scoped project tools.
+- [x] #9: actual MCP stdio discovery/invocation with scoped project tools; PR #93 merged, 407 tests on exact PR/main CI, source retained.
 - [ ] #10: authorized supervisor memory integration, journal linkage and actual restart continuation.
 - [ ] Save and retrieve plan/decisions after restart.
 ## Phase 04
