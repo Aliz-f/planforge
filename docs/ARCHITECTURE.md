@@ -32,7 +32,7 @@ All native execution is observed by shared middleware, with bounded calls,
 transport and managed lifecycle. The journal captures actual observable spans,
 not hidden reasoning; it is not project memory. Python owns validation,
 publication and final status; Critic mode requires approval of the exact selected
-candidate. Native Architect RAG is implemented and accepted, with observed-source membership bound to the exact candidate. The default local corpus includes installed imports when present; operator-only download is separate from runtime. MCP, persistent project repository, Streamlit and Docker are not implemented. Seven native tools registered by default, eight with Critic (3 supervisor, 2 Architect, 2 Planner; optional Critic delegate). The Critic itself has no tools.
+candidate. Native Architect RAG is implemented and accepted, with observed-source membership bound to the exact candidate. The default local corpus includes installed imports when present; operator-only download is separate from runtime. The standalone persistent project repository is implemented in P03-01 (not wired into agents); MCP, Streamlit and Docker are not implemented. Seven native tools registered by default, eight with Critic (3 supervisor, 2 Architect, 2 Planner; optional Critic delegate). The Critic itself has no tools.
 Read [STATUS](STATUS.md) for accepted evidence and current next work.
 
 ## Original future architecture target (historical design)
@@ -222,3 +222,6 @@ The existing native SoftwareArchitect has search_knowledge alongside coverage ad
 
 ## Phase 02.3 expanded corpus and pre-Phase 03 audit
 The explicit operator importer verifies pinned upstream Git objects and retains license notices, writes a normalized ignored local corpus atomically and never runs upstream code. Runtime remains local sparse TF-IDF (733 imported plus 15 bundled files measured on the owner's laptop). The exact source document identity is retained internally for offline anchor evaluation; native row schema and ranking unchanged. See PHASE_02.md and ADR-052. No MCP or project persistence until Phase 03.
+
+## Phase 03.1 standalone project memory boundary
+Separate SQLite repository owns projects and immutable accepted revisions; current pointer and accepted run ID update transactionally. Trusted application supplies validated canonical candidate, capacity and actual observed evidence; repository independently checks structure and stored integrity, not user consent or native execution. No journal read/replay, no extra native tool or model access in 03.1. #9 introduces scoped stdio protocol; #10 integrates trusted application authorization and actual acceptance. See PHASE_03.md and ADR-053.

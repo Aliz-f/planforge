@@ -70,3 +70,5 @@ Input: solo Python task manager with authentication, CRUD and a 30-hour capacity
 See VERIFICATION for user-reported live evidence and limitations. No claim of final course grade or full project acceptance.
 
 Phase 01/01.6/01.7 accepted. ADR-048 (#79/#80) corrects additive advisory metadata, escaped configured-secret checks and export hygiene without changing FRs or budgets. Current report evidence: VERIFICATION.md; FR06 RAG is functionally accepted in #6/#7/#85 (748 local documents after import, actual benchmark and native retrieval). FR07 project memory/MCP, FR22 workspace and Docker remain planned.
+
+P03-01 implements the repository foundation for FR07: durable versioned snapshots, independent structural validation, run linkage and conflict detection in a distinct local SQLite file. FR07 remains partially implemented until actual MCP and authorized supervisor continuation pass #9/#10. No current CLI save/load claim.

@@ -13,7 +13,7 @@ Framework-independent JSON-compatible interfaces. The opening table is the curre
 | A | planforge/clarification.py | validate_history(history), valid_notice(value), valid_answer(value); pure bounds for opt-in clarification |
 | A | planforge/runtime.py | RunState and native ObserveAgents, BoundTools, BoundModelTurns middleware (internal per-run infrastructure) |
 | B/A | planforge/rag.py, rag_native.py (implemented) | search_knowledge(query: str, top_k: int = 3) -> list[dict]; KnowledgeRetriever.from_settings(settings) for trusted composition; from_directory(directory, *, include_imported=True), statistics and exact document_id_for_chunk(chunk_id) for trusted offline evaluation; Architect-only native adapter/receipt checks |
-| C | planforge/memory.py (planned) | ProjectRepository(db_path); create/get/list/save with optimistic revision; parameterized SQL |
+| C | planforge/memory.py (P03-01 implementation) | ProjectRepository(path, *, secret=''), from_settings(settings), create/get/list/save/get_revision; exact schema identity, atomic versioned accepted snapshots, optimistic conflict; see PHASE_03.md |
 | C | planforge/mcp_server.py (planned) | actual stdio MCP server, only project tools below |
 | A | planforge/rendering.py | render_markdown(result: PlanResult) -> str; pure deterministic, escapes untrusted Markdown text |
 | A | planforge/cli.py | main(argv=None) -> int; shared RunManager, Markdown/JSON, explicit new-file export |
@@ -23,7 +23,7 @@ Framework-independent JSON-compatible interfaces. The opening table is the curre
 | B | app.py and optional planforge/ui/ (planned) | shared run manager, journal queries, project operations, no duplicate orchestration |
 
 ## Input and trusted capacity
-Free-text request plus explicit positive finite capacity hours supplied by the user via trusted CLI/UI parameter. If capacity is absent, invalid or contradicts the request, return incomplete/ask clarification rather than silently choose or accept an LLM-generated capacity. Existing positional arguments preserved; capacity is a new optional keyword. Through Phase 02 only new projects can be planned; project_id must be None and allow_save false, otherwise return controlled unsupported-feature result; Phase 03 implements scoped persistence.
+Free-text request plus explicit positive finite capacity hours supplied by the user via trusted CLI/UI parameter. If capacity is absent, invalid or contradicts the request, return incomplete/ask clarification rather than silently choose or accept an LLM-generated capacity. Existing positional arguments preserved; capacity is a new optional keyword. Through Phase 03.1 the agent workflow still only plans new projects; project_id must be None and allow_save false, otherwise return controlled unsupported-feature result; Phase 03 implements scoped persistence.
 
 ## Candidate payload (model-proposed, exact keys)
 - requirements: list of {id, description, priority}; priority must/should/could.
@@ -46,7 +46,7 @@ The canonical candidate contains derived optional deferral records in the typed 
 
 ## Later integration contracts
 - Retrieved chunk: {id, text, source, score}; score 0–1, source attributable, empty for no relevant result, no invented source; query max 1000 chars, top_k 1–10.
-- Project record (Phase 03 target): {id, name, revision, requirements, assumptions, architecture, tasks, deferred_requirements, decisions, capacity_hours, updated_at}; ID ASCII letters/digits/hyphen/underscore 1–64. Newly created record revision 0, empty lists and null architecture/capacity; after successful validated save, revision increments and all plan fields persist. Store capacity from application validation, not model input; do not persist trace or raw prompts by default. Phase 03 coordinates storage serialization with this contract.
+- Project record (P03-01): {id, name, revision, requirements, assumptions, architecture, tasks, deferred_requirements, decisions, capacity_hours, updated_at, knowledge_sources, run_id}; ID ASCII letters/digits/hyphen/underscore 1–64. Newly created record revision 0, empty lists and null architecture/capacity/run_id; after successful validated save, revision increments and immutable accepted snapshot persists. Capacity and observed source IDs from trusted application; exact historical source rows are not fresh-run authorization. No trace, raw prompt or rejected artifacts. See PHASE_03.md for repository signatures, bounds and trust limits. MCP protocol and supervisor are subsequent gates.
 - Trace: {agent, event: agent_start/agent_end/tool_start/tool_end/limit, tool_name: str/null, status: started/ok/error/blocked, duration_ms: nonnegative integer}; use trusted fixed agent/tool names and observed timing, no reasoning, secrets, prompts or raw tool inputs/outputs.
 
 ## MCP signatures
@@ -158,3 +158,6 @@ No public result, native tool, candidate or journal schema changes. Corpus limit
 
 ## ADR-052 — pre-Phase 03 consistency corrections
 The native {id,text,source,score} rows and TF-IDF ranking, floor, query/top_k/attempt bounds remain unchanged. Internal exact document identity lookup prevents prefix collisions in the offline benchmark; negative probes also include returned ID/URL/score details. Config rejects redirected knowledge paths before resolving away symlink evidence (missing contained directories remain a controlled native unavailable outcome). Malformed native envelopes fail with fixed diagnostics, including nonstring error codes and out-of-range numbers. Local import checks normalized aggregate bytes before publication, exact staged document count, pinned raw notice blob identity and normalized document Source-ID/URL in addition to the local sidecar checksum. This is operator-owned local integrity checking, not an adversarial filesystem sandbox or independent cryptographic proof of normalized prose. No new settings, dependencies or model-controlled capabilities.
+
+## ADR-053 — versioned project repository
+See PHASE_03.md. Standalone repository typed records, bounded list pagination, immutable revision snapshots, unique accepted run linkage and fixed ProjectError.code values. save accepts canonical candidate plus trusted capacity, run_id, known_source_ids and exact cited rows; not raw PlanResult, model-supplied status or journal artifact. Application_id and user_version distinguish DB from journal. Actual authorization, native provenance and completion gates belong to #10; no proof of them from a repository save alone. No changes to existing PlanCandidate, PlanResult, journal schema or native tool signatures.

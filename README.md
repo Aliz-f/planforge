@@ -2,7 +2,7 @@
 
 A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current milestone:** Phases 00–02 (including 01.6, 01.7 and 02.3) functionally accepted; normal provider smoke and broader semantic/operational evaluation remain Phase 06 work. Local native RAG has 748 documents / 11,942 chunks after the explicit import; the owner measured 90% document-anchor Hit@5 and a complete native run with three exact imported citations and Critic approval. The Phase 02 runtime passed 357 offline tests; pre-Phase 03 audit #88 passed 368 tests and is merged. Phase 03 project repository/MCP is next; Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
+**Current milestone:** Phases 00–02 (including 01.6, 01.7 and 02.3) functionally accepted; normal provider smoke and broader semantic/operational evaluation remain Phase 06 work. Local native RAG has 748 documents / 11,942 chunks after the explicit import; the owner measured 90% document-anchor Hit@5 and a complete native run with three exact imported citations and Critic approval. The Phase 02 runtime passed 357 offline tests; pre-Phase 03 audit #88 passed 368 tests and is merged. Phase 03.1 adds the standalone versioned SQLite project repository (implementation pending exact CI acceptance); MCP/supervisor integration follows; Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
 
 ## Implemented capabilities
 
@@ -56,6 +56,7 @@ Optional whole-workflow recovery is off by default. Enable with PLANFORGE_AUTO_R
 | Course report evidence and actual results | [VERIFICATION](docs/VERIFICATION.md), [PHASE_01_AUDIT](docs/PHASE_01_AUDIT.md), [AI_USAGE](docs/AI_USAGE.md), [EVALUATION](docs/EVALUATION.md) |
 | Current architecture and interfaces | [ARCHITECTURE](docs/ARCHITECTURE.md), [CONTRACTS](docs/CONTRACTS.md), [SPECIFICATION](docs/SPECIFICATION.md), [DECISIONS](docs/DECISIONS.md) |
 | Development and validation | [DEVELOPMENT](docs/DEVELOPMENT.md), [CONFIGURATION](docs/CONFIGURATION.md), [LOCAL_VALIDATION](docs/LOCAL_VALIDATION.md), [examples](examples/README.md) |
+| Phase 03 project memory | [Phase 03](docs/PHASE_03.md) |
 | Historical milestone design | [Phase 01](docs/PHASE_01.md), [01.6](docs/PHASE_01_6.md), [01.7](docs/PHASE_01_7.md), [Phase 04 target](docs/PHASE_04.md) |
 | Team workflow and cleanup | [AGENTS](AGENTS.md), [CONTRIBUTING](CONTRIBUTING.md), [REPOSITORY_AUDIT](docs/REPOSITORY_AUDIT.md), [BRANCH_HISTORY](docs/BRANCH_HISTORY.md) |
 
@@ -77,3 +78,7 @@ The bundled 15 curated documents are a fallback/demo. Phase 02.3 adds a pinned i
     uv run --locked --offline python -m scripts.evaluate_retrieval --top-k 5
 
 The explicit importer uses public HTTPS; normal retrieval is local and offline (live planning still calls Lehmus). If imported/ already exists, use --check instead of rerunning the importer; do not overwrite or delete the local snapshot. No API key, embedding service or new dependency. See [source guide](knowledge_sources/README.md) for licensing, limits and benchmark interpretation. Functionally accepted: owner verified 733 imports (748 documents / 11,942 chunks total), 90% anchor Hit@5 on 40 queries, 1.819 ms median warm retrieval; actual native imported-source run COMPLETE with three exact citations and Critic approval. See docs/PHASE_02.md for limitations. A new clone still needs the explicit import.
+
+## Persistent project repository (Phase 03.1)
+
+The standalone trusted Python repository stores accepted candidate snapshots and their revision/run linkage in `data/planforge.sqlite3`, separate from `data/execution.sqlite3`. No new provider or dependency; no CLI or agent save/load access until subsequent phases. See [repository contract and tests](docs/PHASE_03.md). Do not use the diagnostic journal as accepted project memory.
