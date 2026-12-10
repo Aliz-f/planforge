@@ -56,6 +56,9 @@ def main(compiled=False):
                     capture.end_tool(tool, {"ok": True})
                 finally:
                     capture.current_tool.reset(token)
+                model2 = capture.begin_model([{"role": "system", "contents": [{"type": "text", "text": "LONG_SYSTEM_FIXTURE " * 300}]}, {"role": "user", "contents": [{"type": "text", "text": "Test input"}]}, {"role": "tool", "contents": [{"type": "function_result", "call_id": "fixture-call", "result": {"ok": True}}]}], stream=False)
+                capture.end_model(model2, SimpleNamespace(messages=[{"role": "assistant", "contents": [{"type": "function_call", "name": "check_candidate", "call_id": "fixture-call-2", "arguments": {"candidate": "fixture"}}]}],
+                    model="offline-test", finish_reason="stop", usage_details={"input_token_count": 0, "output_token_count": 0, "total_token_count": 0}))
                 capture.end_agent(agent)
                 first = capture.artifact("candidate", "draft", {"stage": "test", "candidate": {"tasks": ["A"]}})
                 capture.artifact("candidate", "rejected", {"stage": "test", "candidate": {"tasks": ["B"]}})
