@@ -23,11 +23,8 @@ jobs:
       - run: uv run --locked python --version
       - run: uv run --locked --offline python -m unittest discover -s tests -v
       - run: uv run --locked --offline python -m compileall -q planforge scripts app.py
-      - name: Generate audit OpenAPI snapshot for review
-        run: |
-          echo AUDIT_OPENAPI_BEGIN
-          uv run --locked --offline python -m scripts.export_web_openapi
-          echo AUDIT_OPENAPI_END
+      - name: Verify generated web OpenAPI snapshot
+        run: uv run --locked --offline python -m scripts.export_web_openapi --check
       - name: Verify installed framework imports
         run: uv run --locked --offline python -c "from agent_framework import Agent, tool; from agent_framework.openai import OpenAIChatClient, OpenAIChatCompletionClient; from dotenv import load_dotenv; from streamlit.testing.v1 import AppTest; from fastapi import FastAPI; import uvicorn; print('SDK imports OK')"
       - name: Verify lock unchanged

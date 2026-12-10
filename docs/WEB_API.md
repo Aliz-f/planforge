@@ -2,13 +2,13 @@
 
 Approved architecture ADR-061; WEB.1 implemented and offline accepted via PR #106. Transport uses the existing Workspace, inspection, RunManager, journal and memory boundaries. Explicit typed routes, not generic action endpoint. Existing safe fields preserved; typed request and principal response schemas in planforge/api/schemas.py. Version API under /api/v1; generated OpenAPI committed; TypeScript types follow in WEB.2. No provider settings mutation/generic MCP route.
 
-| Method / path | Existing boundary | Proposed response/behavior |
+| Method / path | Existing boundary | Implemented response/behavior |
 |---|---|---|
 | GET /health | process state only | service ready; no key, DB paths or raw config |
-| GET /workspace | idle, journal_health, safe settings projection | bounded counts/status, credential-configured bool, limits |
-| GET /runs | journal_runs | bounded recent exact records, operation distinction; filtering/pagination after contract tests |
+| GET /workspace | idle, journal_health, safe settings projection | bounded counts/status, credential-configured and provider-ready flags, typed safe limits, process-local CSRF capability |
+| GET /runs?limit=100&before_id=…&project_id=… | journal_runs | bounded stable keyset pages, optional project filter, actual recorded outcome and elapsed_ms, operation distinction |
 | GET /runs/{id} | snapshot + exact retained read | exact requested record and explicit current successor ID if any; detached status/controls/live result; save_available hint only |
-| GET /runs/{id}/events?after_seq=0 | inspection | exact run/control/events/artifacts/cursor/more; max 100/page; missing 404 |
+| GET /runs/{id}/events?after_seq=0 | inspection | exact run/control/events/artifacts/cursor/more; max 100/page; missing 404; ahead-of-record cursor 422 |
 | GET /runs/{id}/stream?after_seq=0 | repeated bounded inspection | read-only SSE page updates, sequence cursor, reconnect/poll; no automatic execution |
 | GET /runs/{id}/recorded-result | compare_run / exact summary-linked artifact | terminal diagnostic copy only, unavailable if omitted |
 | GET /runs/{id}/export?format=json or jsonl or summary | journal_export, journal_bytes/jsonl | explicit terminal-only attachment, safe fixed filename |
@@ -16,7 +16,7 @@ Approved architecture ADR-061; WEB.1 implemented and offline accepted via PR #10
 | POST /runs/{id}/answer | answer | explicit answers and submission_id; linked child ID |
 | POST /runs/{id}/retry | retry | explicit new request/options/submission_id; linked child ID; no automatic ambiguous replay |
 | POST /runs/{id}/cancel | cancel | cooperative cancel request, report actual state separately |
-| GET /projects | projects | bounded project summaries |
+| GET /projects?limit=100&after_id=… | projects | bounded ID-keyset project summaries |
 | GET /projects/{id}/revisions/{revision} | project_revision | exact immutable revision; absent 404 |
 | GET /projects/{id} | project_revision(id,None) | current accepted snapshot |
 | POST /projects | create_project | explicit project_id/name/capture_mode; actual operation outcome and linked journal |
@@ -24,7 +24,7 @@ Approved architecture ADR-061; WEB.1 implemented and offline accepted via PR #10
 | POST /journal/purge | journal_purge | exact confirmation, idle, existing policy only |
 | POST /journal/{id}/delete | journal_delete | exact typed ID and explicit confirmation, idle terminal-only, no project deletion |
 
-Plan/task exports from already safe live/saved/retained result; optionally pure client formatting with provenance and CSV formula prefix protection, never reconstruct acceptance. Compare two distinct exact records. Saved revisions lack diagnostic fields. Endpoint-specific bounded request/response sizes, strict IDs/enum/bool/number validation (reject bool as number, NaN, extras), preserve existing limits/metadata policy. Never return raw exceptions, key, headers, raw provider transport, hidden reasoning, unsanitized settings or arbitrary paths. Error shape proposed {error:{code,message}} with safe messages; invalid 400/422, missing 404, stale/conflict/busy 409, unavailable 503; distinguish command acceptance vs actual persistence outcome (committed/rejected/unknown/cancelled/error). Never claim a timeout means a write did not happen.
+Plan/task exports from already safe live/saved/retained result; optionally pure client formatting with provenance and CSV formula prefix protection, never reconstruct acceptance. Compare two distinct exact records. Saved revisions lack diagnostic fields. Endpoint-specific bounded request/response sizes, strict IDs/enum/bool/number validation (reject bool as number, NaN, extras), preserve existing limits/metadata policy. Never return raw exceptions, key, headers, raw provider transport, hidden reasoning, unsanitized settings or arbitrary paths. Error shape {error:{code,message}} with safe messages; invalid 400/422, missing 404, stale/conflict/busy 409, unavailable 503; distinguish command acceptance vs actual persistence outcome (committed/rejected/unknown/cancelled/error). Never claim a timeout means a write did not happen.
 
 ## Owner lifetime / security
 
@@ -46,3 +46,11 @@ Actual managed test gateway and temporary SQLite; test two tabs/stable submissio
 - Generated OpenAPI snapshot: [openapi.json](openapi.json), produced by locked CI 48565946671 and checked in subsequent CI with scripts.export_web_openapi --check. Regenerate intentionally with `uv run --locked --offline python -m scripts.export_web_openapi > docs/openapi.json`. No actual campus provider or browser acceptance in WEB.1.
 
 WEB.1 accepted via [PR #106](https://github.com/Aliz-f/planforge/pull/106) standard merge `003925e08af62d8cd36e80f1a5bde3f8ae343612`; source `83caa1bcbd00d4b6834a2c3f837c4a1af3abd1ca` retained as exact second parent, identical tree `49afad97d2a84f6a2c92ca6228bed5a3d978011a`. [Final PR CI](https://github.com/Aliz-f/planforge/actions/runs/48566495283) passed 472 tests in 88.922s; [main CI](https://github.com/Aliz-f/planforge/actions/runs/48567038515) passed 472 in 81.926s; compilation, SDK imports, locked dependency and generated OpenAPI equality passed. Seven new HTTP tests vs 465-test baseline. Actual Uvicorn local HTTP lost-response reconciliation, native framework/MCP save and restart, clarification/retry/cancel, multi-page exact cursor/export, metadata omission, strict local security. No campus provider, private database or actual browser run. Next WEB.2 React foundation; #104/#55/#56 remain open through WEB.5.
+
+## ADR-063 / pre-WEB.2 corrected contract
+
+- Run lists use `(created_at DESC, run_id DESC)`; `before_id` is the final ID on the previous page, with the same optional project filter. Missing/pruned or filter-mismatched anchor: 422, refresh explicitly. Project lists use ascending ID and `after_id`. Both bounded to 100 per request; page length is not total count. `elapsed_ms` is actual terminal event duration or null. Fetch exact project/revision detail for roadmap statistics.
+- Event cursor is last processed sequence, not desired future offset. Ahead-of-record queries including Last-Event-ID return 422. Reconnect from last observed cursor and reject sequence gaps. Retained automatic recovery links use same session, parent, next attempt and recorded recovery origin; manual retry is not that successor. Exact old-run reads stay exact; stale recovered-run cancel rejected. Retention may remove anchors and links. Unrelated planning does not unsettle a terminal historical memory operation; actual memory activity treated conservatively.
+- Strict UTF-8 JSON with unique keys, finite numbers and valid Unicode scalar text. Shared model/MCP parsers reject nonfinite overflow and invalid Unicode. Clarification: at most three printable answers, each at most 1,000 characters, with current question count enforced by core. Project names nonblank printable, up to 200 chars. Consent literal JSON true. Preserve metadata restrictions.
+- Live PlanResult and project nested data typed from shared contracts. Diagnostic payloads untrusted data, never executable HTML/code. Provider-ready is safe configuration flag, not proof of connectivity. Settings/help displays safe limits read-only. Displayed revision is a hint; continuation uses native latest accepted base. Design examples (including enabled Critic) are not defaults.
+- WEB.2 dev proxy binds loopback and strict port, validates original browser Host/Origin before controlled rewrite to exact upstream API Host/Origin, forwards CSRF unchanged, and allows neither remote targets nor wildcard CORS. Test hostile origins, refresh, SSE and POST. Production built assets/CSP remain WEB.5. Never round unsafe integers into falsely precise values.
