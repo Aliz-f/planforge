@@ -6,7 +6,6 @@ import tempfile
 from threading import Event, get_ident
 from time import monotonic, sleep
 import unittest
-from unittest.mock import patch
 
 from planforge.config import Settings
 from planforge.journal import new_id
@@ -126,17 +125,22 @@ class WorkspaceTests(unittest.TestCase):
             no_key.submit("start","Plan",RunOptions(10),new_id()).result(5)
 
     def test_actual_native_loopback_plan_through_worker(self):
-        with local_gateway("fixed_selection") as (gateway,client):
-            with patch("planforge.agents.create_client",return_value=client):
-                worker = self.workspace()
-                rid = worker.submit("start","Plan task manager",RunOptions(10),new_id()).result(5)
-                final = self.terminal(worker,rid)
-                self.assertEqual(final["result"]["status"],"complete",final)
-                self.assertEqual(final["run"]["state"],"completed")
-                self.assertTrue(final["result"]["validation"]["valid"])
-                self.assertEqual(gateway.requests["architect"],1)
-                self.assertEqual(gateway.requests["planner"],1)
-                self.assertEqual(worker.query("runs")[0]["run_id"],rid)
+        with local_gateway("critic_fixed") as (gateway,_):
+            worker = self.workspace(settings=replace(self.settings,base_url=gateway.base_url))
+            rid = worker.submit("start","Plan task manager",
+                RunOptions(10,critic_enabled=True),new_id()).result(5)
+            final = self.terminal(worker,rid)
+            self.assertIsNone(gateway.failure)
+            self.assertEqual(final["result"]["status"],"complete",final)
+            self.assertEqual(final["run"]["state"],"completed")
+            self.assertTrue(final["result"]["validation"]["valid"])
+            self.assertEqual(final["result"]["critic_review"]["verdict"],"approve")
+            metrics = final["run"]["summary"]["metrics"]
+            self.assertEqual(metrics["transport_attempts"],gateway.wire_requests)
+            self.assertEqual(metrics["session_usage"]["charged_model_turns"],8)
+            self.assertEqual(metrics["session_usage"]["charged_tool_calls"],4)
+            self.assertEqual(metrics["validations_ok"],1)
+            self.assertEqual(worker.query("runs")[0]["run_id"],rid)
 
     def test_close_releases_lease_without_replaying(self):
         async def runner(*args,**kwargs):

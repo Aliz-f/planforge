@@ -118,8 +118,14 @@ def _status_panel(workspace):
     summary = row.get("summary") or {}
     metrics = summary.get("metadata",summary).get("metrics") or {}
     if metrics:
-        st.caption("Recorded tool calls: "+str(metrics.get("charged_tool_calls","Unavailable"))+
-                   " · Model turns: "+str(metrics.get("charged_model_turns","Unavailable")))
+        counters = metrics.get("runtime_counters") or {}
+        tools = counters.get("charged_tool_calls")
+        turns = counters.get("charged_model_turns")
+        st.caption("Recorded tool requests: "+str(metrics.get("tool_requests","Unavailable"))+
+                   " · Model turns: "+str(metrics.get("model_turns","Unavailable")))
+        if isinstance(tools,int) and isinstance(turns,int):
+            st.caption("Remaining native tool budget: "+str(max(0,limits["max_tool_calls"]-tools))+
+                       " · Model turn budget: "+str(max(0,limits["max_model_turns"]-turns)))
     elif state in ACTIVE:
         st.caption("Live budget consumption and event inspection: Phase 04.2.")
     result = data["result"]
