@@ -109,7 +109,9 @@ export async function* observeRun(api:PlanForgeApi, state:EventAccumulator, sign
   const maxPolls=Math.min(120,Math.max(1,options.maxPolls??60)), interval=Math.max(100,options.pollMs??500);
   for(let i=0;i<maxPolls&&!signal.aborted;i++){
     try {
-      const page=state.append(await api.events(state.runId,state.cursor,signal));
+      const received=await api.events(state.runId,state.cursor,signal);
+      if(signal.aborted)return;
+      const page=state.append(received);
       yield {source:"poll",page};if(settled(page))return;
       if(page.more)continue;
     } catch(error) { if(signal.aborted)return;if(!retryable(error))throw error; }

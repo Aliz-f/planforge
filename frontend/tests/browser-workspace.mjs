@@ -83,6 +83,20 @@ try{
   assert.equal(await evaluate("document.querySelector('textarea').value"),"");
   await fill("Goal, mandatory features and constraints","Synthetic browser standalone");await fill("Available effort (hours)","10");
   await twice("Generate plan");const standaloneRun=await inspectAdmitted(null);
+  // Real retained evidence and exact navigation: every tab consumes the same verified run.
+  await go(standaloneRun+"/overview");await contains("Recorded state: incomplete");await contains("Retained settled record");await contains("Agent collaboration map");
+  await click("Event stream");await contains("matching loaded records");await until(async()=>await evaluate("document.querySelector('ol button')!==null"),"retained events");
+  await evaluate("document.querySelector('ol button').click()");await contains("Captured payload (inert)");
+  await click("Messages");await contains("Observable message records");
+  await click("Tools & knowledge");await contains("Native tool calls");await contains("Knowledge and MCP evidence");
+  await click("Changes & review");await contains("Recorded artifacts and exact references");
+  await click("Metrics");await contains("Usage coverage");await contains("Charged budgets and settings");
+  await click("Export & capture");await contains("Capture information");await until(async()=>await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Download JSON'&&!b.disabled)"),"terminal export enabled");
+  await click("Live");await contains("Live execution observation");await contains("Recorded state: incomplete");
+  assert.ok((await text()).includes("Cursor after #"));
+  await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
+  assert.ok(await evaluate("document.documentElement.scrollWidth<=window.innerWidth+2"),"execution narrow viewport overflow");
+  await cdp("Emulation.clearDeviceMetricsOverride");
   await go("/history?project=browser-project");await contains("Project filter: browser-project");await contains(projectRun.split("/")[4]);
   assert.ok(!(await text()).includes(standaloneRun.split("/")[2]));
   await go("/settings");await contains("Execution limits");await contains("Journal status");assert.ok(!(await text()).includes("csrf_token"));
