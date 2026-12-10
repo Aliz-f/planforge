@@ -32,7 +32,7 @@ All native execution is observed by shared middleware, with bounded calls,
 transport and managed lifecycle. The journal captures actual observable spans,
 not hidden reasoning; it is not project memory. Python owns validation,
 publication and final status; Critic mode requires approval of the exact selected
-candidate. Native Architect RAG is implemented and accepted, with observed-source membership bound to the exact candidate. The default local corpus includes installed imports when present; operator-only download is separate from runtime. The standalone persistent project repository is implemented in P03-01 (not wired into agents); Scoped MCP stdio is implemented in #9 (pending acceptance); agent memory integration, Streamlit and Docker are not implemented. Seven native tools registered by default, eight with Critic (3 supervisor, 2 Architect, 2 Planner; optional Critic delegate). The Critic itself has no tools.
+candidate. Native Architect RAG is implemented and accepted, with observed-source membership bound to the exact candidate. The default local corpus includes installed imports when present; operator-only download is separate from runtime. The standalone persistent project repository is implemented in P03-01 (not wired into agents); Scoped MCP stdio is accepted in #9; agent memory integration, Streamlit and Docker are not implemented. Seven native tools registered by default, eight with Critic (3 supervisor, 2 Architect, 2 Planner; optional Critic delegate). The Critic itself has no tools.
 Read [STATUS](STATUS.md) for accepted evidence and current next work.
 
 ## Original future architecture target (historical design)
