@@ -1,0 +1,52 @@
+name: WEB5 one-time dependency resolver
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: "0.13.9"
+          require-checksums: true
+      - run: uv python install 3.12
+      - name: Resolve only legacy dependency removal
+        run: |
+          cp uv.lock "$RUNNER_TEMP/uv.before"
+          cp pyproject.toml "$RUNNER_TEMP/manifest.before"
+          uv remove --no-sync streamlit
+          uv lock --check
+          uv sync --locked
+          uv run --locked --offline python - <<'PY'
+          import difflib, hashlib, json, os, pathlib, tomllib
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          before = tomllib.loads((temp / "uv.before").read_text())
+          after = tomllib.loads(pathlib.Path("uv.lock").read_text())
+          def identities(data):
+              return {(p["name"], p["version"]) for p in data["package"]}
+          assert identities(after) <= identities(before), "Unexpected new or upgraded dependency"
+          assert not any(n == "streamlit" for n, _ in identities(after))
+          print("REMOVED_PACKAGES " + json.dumps(sorted(identities(before)-identities(after))))
+          for filename, original in [("uv.lock","uv.before"), ("pyproject.toml","manifest.before")]:
+              a = (temp / original).read_text().splitlines(keepends=True)
+              b = pathlib.Path(filename).read_text().splitlines(keepends=True)
+              for tag,i,j,k,l in reversed(difflib.SequenceMatcher(a=a,b=b,autojunk=False).get_opcodes()):
+                  if tag != "equal":
+                      print("UV_PATCH " + json.dumps([filename,i,j,b[k:l]], ensure_ascii=True))
+              raw = pathlib.Path(filename).read_bytes()
+              git_hash = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\x00" + raw).hexdigest()
+              print("UV_GENERATED " + json.dumps([filename,git_hash,len(raw)]))
+          PY
+      - name: Upload exact generated files
+        uses: actions/upload-artifact@v4
+        with:
+          name: web5-uv-removal
+          path: |
+            pyproject.toml
+            uv.lock
+          retention-days: 7
