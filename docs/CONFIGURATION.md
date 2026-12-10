@@ -87,3 +87,5 @@ Phase 04.1 (ADR-058): no new environment variables. The launcher loads Settings 
 
 ## Custom frontend migration (ADR-061)
 No new settings in WEB.0 or WEB.1. WEB.1 reuses PLANFORGE_UI_PORT for a loopback-only single-worker API; do not run legacy and replacement against same journal simultaneously. No browser provider key or .env distribution. New configuration only through Settings, example/docs/tests. WEB.1 uses per-process random CSRF capability (not an env value); exact Host/Origin for configured loopback port. WEB.2 dev proxy changes require explicit validated contract.
+
+ADR-063 adds no environment variables. Workspace safe typed limits and provider-ready status are read-only; provider-ready is configuration readiness, not a live connectivity test. Settings/help must not mutate operator settings or expose credentials.

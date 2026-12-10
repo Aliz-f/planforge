@@ -267,3 +267,7 @@ flowchart TD
 ```
 
 The arrows show reuse, not concurrent CLI/web ownership. Existing shared bridge/projections are moved to planforge/workspace.py and planforge/inspection.py; legacy UI wrappers retained. Target single HTTP process, one manager, built frontend served same origin; Vite proxy in development. See WEB_API.md for the implemented endpoints, strict local security and acceptance state. No new provider, agent, DB or public service. Use exact observed evidence. No legacy removal until WEB.5. Phase 05 adds multi-stage build and volume, not independent microservices.
+
+## ADR-063 — Pre-WEB.2 consistency gate
+
+[Audit #108](PRE_WEB2_AUDIT.md) hardens transport and journal projections without changing agents, stores, orchestration, native authorization or the ADR-061 two-workspace target. Actual runtime contract is WEB_API.md and generated OpenAPI. Complete exact PR/main CI before starting WEB.2. Dev proxy and production static/CSP acceptance remain future gates.

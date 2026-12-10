@@ -373,6 +373,11 @@ class RunManager:
         return await self._run_memory_operation(project_id=project_id,approved=True,
             create_name=name,capture_mode=mode)
 
+    def memory_operation_pending(self):
+        """Only native persistence work can leave a memory operation settling."""
+        self._owner()
+        return self._memory_task is not None
+
     def workspace_idle(self):
         try:
             self._memory_admission()

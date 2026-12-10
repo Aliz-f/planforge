@@ -200,6 +200,9 @@ def decode_candidate(text: str) -> dict:
         raise CandidateError("Missing or oversized candidate JSON")
     try:
         value = json.loads(text, object_pairs_hook=_unique_pairs, parse_constant=_reject_constant)
+        # Exponent overflow and escaped lone surrogates are not safe JSON
+        # transport values even when Python's permissive decoder accepts them.
+        json.dumps(value, ensure_ascii=False, allow_nan=False).encode("utf-8")
     except CandidateError:
         raise
     except (ValueError, RecursionError, OverflowError):
@@ -209,7 +212,13 @@ def decode_candidate(text: str) -> dict:
     return value
 
 def _text(value):
-    return isinstance(value, str) and 0 < len(value) <= MAX_TEXT_CHARS and bool(value.strip())
+    if not isinstance(value, str) or not 0 < len(value) <= MAX_TEXT_CHARS or not value.strip():
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 def _id(value):
     return isinstance(value, str) and _ID.fullmatch(value) is not None

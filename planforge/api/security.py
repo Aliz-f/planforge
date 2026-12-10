@@ -1,6 +1,7 @@
 """Local-only HTTP boundary. Not production authentication."""
 import hmac
 import json
+import math
 from starlette.responses import JSONResponse
 
 MAX_BODY = 128 * 1024
@@ -24,9 +25,12 @@ class LocalSecurity:
             return [value.decode("latin1") for key, value in scope["headers"] if key == name]
 
         started = False
+        finished = False
 
         async def secured_send(message):
-            nonlocal started
+            nonlocal started, finished
+            if message["type"] == "http.response.body" and not message.get("more_body", False):
+                finished = True
             if message["type"] == "http.response.start":
                 started = True
                 headers = [(key, value) for key, value in message.get("headers", [])
@@ -85,9 +89,19 @@ class LocalSecurity:
             def invalid_constant(value):
                 raise ValueError("Invalid constant")
 
+            def finite_float(value):
+                number = float(value)
+                if not math.isfinite(number):
+                    raise ValueError("Nonfinite number")
+                return number
+
             try:
-                json.loads(body, object_pairs_hook=unique, parse_constant=invalid_constant)
-            except (ValueError, RecursionError):
+                # Decode explicitly: RFC JSON over HTTP is UTF-8. Reject
+                # escaped lone surrogates before sending data to SQLite/SDK.
+                decoded = json.loads(body.decode("utf-8"), object_pairs_hook=unique,
+                                     parse_constant=invalid_constant, parse_float=finite_float)
+                json.dumps(decoded, ensure_ascii=False, allow_nan=False).encode("utf-8")
+            except (ValueError, RecursionError, OverflowError):
                 return await deny(422, "invalid_request", "Invalid JSON request.")
             original_receive = receive
             delivered = False
@@ -104,4 +118,6 @@ class LocalSecurity:
             # Never log raw request validation, provider payload or exception text.
             if not started:
                 return await deny(503, "unavailable", "Local service unavailable.")
-            return await secured_send({"type": "http.response.body", "body": b"", "more_body": False})
+            if not finished:
+                return await secured_send({"type": "http.response.body", "body": b"", "more_body": False})
+            return

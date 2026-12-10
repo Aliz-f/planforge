@@ -56,6 +56,7 @@ class JournalView:
         fresh = [e for e in page["events"] if e["seq"]>self.cursor]
         seqs = [e["seq"] for e in fresh]
         if (len(self.events)+len(fresh)>MAX_EVENTS or seqs!=sorted(set(seqs))
+                or seqs != list(range(self.cursor+1,self.cursor+1+len(fresh)))
                 or any(e["run_id"]!=self.run_id for e in fresh)
                 or page["cursor"]!=(seqs[-1] if seqs else self.cursor)):
             raise ValueError("Invalid journal event page")

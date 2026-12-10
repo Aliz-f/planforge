@@ -26,11 +26,11 @@
         "properties": {
           "answers": {
             "items": {
-              "maxLength": 32000,
+              "maxLength": 1000,
               "minLength": 1,
               "type": "string"
             },
-            "maxItems": 32,
+            "maxItems": 3,
             "minItems": 1,
             "title": "Answers",
             "type": "array"
@@ -69,6 +69,92 @@
         "required": [
           "error"
         ],
+        "type": "object"
+      },
+      "Architecture": {
+        "properties": {
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/ArchitectureAlternative"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/Component"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "pattern": {
+            "title": "Pattern",
+            "type": "string"
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          },
+          "source_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Ids",
+            "type": "array"
+          },
+          "stack": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stack",
+            "type": "array"
+          },
+          "tradeoffs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tradeoffs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pattern",
+          "components",
+          "stack",
+          "rationale",
+          "tradeoffs",
+          "source_ids",
+          "alternatives"
+        ],
+        "title": "Architecture",
+        "type": "object"
+      },
+      "ArchitectureAlternative": {
+        "properties": {
+          "advantages": {
+            "title": "Advantages",
+            "type": "string"
+          },
+          "disadvantages": {
+            "title": "Disadvantages",
+            "type": "string"
+          },
+          "pattern": {
+            "title": "Pattern",
+            "type": "string"
+          },
+          "reason_not_selected": {
+            "title": "Reason Not Selected",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pattern",
+          "advantages",
+          "disadvantages",
+          "reason_not_selected"
+        ],
+        "title": "ArchitectureAlternative",
         "type": "object"
       },
       "Artifact": {
@@ -123,10 +209,42 @@
         "title": "Artifact",
         "type": "object"
       },
+      "Component": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "requirement_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Requirement Ids",
+            "type": "array"
+          },
+          "responsibility": {
+            "title": "Responsibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "responsibility",
+          "requirement_ids"
+        ],
+        "title": "Component",
+        "type": "object"
+      },
       "Consent": {
         "additionalProperties": false,
         "properties": {
           "approved": {
+            "const": true,
             "title": "Approved",
             "type": "boolean"
           }
@@ -190,6 +308,97 @@
           "name"
         ],
         "title": "CreateProject",
+        "type": "object"
+      },
+      "CriticFinding": {
+        "properties": {
+          "issue": {
+            "title": "Issue",
+            "type": "string"
+          },
+          "recommendation": {
+            "title": "Recommendation",
+            "type": "string"
+          },
+          "requirement_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Requirement Ids",
+            "type": "array"
+          },
+          "severity": {
+            "enum": [
+              "major",
+              "minor"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "task_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Task Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "severity",
+          "issue",
+          "recommendation",
+          "task_ids",
+          "requirement_ids"
+        ],
+        "title": "CriticFinding",
+        "type": "object"
+      },
+      "CriticReview": {
+        "properties": {
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/CriticFinding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "approve",
+              "revise"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict",
+          "summary",
+          "findings"
+        ],
+        "title": "CriticReview",
+        "type": "object"
+      },
+      "DeferredRequirement": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "requirement_id": {
+            "title": "Requirement Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "reason"
+        ],
+        "title": "DeferredRequirement",
         "type": "object"
       },
       "Delete": {
@@ -466,19 +675,282 @@
         "title": "PageStatus",
         "type": "object"
       },
-      "ProjectDetails": {
+      "ParallelStartGroup": {
+        "properties": {
+          "start_hours": {
+            "title": "Start Hours",
+            "type": "number"
+          },
+          "task_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Task Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "start_hours",
+          "task_ids"
+        ],
+        "title": "ParallelStartGroup",
+        "type": "object"
+      },
+      "PlanResult": {
         "properties": {
           "architecture": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/Architecture"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "base_revision": {
+            "title": "Base Revision",
+            "type": "integer"
+          },
+          "clarification_questions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Clarification Questions",
+            "type": "array"
+          },
+          "clarification_rounds": {
+            "title": "Clarification Rounds",
+            "type": "integer"
+          },
+          "critic_requested": {
+            "title": "Critic Requested",
+            "type": "boolean"
+          },
+          "critic_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CriticReview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decisions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "deferred_requirements": {
+            "items": {
+              "$ref": "#/components/schemas/DeferredRequirement"
+            },
+            "title": "Deferred Requirements",
+            "type": "array"
+          },
+          "knowledge_sources": {
+            "items": {
+              "$ref": "#/components/schemas/RetrievedChunk"
+            },
+            "title": "Knowledge Sources",
+            "type": "array"
+          },
+          "markdown": {
+            "title": "Markdown",
+            "type": "string"
+          },
+          "next_action": {
+            "title": "Next Action",
+            "type": "string"
+          },
+          "persistence": {
+            "additionalProperties": true,
+            "title": "Persistence",
+            "type": "object"
+          },
+          "planning_analysis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanningAnalysis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Architecture"
+            "title": "Project Id"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/Requirement"
+            },
+            "title": "Requirements",
+            "type": "array"
+          },
+          "risk_register": {
+            "items": {
+              "$ref": "#/components/schemas/RiskEntry"
+            },
+            "title": "Risk Register",
+            "type": "array"
+          },
+          "scope_optimization": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScopeOptimization"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "incomplete",
+              "infeasible",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            },
+            "title": "Tasks",
+            "type": "array"
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/TraceEvent"
+            },
+            "title": "Trace",
+            "type": "array"
+          },
+          "validation": {
+            "$ref": "#/components/schemas/ValidationResult"
+          }
+        },
+        "required": [
+          "status",
+          "project_id",
+          "requirements",
+          "assumptions",
+          "architecture",
+          "tasks",
+          "deferred_requirements",
+          "decisions",
+          "validation",
+          "markdown",
+          "trace",
+          "reason",
+          "next_action",
+          "clarification_questions",
+          "clarification_rounds",
+          "planning_analysis",
+          "scope_optimization",
+          "risk_register",
+          "critic_requested",
+          "critic_review"
+        ],
+        "title": "PlanResult",
+        "type": "object"
+      },
+      "PlanningAnalysis": {
+        "properties": {
+          "critical_path": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Critical Path",
+            "type": "array"
+          },
+          "critical_path_count": {
+            "title": "Critical Path Count",
+            "type": "integer"
+          },
+          "critical_task_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Critical Task Ids",
+            "type": "array"
+          },
+          "ideal_parallel_hours": {
+            "title": "Ideal Parallel Hours",
+            "type": "number"
+          },
+          "parallel_start_groups": {
+            "items": {
+              "$ref": "#/components/schemas/ParallelStartGroup"
+            },
+            "title": "Parallel Start Groups",
+            "type": "array"
+          },
+          "remaining_capacity_hours": {
+            "title": "Remaining Capacity Hours",
+            "type": "number"
+          },
+          "task_schedule": {
+            "items": {
+              "$ref": "#/components/schemas/TaskSchedule"
+            },
+            "title": "Task Schedule",
+            "type": "array"
+          },
+          "total_effort_hours": {
+            "title": "Total Effort Hours",
+            "type": "number"
+          }
+        },
+        "required": [
+          "total_effort_hours",
+          "remaining_capacity_hours",
+          "ideal_parallel_hours",
+          "critical_path",
+          "critical_path_count",
+          "critical_task_ids",
+          "task_schedule",
+          "parallel_start_groups"
+        ],
+        "title": "PlanningAnalysis",
+        "type": "object"
+      },
+      "ProjectDetails": {
+        "properties": {
+          "architecture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Architecture"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "assumptions": {
             "items": {
@@ -510,8 +982,7 @@
           },
           "deferred_requirements": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/DeferredRequirement"
             },
             "title": "Deferred Requirements",
             "type": "array"
@@ -522,8 +993,7 @@
           },
           "knowledge_sources": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/RetrievedChunk"
             },
             "title": "Knowledge Sources",
             "type": "array"
@@ -534,8 +1004,7 @@
           },
           "requirements": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/Requirement"
             },
             "title": "Requirements",
             "type": "array"
@@ -557,8 +1026,7 @@
           },
           "tasks": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/Task"
             },
             "title": "Tasks",
             "type": "array"
@@ -747,6 +1215,143 @@
         "title": "RecordedResult",
         "type": "object"
       },
+      "Requirement": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "must",
+              "should",
+              "could"
+            ],
+            "title": "Priority",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "priority"
+        ],
+        "title": "Requirement",
+        "type": "object"
+      },
+      "RetrievedChunk": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "source",
+          "score"
+        ],
+        "title": "RetrievedChunk",
+        "type": "object"
+      },
+      "RiskEntry": {
+        "properties": {
+          "assumption": {
+            "title": "Assumption",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "delivery",
+              "security",
+              "technical",
+              "quality",
+              "scope"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "impact": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Impact",
+            "type": "string"
+          },
+          "likelihood": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Likelihood",
+            "type": "string"
+          },
+          "mitigation": {
+            "title": "Mitigation",
+            "type": "string"
+          },
+          "requirement_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Requirement Ids",
+            "type": "array"
+          },
+          "task_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Task Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "description",
+          "likelihood",
+          "impact",
+          "evidence",
+          "assumption",
+          "mitigation",
+          "task_ids",
+          "requirement_ids"
+        ],
+        "title": "RiskEntry",
+        "type": "object"
+      },
       "RunDetails": {
         "properties": {
           "control": {
@@ -781,14 +1386,12 @@
           "result": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/PlanResult"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Result"
+            ]
           },
           "run": {
             "$ref": "#/components/schemas/RunRecord"
@@ -969,6 +1572,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "elapsed_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elapsed Ms"
+          },
           "operation": {
             "anyOf": [
               {
@@ -979,6 +1593,17 @@
               }
             ],
             "title": "Operation"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
           },
           "parent_run_id": {
             "anyOf": [
@@ -1018,9 +1643,59 @@
           "parent_run_id",
           "created_at",
           "capture_mode",
-          "operation"
+          "operation",
+          "outcome",
+          "elapsed_ms"
         ],
         "title": "RunSummary",
+        "type": "object"
+      },
+      "ScopeOptimization": {
+        "properties": {
+          "final_effort_hours": {
+            "title": "Final Effort Hours",
+            "type": "number"
+          },
+          "newly_deferred_requirement_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Newly Deferred Requirement Ids",
+            "type": "array"
+          },
+          "original_effort_hours": {
+            "title": "Original Effort Hours",
+            "type": "number"
+          },
+          "protected_effort_hours": {
+            "title": "Protected Effort Hours",
+            "type": "number"
+          },
+          "removed_task_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Removed Task Ids",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "reduced",
+              "blocked"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "original_effort_hours",
+          "protected_effort_hours",
+          "final_effort_hours",
+          "removed_task_ids",
+          "newly_deferred_requirement_ids"
+        ],
+        "title": "ScopeOptimization",
         "type": "object"
       },
       "Start": {
@@ -1088,6 +1763,166 @@
         "title": "Start",
         "type": "object"
       },
+      "Task": {
+        "properties": {
+          "acceptance_criteria": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Acceptance Criteria",
+            "type": "array"
+          },
+          "depends_on": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Depends On",
+            "type": "array"
+          },
+          "estimated_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Estimated Hours"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "must",
+              "should",
+              "could"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "requirement_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Requirement Ids",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "estimated_hours",
+          "priority",
+          "depends_on",
+          "requirement_ids",
+          "acceptance_criteria"
+        ],
+        "title": "Task",
+        "type": "object"
+      },
+      "TaskSchedule": {
+        "properties": {
+          "critical": {
+            "title": "Critical",
+            "type": "boolean"
+          },
+          "earliest_finish_hours": {
+            "title": "Earliest Finish Hours",
+            "type": "number"
+          },
+          "earliest_start_hours": {
+            "title": "Earliest Start Hours",
+            "type": "number"
+          },
+          "latest_finish_hours": {
+            "title": "Latest Finish Hours",
+            "type": "number"
+          },
+          "latest_start_hours": {
+            "title": "Latest Start Hours",
+            "type": "number"
+          },
+          "slack_hours": {
+            "title": "Slack Hours",
+            "type": "number"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "earliest_start_hours",
+          "earliest_finish_hours",
+          "latest_start_hours",
+          "latest_finish_hours",
+          "slack_hours",
+          "critical"
+        ],
+        "title": "TaskSchedule",
+        "type": "object"
+      },
+      "TraceEvent": {
+        "properties": {
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "event": {
+            "enum": [
+              "agent_start",
+              "agent_end",
+              "tool_start",
+              "tool_end",
+              "limit"
+            ],
+            "title": "Event",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "started",
+              "ok",
+              "error",
+              "blocked"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tool_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Name"
+          }
+        },
+        "required": [
+          "agent",
+          "event",
+          "tool_name",
+          "status",
+          "duration_ms"
+        ],
+        "title": "TraceEvent",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -1128,6 +1963,119 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "ValidationResult": {
+        "properties": {
+          "capacity_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity Hours"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "total_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Hours"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid",
+          "total_hours",
+          "capacity_hours",
+          "errors"
+        ],
+        "title": "ValidationResult",
+        "type": "object"
+      },
+      "WorkspaceLimits": {
+        "properties": {
+          "capture_mode": {
+            "enum": [
+              "detailed",
+              "metadata"
+            ],
+            "title": "Capture Mode",
+            "type": "string"
+          },
+          "max_clarification_answer_chars": {
+            "title": "Max Clarification Answer Chars",
+            "type": "integer"
+          },
+          "max_clarification_questions": {
+            "title": "Max Clarification Questions",
+            "type": "integer"
+          },
+          "max_clarification_rounds": {
+            "title": "Max Clarification Rounds",
+            "type": "integer"
+          },
+          "max_input_chars": {
+            "title": "Max Input Chars",
+            "type": "integer"
+          },
+          "max_model_turns": {
+            "title": "Max Model Turns",
+            "type": "integer"
+          },
+          "max_queued_runs": {
+            "title": "Max Queued Runs",
+            "type": "integer"
+          },
+          "max_revisions": {
+            "title": "Max Revisions",
+            "type": "integer"
+          },
+          "max_tool_calls": {
+            "title": "Max Tool Calls",
+            "type": "integer"
+          },
+          "run_timeout_seconds": {
+            "title": "Run Timeout Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_input_chars",
+          "max_queued_runs",
+          "max_model_turns",
+          "max_tool_calls",
+          "max_revisions",
+          "run_timeout_seconds",
+          "max_clarification_questions",
+          "max_clarification_answer_chars",
+          "max_clarification_rounds",
+          "capture_mode"
+        ],
+        "title": "WorkspaceLimits",
+        "type": "object"
+      },
       "WorkspaceStatus": {
         "properties": {
           "credential_configured": {
@@ -1150,24 +2098,18 @@
             "type": "object"
           },
           "limits": {
-            "additionalProperties": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "title": "Limits",
-            "type": "object"
+            "$ref": "#/components/schemas/WorkspaceLimits"
+          },
+          "provider_ready": {
+            "title": "Provider Ready",
+            "type": "boolean"
           }
         },
         "required": [
           "idle",
           "journal",
           "credential_configured",
+          "provider_ready",
           "limits",
           "csrf_token"
         ],
@@ -1429,6 +2371,37 @@
     "/api/v1/projects": {
       "get": {
         "operationId": "projects_api_v1_projects_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -1783,6 +2756,54 @@
     "/api/v1/runs": {
       "get": {
         "operationId": "runs_api_v1_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

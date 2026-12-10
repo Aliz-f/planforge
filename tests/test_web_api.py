@@ -33,9 +33,10 @@ class WebApiTests(unittest.TestCase):
         self.settings = replace(Settings.from_env({"LEHMUS_API_KEY": "synthetic-web-private"}),
                                 journal_db_path=root/"journal.db", db_path=root/"project.db")
         self.calls = []
+        self.hold = False
         async def runner(request, *args, **kwargs):
             self.calls.append(request)
-            await asyncio.sleep(.05)
+            await asyncio.sleep(30 if self.hold else .05)
             return failure()
         self.app = create_app(self.settings, workspace_factory=lambda settings: Workspace(
             settings, manager_factory=lambda s: RunManager(s, runner=runner)))
@@ -109,6 +110,89 @@ class WebApiTests(unittest.TestCase):
         self.assertNotIn(self.settings.api_key, exported.text)
         self.assertEqual(self.client.get("/api/v1/runs/missing").status_code, 404)
         self.assertEqual(self.post("/runs/"+rid+"/save", {"approved":False}).status_code, 422)
+
+    def test_invalid_unicode_and_core_clarification_limits(self):
+        raw_headers = {**self.headers, "Content-Type":"application/json"}
+        raw = '{"request":"\\ud800","capacity_hours":10,"submission_id":"'+new_id()+'"}'
+        for body in (raw.encode(), b'{"capacity_hours":1e999}',
+                     '{"request":"Plan"}'.encode("utf-16")):
+            response = self.client.post("/api/v1/runs", content=body, headers=raw_headers)
+            self.assertEqual(response.status_code, 422, response.text)
+        for answers in (["x"]*4, ["x"*1001], ["  "], ["bad"+chr(10)+"line"]):
+            result = self.post("/runs/missing/answer", {"answers":answers, "submission_id":new_id()})
+            self.assertEqual(result.status_code, 422, result.text)
+        result = self.post("/projects", {"project_id":"p1","name":" "})
+        self.assertEqual(result.status_code, 422, result.text)
+        limits = self.client.get("/api/v1/workspace").json()["limits"]
+        self.assertEqual(limits["max_clarification_questions"], 3)
+        self.assertEqual(limits["max_clarification_answer_chars"], 1000)
+        self.assertEqual(self.calls, [])
+
+    def test_cursor_ahead_and_keyset_lists(self):
+        store = JournalStore.from_settings(self.settings)
+        ids = []
+        for project in ("p1","p2","p1"):
+            rid = store.create_run(project_id=project)["run_id"]
+            store.finalize(rid, state="completed", outcome="complete", elapsed_ms=123)
+            ids.append(rid)
+        first = self.client.get("/api/v1/runs", params={"limit":1}).json()
+        self.assertEqual(len(first), 1)
+        self.assertEqual(first[0]["outcome"], "complete")
+        self.assertEqual(first[0]["elapsed_ms"], 123)
+        second = self.client.get("/api/v1/runs", params={"before_id":first[0]["run_id"]}).json()
+        self.assertEqual(set(x["run_id"] for x in first+second), set(ids))
+        self.assertEqual(len(second), 2)
+        filtered = self.client.get("/api/v1/runs", params={"project_id":"p1"}).json()
+        self.assertEqual(len(filtered), 2)
+        self.assertEqual(self.client.get("/api/v1/runs",params={"before_id":"missing"}).status_code,422)
+        self.assertEqual(self.client.get("/api/v1/runs",params={"limit":101}).status_code,422)
+        path = "/api/v1/runs/" + ids[0]
+        self.assertEqual(self.client.get(path+"/events", params={"after_seq":2000}).status_code,422)
+        self.assertEqual(self.client.get(path+"/stream", headers={"Last-Event-ID":"2000"}).status_code,422)
+        repo = ProjectRepository.from_settings(self.settings)
+        for project in ("a","b","c"):
+            repo.create(project, "Synthetic")
+        first = self.client.get("/api/v1/projects", params={"limit":2}).json()
+        self.assertEqual([x["id"] for x in first], ["a","b"])
+        second = self.client.get("/api/v1/projects", params={"after_id":"b"}).json()
+        self.assertEqual([x["id"] for x in second], ["c"])
+
+    def test_historical_operation_does_not_wait_for_unrelated_planning(self):
+        store = JournalStore.from_settings(self.settings)
+        rid = store.create_run(project_id="p1",
+            settings_snapshot={"operation":"create_project"})["run_id"]
+        store.finalize(rid, state="completed", outcome="complete", elapsed_ms=123)
+        self.hold = True
+        started = self.post("/runs", {"request":"Plan", "capacity_hours":10,
+                                     "submission_id":new_id()})
+        self.assertEqual(started.status_code, 202, started.text)
+        active = started.json()["run_id"]
+        until(lambda: self.calls)
+        path = "/api/v1/runs/" + rid
+        historical = self.client.get(path).json()
+        self.assertFalse(historical["workspace_idle"])
+        self.assertFalse(historical["operation_settlement_unknown"])
+        self.assertEqual(self.client.get(path+"/export").status_code, 200)
+        self.assertEqual(self.client.get(path+"/stream").status_code, 200)
+        self.assertEqual(self.post("/runs/"+active+"/cancel", {"approved":True}).status_code, 200)
+
+    def test_retained_recovery_successor_does_not_alias_exact_record(self):
+        store = JournalStore.from_settings(self.settings)
+        session = new_id()
+        parent = store.create_run(session_id=session,
+            settings_snapshot={"managed":True})["run_id"]
+        store.finalize(parent, state="incomplete", outcome="incomplete")
+        child = store.create_run(session_id=session, parent_run_id=parent, attempt=2,
+            settings_snapshot={"managed":True,"recovery_from_run_id":parent})["run_id"]
+        store.finalize(child, state="failed", outcome="error")
+        manual = store.create_run(parent_run_id=parent,
+            settings_snapshot={"managed":True})["run_id"]
+        store.finalize(manual, state="failed", outcome="error")
+        detail = self.client.get("/api/v1/runs/"+parent).json()
+        self.assertEqual(detail["run"]["run_id"], parent)
+        self.assertEqual(detail["successor_run_id"], child)
+        self.assertIsNone(detail["result"])
+        self.assertEqual(self.post("/runs/"+parent+"/cancel",{"approved":True}).status_code,409)
 
     def test_projects_and_confirmation(self):
         self.assertEqual(self.client.get("/api/v1/projects").json(), [])
