@@ -69,8 +69,8 @@ See [PHASE_04_WEB.md](PHASE_04_WEB.md) for active staged plan (#104); [PHASE_04.
 - [x] WEB.1 FastAPI single owner, local security, commands/queries and live cursor stream; #106 merged, exact PR/main CI 472 tests, generated schema verified.
 - [x] Pre-WEB.2 audit #108/#109: exact PR and merged-main CI, schema equality, retained source ref; #108 closed. See [audit](PRE_WEB2_AUDIT.md).
 - [x] WEB.2 #110/#111: imported design, locked frontend, typed API and real Workspace; exact PR and merged-main CI passed, #110 closed. See [workspace handover](WEB2_WORKSPACE.md).
-- [ ] WEB.3 #112/#113 Execution Studio, eight evidence views and explicit live controls implemented; final CI/merge pending. See [execution handover](WEB3_EXECUTION.md).
-- [ ] WEB.4 Project Roadmap, task/coverage/architecture/risk views, revisions and exports.
+- [x] WEB.3 #112/#113: eight exact execution views, live/replay and explicit controls; exact PR and merged-main CI passed, #112 closed. See [execution handover](WEB3_EXECUTION.md).
+- [ ] WEB.4 #114/#115 Project Roadmap, seven real views, native save and immutable revision comparison implemented; final exact CI/merge pending. See [roadmap handover](WEB4_ROADMAP.md).
 - [ ] WEB.5 E2E acceptance, cutover and remove temporary Streamlit; then #12.
 
 Historical legacy milestones:
