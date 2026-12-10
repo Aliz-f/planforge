@@ -212,3 +212,7 @@ Standard run 87836a0a48e2488490e911d3ad8af295 completed; targeted 8109f1d3407c46
 ## ADR-073 — Separate observed activity, model turns and raw message evidence
 
 2026-12-10, #116 candidate. Journal intentionally records agent and model boundaries; role user is not proof of human origin. UI groups only unique ordered exact run/span/parent/actor matches, leaves ambiguous/unmatched records separate, defaults to agent/tool activity, offers model turns with collapsed request context and exact repeated prefixes within same invocation and raw message/tool event access. Never deduplicate storage, infer dialogue, parse hidden reasoning, or reconstruct omitted content. Tool call/result fields presented as captured; all writes, exports and runtime unchanged. Actual live provider acceptance still required.
+
+## ADR-074 — Readable architecture references
+
+2026-12-10, #116 candidate. Render explicit requirement and chunk IDs in recorded architecture prose as interactive requirement labels and numbered source references, matched only to unique exact records in the same plan. Number by first prose appearance then remaining declared/recorded IDs, not retrieval rank. Never infer a replacement or claim unsupported provenance. Unresolved/ambiguous references remain inspectable. Read-only inline detail with keyboard focus/return, exact original rationale and source text on demand; no modification to stored plan, export, runtime or save authority.

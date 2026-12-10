@@ -206,3 +206,5 @@ Exact pre-remediation head d85560d529c8813c8af27e47625880ce2bd93a4a passed front
 - 2026-12-10 — ChatGPT inspected journal capture and message projection after owner reported repeated observations. Implemented distinct activity/model/raw views, exact pairing and conservative repeated-prefix disclosure, typed tool content and temporary synthetic browser tests. Prior frontend CI failed narrow viewport; diagnostic added, no claim of fix until CI. No local or real provider run, no private data or journal mutations.
 
 - 2026-12-10 — ChatGPT checked message candidate CI: 61 frontend unit tests passed; typecheck unused import corrected, new real Vite message assertions passed; measured prior mobile overflow to project name heading and fixed min-width/wrapping without concealing overflow. Full exact-head CI required.
+
+- 2026-12-10 — ChatGPT implemented clickable exact roadmap requirement and knowledge references, stable source numbering, unresolved-state disclosure and accessible read-only inspection; corrected prior saved-project ID-reveal browser target. No runtime, contracts, DB, dependency or private evidence changes. Exact CI pending.

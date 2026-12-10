@@ -1,3 +1,4 @@
+import {referenceIndex,referenceParts,referenceLabel,resolveReference} from "../src/features/roadmap/references.ts";
 import {dependencyLayout} from "../src/features/roadmap/dependencyLayout.ts";
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
@@ -98,4 +99,17 @@ test("dependency layout layers recorded prerequisites, preserves exact edges and
  const l=dependencyLayout(rows,rows);assert.equal(l.edges.length,8);for(const e of l.edges)assert.ok(l.positions.get(e.from).x<l.positions.get(e.to).x);assert.equal(l.positions.get("T2").layer,l.positions.get("T4").layer);assert.equal(l.positions.get("T6").layer,4);assert.deepEqual(l.unresolved,[]);
  const subset=dependencyLayout(rows,[rows[0],rows[5]]);assert.equal(subset.edges.length,0);assert.equal(subset.positions.get("T6").layer,4);
  const cycle=[{id:"A",depends_on:["B"]},{id:"B",depends_on:["A"]}];assert.deepEqual(dependencyLayout(cycle,cycle).unresolved,["A","B"]);
+});
+
+test("architecture references use exact IDs, first appearance order and immutable originals",()=>{
+ const s1={id:"fastapi-abc-s0003",source:"testing.md",score:.4,text:"Test"},s2={id:"fastapi-def-s0002",source:"docker.md",score:.3,text:"Deploy"};
+ const rationale="Test (R1), deploy [fastapi-def-s0002], then [fastapi-abc-s0003]. Repeat [fastapi-def-s0002]. (ordinary words) (30 hours)";
+ const plan={requirements:[req],sources:[s1,s2],architecture:{...architecture,rationale,source_ids:[s1.id,s2.id]},decisions:[],assumptions:[]};const original=JSON.stringify(plan);
+ const index=referenceIndex(plan);assert.equal(index.byId.get(s2.id).number,1);assert.equal(index.byId.get(s1.id).number,2);
+ const parts=referenceParts(rationale,index);assert.deepEqual(parts.filter(p=>p.reference).map(p=>p.text),["[R1]","[1]","[2]","[1]"]);assert.ok(parts.map(p=>p.text).join("").includes("(ordinary words) (30 hours)"));assert.equal(JSON.stringify(plan),original);
+ assert.deepEqual(referenceParts("(R1, R9)",index).filter(p=>p.reference).map(p=>[p.text,p.reference.resolved]),[["[R1]",true],["[R9?]",false]]);
+ assert.equal(resolveReference(index,"fastapi-absent-s0009").resolved,false);assert.equal(referenceLabel(resolveReference(index,"fastapi-absent-s0009")),"[?]");
+ const duplicate=referenceIndex({...plan,sources:[s1,s1,s2]});assert.equal(duplicate.byId.get(s1.id).resolved,false);assert.equal(duplicate.byId.get(s1.id).number,undefined);
+ const absent=referenceIndex({...plan,sources:[s2]});assert.equal(absent.byId.get(s1.id).resolved,false);assert.equal(absent.byId.get(s1.id).declared,true);
+ assert.equal(referenceParts("[ordinary label] (30 hours)",index).map(p=>p.text).join(""),"[ordinary label] (30 hours)");
 });
