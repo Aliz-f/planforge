@@ -86,7 +86,7 @@ function pause(ms:number,signal:AbortSignal):Promise<void> {
   });
 }
 function retryable(error:unknown):boolean {
-  return !(error instanceof ApiFailure)||error.code==="transport_unavailable"||error.code==="unavailable"||error.status===503;
+  return !(error instanceof ApiFailure)||error.code==="transport_unavailable"||error.code==="unavailable"||(error.status===503&&error.code!=="not_found"&&error.code!=="invalid_cursor");
 }
 // One stream at a time; one reconnect, then a bounded number of read-only polls.
 // Resume with the same accumulator after the caller explicitly requests more observation.

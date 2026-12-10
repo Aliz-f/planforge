@@ -93,6 +93,7 @@ export class PlanForgeApi {
   }
   health(signal?:AbortSignal):Promise<Health> { return this.#call("GET /health",{},{},undefined,signal); }
   async workspace(signal?:AbortSignal):Promise<WorkspaceInfo> {
+    this.#csrf=null;
     const {csrf_token,...info}=await this.#call("GET /api/v1/workspace",{},{},undefined,signal);
     if(!csrf_token||!/^[A-Za-z0-9_-]{16,256}$/.test(csrf_token)) throw protocolError();
     this.#csrf=csrf_token; return info;
@@ -122,9 +123,18 @@ export class PlanForgeApi {
     const value=await this.#call("GET /api/v1/projects/{project_id}/revisions/{revision}",{project_id:id,revision},{},undefined,signal);
     if(value.id!==id||value.revision!==revision) throw protocolError(); return value;
   }
-  start(body:Start):Promise<Accepted> { return this.#call("POST /api/v1/runs",{},{},body); }
-  answer(id:string,body:Answer):Promise<Accepted> { return this.#call("POST /api/v1/runs/{run_id}/answer",{run_id:id},{},body); }
-  retry(id:string,body:Start):Promise<Accepted> { return this.#call("POST /api/v1/runs/{run_id}/retry",{run_id:id},{},body); }
+  async start(body:Start):Promise<Accepted> {
+    const result=await this.#call("POST /api/v1/runs",{},{},body);
+    if(!isAccepted(result))throw protocolError(true);return result;
+  }
+  async answer(id:string,body:Answer):Promise<Accepted> {
+    const result=await this.#call("POST /api/v1/runs/{run_id}/answer",{run_id:id},{},body);
+    if(!isAccepted(result))throw protocolError(true);return result;
+  }
+  async retry(id:string,body:Start):Promise<Accepted> {
+    const result=await this.#call("POST /api/v1/runs/{run_id}/retry",{run_id:id},{},body);
+    if(!isAccepted(result))throw protocolError(true);return result;
+  }
   async cancel(id:string,body:Consent):Promise<RunDetails> {
     const result=await this.#call("POST /api/v1/runs/{run_id}/cancel",{run_id:id},{},body);
     if(result.run.run_id!==id) throw protocolError(true); return result;
@@ -144,4 +154,4 @@ export class PlanForgeApi {
     if(result.run_id!==id) throw protocolError(true); return result;
   }
 }
-export function isAccepted(value:unknown):value is Accepted { return conforms(schemas.Accepted,value)&&isObject(value)&&value.accepted===true; }
+export function isAccepted(value:unknown):value is Accepted { return conforms(schemas.Accepted,value)&&isObject(value)&&value.accepted===true&&typeof value.run_id==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(value.run_id); }

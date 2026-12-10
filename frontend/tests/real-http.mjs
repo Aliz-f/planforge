@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { createServer } from "vite";
+import { PlanForgeApi, newSubmissionId } from "../src/api/client.ts";
+import { EventAccumulator, observeRun, settled } from "../src/api/events.ts";
+const origin="http://127.0.0.1:5173";
+process.env.PLANFORGE_UI_PORT=process.argv[2];
+const server=await createServer({configFile:"vite.config.ts"});
+try{
+  await server.listen();
+  const api=new PlanForgeApi((url,init)=>fetch(origin+url,{...init,headers:{...init.headers,...(init.method==="POST"?{Origin:origin}:{}),"Sec-Fetch-Site":"same-origin"}}));
+  const info=await api.workspace();assert.equal(info.provider_ready,true);assert.equal("csrf_token" in info,false);
+  assert.equal((await api.health()).ready,true);
+  const projects=await api.projects({limit:1});assert.equal(projects[0].id,"sample");
+  assert.equal((await api.project("sample")).revision,0);
+  assert.equal((await api.revision("sample",0)).id,"sample");
+  assert.equal((await fetch(origin+"/api/v1/workspace",{headers:{Origin:"https://evil.invalid"}})).status,403);
+  assert.equal((await fetch(origin+"/api/v1/runs",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:"{}"})).status,403);
+  assert.equal((await fetch(origin+"/api/v1/runs",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json","X-PlanForge-CSRF":"wrong"},body:"{}"})).status,403);
+  const refresh=await fetch(origin+"/projects/sample/runs/missing/execution");
+  assert.equal(refresh.status,200);assert.match(await refresh.text(),/src\/main\.tsx/);
+  const body={request:"Synthetic transport run",capacity_hours:10,submission_id:newSubmissionId(),capture_mode:"metadata"};
+  const first=await api.start(body),second=await api.start(body);
+  assert.equal(first.accepted,true);assert.equal(second.run_id,first.run_id);
+  await assert.rejects(api.start({...body,request:"Changed intent"}),e=>e.status===409);
+  const state=new EventAccumulator(first.run_id);
+  for await(const _ of observeRun(api,state,AbortSignal.timeout(30000)))void _;
+  assert.ok(state.cursor>0);assert.ok(settled(state.page));
+  const detail=await api.run(first.run_id);assert.equal(detail.run.run_id,first.run_id);assert.equal(detail.run.state,"incomplete");
+  const list=await api.runs({limit:10});assert.equal(list.filter(r=>r.run_id===first.run_id).length,1);
+  const page=await api.events(first.run_id,state.cursor);assert.equal(page.events.length,0);
+  const resumed=await fetch(origin+"/api/v1/runs/"+first.run_id+"/stream",{headers:{"Last-Event-ID":String(state.cursor)}});
+  assert.equal(resumed.status,200);assert.match(await resumed.text(),new RegExp("id: "+state.cursor+"\\n"));
+  const file=await api.exportJournal(first.run_id,"json");const actual=await fetch("http://127.0.0.1:"+process.argv[2]+"/api/v1/runs/"+first.run_id+"/export?format=json");
+  assert.equal(await file.text(),await actual.text());
+  await assert.rejects(api.run("missing"),e=>e.status===404);
+  await assert.rejects(api.save(first.run_id,{approved:true}),e=>e.status===409);
+  console.log("Real HTTP integration passed: local proxy, CSRF, exact read, start deduplication, SSE drain/reconnect, export equality, rejection, refresh.");
+}finally{await server.close();}
