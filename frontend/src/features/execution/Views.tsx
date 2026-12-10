@@ -2,7 +2,6 @@ import {useMemo,useState} from "react";
 import {Link} from "react-router";
 import {Card} from "../../components/ui/Card";
 import {Button} from "../../components/ui/Button";
-import {StatePanel} from "../../components/ui/StatePanel";
 import {inputStyle,linkStyle} from "../workspace/Shared";
 import {api} from "../workspace/data";
 import type {Artifact,JournalEvent,RunRecord} from "../../api/generated";
@@ -11,12 +10,13 @@ import {settled} from "../../api/events";
 import type {Evidence} from "./useEvidence";
 import {comparableArtifacts,compareArtifacts,formatValue,mapping,messageEvents,metadata,observedMetrics,observedSpans,resultArtifact,reviewTarget,terminalStates,toolEvidence} from "./evidence";
 import {EventInspector,Metric,Payload,SpanGraph,Timeline} from "./Components";
+import {LiveControls} from "./LiveControls";
 
 export type ViewProps={evidence:Evidence;run:RunRecord;base:string};
 export function Overview({evidence,run,base}:ViewProps){
   const [seq,setSeq]=useState<number>();
   const final=evidence.page?settled(evidence.page):false;
-  const metrics=observedMetrics(run,evidence.events,!final).metrics;
+  const metrics=observedMetrics(run,evidence.events,!final||run.journal_status!=="ok").metrics;
   const spans=observedSpans(evidence.events,final);
   const selected=evidence.events.find(e=>e.seq===seq);
   return <div className="space-y-4"><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Elapsed time" value={evidence.detail?.elapsed_ms===null||evidence.detail?.elapsed_ms===undefined?null:evidence.detail.elapsed_ms+" ms"} note="Recorded terminal duration"/><Metric label="Agent invocations" value={metrics.agent_invocations} note="Observed or recorded summary"/><Metric label="Native tool requests" value={metrics.tool_requests}/><Metric label="Reported total tokens" value={mapping(metrics.token_usage).total_token_count}/></div>
@@ -50,7 +50,7 @@ export function Changes({evidence,run}:ViewProps){
     <EventExplorer title="Validation, feedback and limits" events={evidence.events.filter(e=>["validation","feedback","limit","error","clarification"].includes(e.kind))}/></div>;
 }
 export function Metrics({evidence,run}:ViewProps){
-  const projection=observedMetrics(run,evidence.events,!(evidence.page&&settled(evidence.page))),m=projection.metrics,usage=mapping(m.token_usage);
+  const projection=observedMetrics(run,evidence.events,!(evidence.page&&settled(evidence.page))||run.journal_status!=="ok"),m=projection.metrics,usage=mapping(m.token_usage);
   const series=evidence.events.filter(e=>e.kind==="model_response").map(e=>({seq:e.seq,usage:mapping(metadata(e.payload).usage)}));
   return <div className="space-y-4"><p className="text-xs text-slate">{projection.source}. Missing observations remain unavailable. Monetary cost unavailable.</p><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Wall duration (ms)" value={m.wall_duration_ms??evidence.detail?.elapsed_ms}/><Metric label="Model turns" value={m.model_turns}/><Metric label="Input tokens" value={usage.input_token_count}/><Metric label="Output tokens" value={usage.output_token_count}/></div><div className="grid gap-4 xl:grid-cols-[1.3fr_0.7fr]"><Card className="min-w-0 p-4"><h2 className="font-semibold">Recorded token usage by response</h2><div className="mt-3 max-h-80 overflow-auto"><table className="w-full text-left text-xs"><thead><tr>{["Sequence","Input","Output","Total"].map(k=><th key={k} className="p-2">{k}</th>)}</tr></thead><tbody>{series.map(s=><tr key={s.seq} className="border-t border-line"><td className="p-2">#{s.seq}</td>{["input_token_count","output_token_count","total_token_count"].map(k=><td className="p-2" key={k}>{formatValue(s.usage[k])}</td>)}</tr>)}</tbody></table>{!series.length&&<p className="p-3 text-xs text-slate">No retained response usage.</p>}</div><Payload title="Usage coverage" value={m.usage_coverage}/><div className="mt-3"><Payload title="Observed subtotals" value={m.usage_observed_subtotal}/></div></Card><Card className="min-w-0 p-4"><h2 className="mb-3 font-semibold">Charged budgets and settings</h2><Payload title="Recorded runtime counters" value={m.runtime_counters}/><div className="mt-3"><Payload title="Recorded settings snapshot" value={run.settings_snapshot}/></div></Card></div><Card className="p-4"><Payload title="Exact summary or observed counters" value={m}/></Card></div>;
 }
@@ -67,5 +67,5 @@ export function ExportCapture({evidence,run}:ViewProps){
 export function Live({evidence,run,base}:ViewProps){
   const [seq,setSeq]=useState<number>();
   const state=evidence.page?.status;
-  return <div className="space-y-4"><Card className="p-4"><h2 className="font-semibold">Live execution observation</h2><p className="mt-2 text-sm">Recorded state: {run.state} · {evidence.source}</p><p className="mt-1 text-sm">Session: {state?.control?.session_state??evidence.detail?.control?.session_state??"Unavailable"} · Cursor after #{evidence.page?.cursor??0}</p><p className="mt-2 text-xs text-slate">No activity is inferred during disconnects. Explicit clarification, cancellation and retry controls are the next WEB.3 integration step; the current live view is read-only.</p>{state?.successor_run_id&&<p className="mt-2 text-xs">Separate recovery successor: {state.successor_run_id} (select exact record in history).</p>}<Link className={linkStyle+" mt-3"} to={base+"/overview"}>Open execution overview</Link></Card><div className="grid gap-4 xl:grid-cols-[1.4fr_0.8fr]"><SpanGraph spans={observedSpans(evidence.events,!!evidence.page&&settled(evidence.page))} onSelect={setSeq}/><EventInspector event={evidence.events.find(e=>e.seq===seq)}/></div><Card className="p-4"><h2 className="mb-3 font-semibold">Latest recorded activity</h2><Timeline events={evidence.events.slice(-10)} selected={seq} onSelect={setSeq}/></Card></div>;
+  return <div className="space-y-4"><Card className="p-4"><h2 className="font-semibold">Live execution observation</h2><p className="mt-2 text-sm">Recorded state: {run.state} · {evidence.source}</p><p className="mt-1 text-sm">Session: {state?.control?.session_state??evidence.detail?.control?.session_state??"Unavailable"} · Cursor after #{evidence.page?.cursor??0}</p><p className="mt-2 text-xs text-slate">No activity is inferred during disconnects. Commands below are explicit, target this exact run and are checked by the native manager.</p>{state?.successor_run_id&&<p className="mt-2 text-xs">Separate recovery successor: {state.successor_run_id} (select exact record in history).</p>}<Link className={linkStyle+" mt-3"} to={base+"/overview"}>Open execution overview</Link></Card><LiveControls evidence={evidence} run={run}/><div className="grid gap-4 xl:grid-cols-[1.4fr_0.8fr]"><SpanGraph spans={observedSpans(evidence.events,!!evidence.page&&settled(evidence.page))} onSelect={setSeq}/><EventInspector event={evidence.events.find(e=>e.seq===seq)}/></div><Card className="p-4"><h2 className="mb-3 font-semibold">Latest recorded activity</h2><Timeline events={evidence.events.slice(-10)} selected={seq} onSelect={setSeq}/></Card></div>;
 }

@@ -50,7 +50,7 @@ export function toolEvidence(events:readonly JournalEvent[]){
 }
 const usageKeys=["input_token_count","output_token_count","total_token_count"] as const;
 export function observedMetrics(run:RunRecord,events:readonly JournalEvent[],partial:boolean){
-  const summary=metadata(run.summary),recorded=mapping(summary.metrics);
+  const raw=mapping(run.summary),summary=mapping(raw.metadata??raw),recorded=mapping(summary.metrics);
   if(Object.keys(recorded).length)return {source:"Recorded summary",metrics:recorded};
   const counts=(kind:string)=>events.filter(e=>e.kind===kind).length;
   const requests=counts("model_request"),responses=events.filter(e=>e.kind==="model_response");
@@ -90,7 +90,7 @@ export function compareArtifacts(before:Artifact,after:Artifact){
   return {changes:changes.slice(0,200),truncated:changes.length>200};
 }
 export function resultArtifact(run:RunRecord,artifacts:readonly Artifact[]):Artifact|null{
-  const id=metadata(run.summary).result_artifact_id;
+  const raw=mapping(run.summary),id=mapping(raw.metadata??raw).result_artifact_id;
   return artifacts.find(a=>a.run_id===run.run_id&&a.kind==="plan_result"&&a.artifact_id===id)??null;
 }
 export function reviewTarget(review:Artifact,artifacts:readonly Artifact[]):Artifact|null{
