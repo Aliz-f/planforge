@@ -216,14 +216,14 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
                 while not await request.is_disconnected():
                     control = current["status"]
                     if current["events"] or previous != control:
-                        yield "id: %d\\nevent: page\\ndata: %s\\n\\n" % (
+                        yield "id: %d\nevent: page\ndata: %s\n\n" % (
                             current["cursor"], json.dumps(current, ensure_ascii=True, allow_nan=False))
                         cursor = current["cursor"]
                         previous = control
                     # State and cursor page are read together in one owner dispatch.
                     # Never close on a terminal snapshot newer than the page.
                     if (not current["more"] and control["state"] in TERMINAL_STATES
-                            and not control["live_pending"]):
+                            and not control["live_pending"] and not control["operation_settlement_unknown"]):
                         break
                     if not current["more"]:
                         yield ": keepalive\n\n"
@@ -233,7 +233,7 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
                 yield "event: unavailable\ndata: %s\n\n" % json.dumps(
                     {"error": {"code": exc.code, "message": exc.message}})
             except Exception:
-                yield 'event: unavailable\\ndata: {"error":{"code":"unavailable","message":"Stream unavailable."}}\\n\\n'
+                yield 'event: unavailable\ndata: {"error":{"code":"unavailable","message":"Stream unavailable."}}\n\n'
         return StreamingResponse(frames(), media_type="text/event-stream",
                                  headers={"X-Accel-Buffering": "no"})
 
@@ -243,7 +243,7 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
         if state["run"]["state"] not in TERMINAL_STATES or state["live_pending"]:
             raise conflict()
         value = await query("compare_run", run_id)
-        if value["artifact"] is None:
+        if value["artifact"] is None or value["artifact"].get("payload") is None:
             raise missing()
         return {"provenance": "recorded", **value}
 
@@ -265,11 +265,13 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
     @app.post(PREFIX + "/runs/{run_id}/answer", response_model=Accepted, status_code=202)
     async def answer(run_id: RunId, payload: Answer):
         check(run_id)
+        await exact(run_id)
         return await submit("answer", payload, run_id, payload.answers)
 
     @app.post(PREFIX + "/runs/{run_id}/retry", response_model=Accepted, status_code=202)
     async def retry(run_id: RunId, payload: Start):
         check(run_id)
+        await exact(run_id)
         validate_start(payload)
         return await submit("retry", payload, run_id, payload.request, payload.options())
 
@@ -299,6 +301,7 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
     @app.post(PREFIX + "/runs/{run_id}/save")
     async def save(run_id: RunId, payload: Consent):
         check(run_id)
+        await exact(run_id)
         return await command("save_project", run_id, payload.approved)
 
     @app.post(PREFIX + "/journal/purge")
@@ -310,8 +313,29 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
         check(run_id)
         if payload.confirmation != run_id:
             raise ApiError(422, "confirmation", "Exact run ID confirmation required.")
+        await exact(run_id)
         return await command("journal_delete", run_id, True)
 
+    # Security middleware is the enforcing boundary; document the actual protocol
+    # explicitly for generated clients.
+    generate_openapi = app.openapi
+
+    def openapi():
+        schema = generate_openapi()
+        schema.setdefault("components", {}).setdefault("securitySchemes", {})["LocalCSRF"] = {
+            "type": "apiKey", "in": "header", "name": "X-PlanForge-CSRF",
+            "description": "Per-process same-origin token from GET /api/v1/workspace."}
+        for path in schema["paths"].values():
+            operation = path.get("post")
+            if operation is not None:
+                operation["security"] = [{"LocalCSRF": []}]
+                params = operation.setdefault("parameters", [])
+                if not any(p.get("name") == "Origin" for p in params):
+                    params.append({"name": "Origin", "in": "header", "required": True,
+                                   "schema": {"type": "string"}})
+        return schema
+
+    app.openapi = openapi
     return app
 
 

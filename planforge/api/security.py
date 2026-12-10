@@ -1,5 +1,6 @@
 """Local-only HTTP boundary. Not production authentication."""
 import hmac
+import json
 from starlette.responses import JSONResponse
 
 MAX_BODY = 128 * 1024
@@ -67,11 +68,27 @@ class LocalSecurity:
                 message = await receive()
                 if message["type"] == "http.disconnect":
                     return
-                body.extend(message.get("body", b""))
-                if len(body) > MAX_BODY:
+                chunk = message.get("body", b"")
+                if len(body) + len(chunk) > MAX_BODY:
                     return await deny(413, "body_limit", "Request too large.")
+                body.extend(chunk)
                 if not message.get("more_body", False):
                     break
+            def unique(pairs):
+                result = {}
+                for key, value in pairs:
+                    if key in result:
+                        raise ValueError("Duplicate field")
+                    result[key] = value
+                return result
+
+            def invalid_constant(value):
+                raise ValueError("Invalid constant")
+
+            try:
+                json.loads(body, object_pairs_hook=unique, parse_constant=invalid_constant)
+            except (ValueError, RecursionError):
+                return await deny(422, "invalid_request", "Invalid JSON request.")
             original_receive = receive
             delivered = False
 

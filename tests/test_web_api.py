@@ -1,5 +1,6 @@
 """HTTP regression tests using real Workspace/RunManager and temporary stores."""
 import asyncio
+import json
 from dataclasses import replace
 from pathlib import Path
 import tempfile
@@ -59,6 +60,13 @@ class WebApiTests(unittest.TestCase):
             self.assertNotIn(self.settings.api_key, result.text)
         self.assertEqual(self.calls, [])
         self.assertEqual(self.client.get("/api/v1/openapi.json").status_code, 200)
+        schema = self.client.get("/api/v1/openapi.json").json()
+        self.assertEqual(schema["paths"]["/api/v1/runs"]["post"]["security"], [{"LocalCSRF":[]}])
+        raw_headers={**self.headers,"Content-Type":"application/json"}
+        for raw in ('{"request":"one","request":"two"}', '{"capacity_hours":NaN}', "{"):
+            self.assertEqual(self.client.post("/api/v1/runs",content=raw,headers=raw_headers).status_code,422)
+        self.assertEqual(self.client.post("/api/v1/runs",content=b"x"*131073,headers=raw_headers).status_code,413)
+        self.assertEqual(self.client.post("/api/v1/runs",content="x",headers=self.headers).status_code,415)
 
     def test_submission_idempotency_exact_history_stream_and_export(self):
         body = {"request": "plan", "capacity_hours": 10, "submission_id": new_id()}
@@ -79,7 +87,17 @@ class WebApiTests(unittest.TestCase):
         self.assertEqual(self.client.get(path+"/events", params={"after_seq":events["cursor"]}).json()["events"], [])
         stream = self.client.get(path+"/stream")
         self.assertEqual(stream.status_code, 200)
-        self.assertIn("event: page", stream.text)
+        frames = [frame for frame in stream.text.split("\n\n") if "event: page" in frame]
+        self.assertTrue(frames)
+        records = [json.loads(next(line[6:] for line in frame.splitlines() if line.startswith("data: ")))
+                   for frame in frames]
+        self.assertEqual([e["seq"] for record in records for e in record["events"]],
+                         [e["seq"] for e in events["events"]])
+        reconnect = self.client.get(path+"/stream",headers={"Last-Event-ID":str(events["cursor"])})
+        self.assertEqual(reconnect.status_code,200)
+        page = json.loads(next(line[6:] for line in reconnect.text.splitlines() if line.startswith("data: ")))
+        self.assertEqual(page["events"],[])
+        self.assertEqual(page["cursor"],events["cursor"])
         exported = self.client.get(path+"/export")
         self.assertEqual(exported.status_code, 200)
         self.assertEqual(exported.json()["run"]["run_id"], rid)
