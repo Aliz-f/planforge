@@ -169,7 +169,7 @@ flowchart TD
 
 This inventory is the implemented role description, not the final submitted PPTX. All enabled roles use the same configured Lehmus model via native framework; independent role/prompt, not separate trained model. Native Critic and managed capture have live functional evidence; the post-audit corrected gate and optional advisory live invocation evidence remain pending.
 
-## Operational architecture (ADR-033/034; core implemented, UI/MCP planned)
+## Operational architecture (ADR-033/034; core and MCP implemented, UI planned)
 
 ```mermaid
 flowchart TD
@@ -187,7 +187,7 @@ flowchart TD
   TOOLS --> PM[(Project SQLite via scoped MCP)]
 ```
 
-Phase 01.7 adds separate journal, run lifecycle, cancellation, model/session/retry caps, no-progress guard and advisory native tools. All hooks observe actual messages/tool boundaries; no fabricated timeline or forced specialist sequence. Existing compact trace stays; full observable capture is a separate bounded redacted journal (not hidden reasoning or project memory). Phase 02/03 integrate their tools into the same budgets/event sink; project DB remains distinct. Phase 04 local dashboard reads journal by ordered cursor and uses shared run manager/project service; no independent agent execution. See PHASE_01_7.md and PHASE_04.md for exact planned inventory and controls. The #74 historical inventory was 6 default/7 opt-in; Phase 02 added search_knowledge, giving 7/8 today. Phase 03 may add tools only after acceptance. No enterprise SaaS or external telemetry.
+Phase 01.7 adds separate journal, run lifecycle, cancellation, model/session/retry caps, no-progress guard and advisory native tools. All hooks observe actual messages/tool boundaries; no fabricated timeline or forced specialist sequence. Existing compact trace stays; full observable capture is a separate bounded redacted journal (not hidden reasoning or project memory). Phase 02/03 integrate their tools into the same budgets/event sink; project DB remains distinct. Phase 04 local dashboard reads journal by ordered cursor and uses shared run manager/project service; no independent agent execution. See PHASE_01_7.md and PHASE_04.md for exact planned inventory and controls. The #74 historical inventory was 6 default/7 opt-in; Phase 02 added search_knowledge, giving 7/8 in unselected mode. Accepted Phase 03 adds two Supervisor read-only MCP tools only in selected-project mode (9/10). No enterprise SaaS or external telemetry.
 
 ## Implemented journal and native capture boundary (#51/#52)
 Phase 01.7.1 PR #58 merged at d17a503702aebc202a7d35a7b88bdd84dc61dd21; original source tip 61dee68000996a34124b69babd6ff9dd87325dc3 verified second parent and retained feat/p01-07-01-journal. Initial CI 48255519640 failed on missing MAX_EVENTS import; corrected, added cross-connection alias regression. Final CI 48255702067/job 148136754399 passed 199 tests in 3.127s, locked sync/compile/import/unchanged lock; issue #51 closed.
@@ -231,3 +231,7 @@ Trusted host -> private selected-project scope -> real MCP SDK Client/stdio -> s
 
 ## Selected project memory (#10 / ADR-055/056; accepted)
 Trusted host chooses project; Supervisor read tools invoke actual scoped MCP stdio; Architect and Planner cannot read other project memory and no agent receives write grants. The read receipt and additive preservation checks enter the existing native validation gates. After a successful plan, the CLI/host reviews the immutable exact accepted candidate and asks for explicit save consent. An idle RunManager performs actual create/save via a separate one-shot granted child and links the write journal run to its completed planning run. Project revisions and diagnostic journal remain separate; uncertain write outcomes are reconciled via independent reads, never automatic replay. No new service, provider or dependency. Exact loaded baseline projection supplied to all specialists without historical citations. Live revision 1 → 2 and history acceptance verified; see PHASE_03_3.md.
+
+## Pre-Phase 04 storage and lifecycle audit (ADR-057)
+
+Read-only project inspection is independent of the mutation lease and uses existing-only SQLite access. Project creation and saving remain authorized manager operations. Journal retention temporarily protects a retained parent while admitting a linked child and during queued/running/cancelling execution; ordinary bounded retention resumes after terminal completion. A historical link may therefore outlive its retained target; UI must tolerate unavailable records. The journal binds its regular file identity, rejects redirected paths and refuses missing/replaced files. Selected-project MCP discovery checks every expected schema; response record values, operation-specific identity/revision and exact saved candidate are checked before use. Native model-facing baseline projection excludes historical source IDs and rows while preserving full host-side records. Timeout state is application-owned, not inferred from arbitrary incomplete notice prose. See CONTRACTS and PRE_PHASE_04_AUDIT.

@@ -21,7 +21,7 @@ Out of scope: code generation/execution, actual deployment or project execution,
 | C09 | AI usage | Actual usage declaration; no AI in reflection |
 
 ## Functional requirements
-- FR01 accept idea, mandatory features and constraints; trusted explicit user capacity hours required for complete plan, optional project ID only once Phase 03 persistence is implemented.
+- FR01 accept idea, mandatory features and constraints; trusted explicit user capacity hours required for complete plan, optional explicit host-selected project ID (Phase 03 accepted).
 - FR02 extract requirements, assumptions, scope and clarification needs.
 - FR03 delegate architecture and planning to native specialist agents.
 - FR04 recommend architecture with tradeoffs and requirement mapping.
@@ -52,7 +52,7 @@ See PHASE_01_7.md and PHASE_04.md. FR18/19 journal, native observable capture, m
 User provides goal and constraints; if necessary asks for clarification or accepts explicit assumptions. Trusted app scope decides permission to save selected project. User reviews advisory output and approves overwrites. No human needs to manually orchestrate agents.
 
 ## Minimal success demonstration
-Input: solo Python task manager with authentication, CRUD and a 30-hour capacity. Supervisor calls architect, planner, validation tool. The Phase 02 integrated version already retrieves attributed technical knowledge and binds actual observed sources. The Phase 03 target adds supervisor persistence of an approved plan through MCP. Restart and ask to add notifications; retrieve same project, preserve prior decisions, revise plan and show real trace. If impossible within capacity, return infeasible or incomplete and clearly defer requirements. No fake success.
+Input: solo Python task manager with authentication, CRUD and a 30-hour capacity. Supervisor calls architect, planner, validation tool. The Phase 02 integrated version already retrieves attributed technical knowledge and binds actual observed sources. Phase 03 implements host-authorized persistence through MCP, with Supervisor read-only memory access. Restart and ask to add notifications; retrieve same project, preserve prior decisions, revise plan and show real trace. If impossible within capacity, return infeasible or incomplete and clearly defer requirements. No fake success.
 
 ## Initial course-requirement evidence (Phase 01.5, 2026-12-08)
 | ID | Current evidence |
@@ -69,6 +69,6 @@ Input: solo Python task manager with authentication, CRUD and a 30-hour capacity
 
 See VERIFICATION for user-reported live evidence and limitations. No claim of final course grade or full project acceptance.
 
-Phase 01/01.6/01.7 accepted. ADR-048 (#79/#80) corrects additive advisory metadata, escaped configured-secret checks and export hygiene without changing FRs or budgets. Current report evidence: VERIFICATION.md; FR06 RAG is functionally accepted in #6/#7/#85 (748 local documents after import, actual benchmark and native retrieval). FR07 project memory/MCP, FR22 workspace and Docker remain planned.
+Phase 01/01.6/01.7 accepted. ADR-048 (#79/#80) corrects additive advisory metadata, escaped configured-secret checks and export hygiene without changing FRs or budgets. Current report evidence: VERIFICATION.md; FR06 RAG is functionally accepted in #6/#7/#85 (748 local documents after import, actual benchmark and native retrieval). FR07 project memory/MCP and FR09 additive continuation after restart are functionally accepted through #8–10 (PR #95, actual revision 1 → 2); FR22 workspace and Docker remain planned.
 
-P03-01 implements the repository foundation for FR07: durable versioned snapshots, independent structural validation, run linkage and conflict detection in a distinct local SQLite file. FR07 remains partially implemented until actual MCP and authorized supervisor continuation pass #9/#10. No current CLI save/load claim.
+P03-01 implements the repository foundation for FR07: durable versioned snapshots, independent structural validation, run linkage and conflict detection in a distinct local SQLite file. The subsequent #9/#10 implement and verify actual scoped MCP and host-authorized continuation. CLI creation, inspection and exact approved save are implemented; no unrestricted mutation or automatic write replay.
