@@ -10,6 +10,7 @@ UI_DOCUMENT_SCOPE = "planforge.compiled_ui_document"
 # React schedule geometry and chart libraries require inline styles, not scripts.
 UI_CSP = (b"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
           b"connect-src 'self'; img-src 'self' data:; font-src 'self'; "
+          b"script-src-attr 'none'; worker-src 'none'; frame-src 'none'; "
           b"object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
@@ -41,11 +42,14 @@ class LocalSecurity:
                 started = True
                 headers = [(key, value) for key, value in message.get("headers", [])
                            if key.lower() not in (b"cache-control", b"x-content-type-options",
-                                                  b"referrer-policy", b"content-security-policy")]
+                                                  b"referrer-policy", b"content-security-policy",
+                                                  b"x-frame-options", b"cross-origin-resource-policy")]
                 headers.extend([
                     (b"cache-control", b"no-store"),
                     (b"x-content-type-options", b"nosniff"),
                     (b"referrer-policy", b"no-referrer"),
+                    (b"x-frame-options", b"DENY"),
+                    (b"cross-origin-resource-policy", b"same-origin"),
                     (b"content-security-policy", UI_CSP if (
                         scope.get(UI_DOCUMENT_SCOPE) is True and message["status"] == 200
                         and scope["method"] in ("GET", "HEAD")) else API_CSP),
@@ -62,7 +66,7 @@ class LocalSecurity:
         if len(host) != 1 or host[0] not in self.hosts:
             return await deny(403, "host_denied", "Untrusted local host.")
         if (len(origin) > 1 or (origin and origin[0] != "http://" + host[0])
-                or any(item not in ("same-origin", "none") for item in site)):
+                or len(site) > 1 or any(item not in ("same-origin", "none") for item in site)):
             return await deny(403, "origin_denied", "Untrusted origin.")
         method = scope["method"]
         if method not in ("GET", "HEAD", "POST"):

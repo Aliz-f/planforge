@@ -44,7 +44,8 @@ class WebFrontendTests(unittest.TestCase):
                          "/execution", "/roadmap", "/runs/r/execution/live",
                          "/runs/r/roadmap", "/projects/p/runs/r/execution/events",
                          "/projects/p/runs/r/roadmap/save", "/projects/p/revisions/0/roadmap",
-                         "/projects/p/revisions/1/roadmap/tasks", "/projects/p/revisions/compare"):
+                         "/projects/p/revisions/1/roadmap/tasks", "/projects/p/revisions/compare",
+                         "/projects/p/revisions/9007199254740991/roadmap"):
                 with self.subTest(path=path):
                     response = client.get(path, follow_redirects=False)
                     self.assertEqual(response.status_code, 200)
@@ -72,7 +73,8 @@ class WebFrontendTests(unittest.TestCase):
                          "/assets/index-12345678.js.map", "/assets/absent-12345678.js",
                          "/assets/%2e%2e%2findex.html", "/assets/%69ndex-12345678.js",
                          "/runs/bad.id/execution", "/runs/r/execution/unknown",
-                         "/projects/p/revisions/01/roadmap", "/missing", "/api/v1/missing", "/health/missing"):
+                         "/projects/p/revisions/01/roadmap", "/projects/p/revisions/9007199254740992/roadmap",
+                         "/missing", "/api/v1/missing", "/health/missing"):
                 with self.subTest(path=path):
                     response = client.get(path, follow_redirects=False)
                     self.assertEqual(response.status_code, 404)
@@ -117,3 +119,23 @@ class WebFrontendTests(unittest.TestCase):
         with self.client(False) as client:
             self.assertEqual(client.get("/").status_code, 404)
             self.assertEqual(client.get("/health").status_code, 200)
+
+    def test_defense_in_depth_headers_and_ambiguous_browser_metadata(self):
+        with self.client() as client:
+            for path in ("/", "/health", "/api/v1/workspace", "/missing"):
+                result = client.get(path)
+                self.assertEqual(result.headers["x-frame-options"], "DENY")
+                self.assertEqual(result.headers["cross-origin-resource-policy"], "same-origin")
+                self.assertEqual(result.headers["x-content-type-options"], "nosniff")
+                self.assertEqual(result.headers["referrer-policy"], "no-referrer")
+                self.assertNotIn("access-control-allow-origin", result.headers)
+                if path == "/":
+                    for directive in ("script-src-attr 'none'", "worker-src 'none'", "frame-src 'none'"):
+                        self.assertIn(directive, result.headers["content-security-policy"])
+            for headers in ([("Sec-Fetch-Site", "same-origin"), ("Sec-Fetch-Site", "same-origin")],
+                            [("Origin", self.origin), ("Origin", self.origin)],
+                            [("Host", "evil.invalid")]):
+                denied = client.get("/", headers=headers)
+                self.assertEqual(denied.status_code, 403)
+                self.assertEqual(denied.headers["content-security-policy"], API_CSP.decode())
+            self.assertEqual(client.options("/api/v1/workspace").status_code, 405)

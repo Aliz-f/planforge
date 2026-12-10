@@ -140,3 +140,7 @@ ac8854bd05d333939ebfd46e55236b8e900acd74 [frontend CI 48605198425](https://githu
 ## WEB.5B corrected visual baseline
 
 d81bc2c32881e141ba30e9d319ce1649316f7f01 exact CI 48608619264/48608619289 passed 53 frontend, 478 Python in 67.298s and actual Chromium/native loopback/MCP; artifact 16434876463 includes 21 captures, retrieved and visually reinspected. No real Lehmus. WEB.5C candidate adds compiled serving and dedicated route/HTTP/CSP regressions; exact CI pending.
+
+## WEB.5C compiled offline acceptance
+
+9c7a49751e018175e8ee6c79e7d4d52a3d4aa1b9 exact CI 48610433092/48610433185 both successful: 53 frontend, 483 Python (96.850s), existing Vite and compiled direct FastAPI Chromium, scoped CSP, exact routes and assets/HEAD, all 21 capture bounds, native loopback MCP save/restart and immutable revision. No actual provider. WEB.5D candidate tests and advisory jobs pending.

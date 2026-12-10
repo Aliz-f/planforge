@@ -22,6 +22,7 @@ UI_PATH = re.compile(
     rf"|/(?:projects/{IDENTITY}/)?runs/{IDENTITY}/(?:execution(?:/{EXECUTION})?|roadmap(?:/{ROADMAP})?)/?"
     rf"|/projects/{IDENTITY}/revisions/(?:compare|{REVISION}/roadmap(?:/{ROADMAP})?)/?)\Z"
 )
+MAX_SAFE_REVISION = 9_007_199_254_740_991
 MAX_FILE = 32 * 1024 * 1024
 MAX_BUILD = 64 * 1024 * 1024
 
@@ -110,6 +111,9 @@ class FrontendBuild:
             if (raw and raw != path.encode("ascii", errors="replace")) or not path.isascii():
                 return error(404, "not_found", "Requested page unavailable.")
             if UI_PATH.fullmatch(path):
+                revision = request.path_params.get("revision")
+                if revision is not None and int(revision) > MAX_SAFE_REVISION:
+                    return error(404, "not_found", "Requested page unavailable.")
                 data, media = self.files["/index.html"]
                 request.scope[UI_DOCUMENT_SCOPE] = True
             elif path != "/index.html" and path in self.files:

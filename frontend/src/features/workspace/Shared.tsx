@@ -10,7 +10,7 @@ import type {Load} from "./data";
 import {runPath,projectPath} from "../../app/routeIdentity.mjs";
 
 export const linkStyle="inline-flex min-h-9 items-center justify-center rounded-lg border border-line bg-white px-4 text-xs font-semibold text-ink hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-focus";
-export const inputStyle="min-h-10 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15";
+export const inputStyle="min-h-10 min-w-0 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15";
 export function useCommandState(){return useSyncExternalStore(commands.subscribe,commands.snapshot,commands.snapshot);}
 export function PendingGuard(){
   const state=useCommandState();

@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 import type { KeyboardEventHandler } from "react";
 import { X } from "lucide-react";
 import { routeIdentity, runPath, selectedProject } from "@/app/routeIdentity.mjs";
@@ -76,42 +76,21 @@ function NavGroup({
       <div className="flex h-[26px] items-center px-2.5 text-[10px] font-semibold text-sidebar-label">
         {title}
       </div>
-      {links.map((link) => (
-        <NavLink
-          key={link.label}
-          to={link.to}
-          end={link.to === "/"}
-          onClick={onNavigate}
-          className={({ isActive }) => {
-            const hash = link.to.includes("#") ? `#${link.to.split("#")[1]}` : "";
-            const active = hash
-              ? location.pathname === "/" && location.hash === hash
-              : isActive && !(link.to === "/" && location.hash);
-            return `flex h-10 items-center rounded-lg px-2.5 text-[13px] ${
-              active
-                ? "bg-sidebar-panel font-semibold text-white"
-                : "font-medium text-sidebar-text hover:bg-white/5"
-            }`;
-          }}
-        >
-          {({ isActive }) => {
-            const hash = link.to.includes("#") ? `#${link.to.split("#")[1]}` : "";
-            const active = hash
-              ? location.pathname === "/" && location.hash === hash
-              : isActive && !(link.to === "/" && location.hash);
-            return (
-              <>
-                <span
-                  className={`mr-2.5 h-[18px] w-[3px] rounded-sm ${
-                    active ? "bg-sidebar-accent" : "bg-transparent"
-                  }`}
-                />
-                {link.label}
-              </>
-            );
-          }}
-        </NavLink>
-      ))}
+      {links.map(link => {
+        const [destination, hash] = link.to.split("#");
+        const path = destination.split("?")[0];
+        const section = /\/(execution|roadmap)$/.test(path) && path !== "/execution" && path !== "/roadmap";
+        const active = hash
+          ? location.pathname === path && location.hash === "#" + hash
+          : (location.pathname === path || (section && location.pathname.startsWith(path + "/")))
+            && !(path === "/" && location.hash === "#projects");
+        return <Link key={link.label} to={link.to} onClick={onNavigate}
+          aria-current={active?"page":undefined}
+          className={"flex h-10 items-center rounded-lg px-2.5 text-[13px] "+(active?"bg-sidebar-panel font-semibold text-white":"font-medium text-sidebar-text hover:bg-white/5")}>
+          <span aria-hidden="true" className={"mr-2.5 h-[18px] w-[3px] rounded-sm "+(active?"bg-sidebar-accent":"bg-transparent")}/>
+          {link.label}
+        </Link>;
+      })}
     </div>
   );
 }

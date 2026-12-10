@@ -57,3 +57,21 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Keep keyboard focus distinct on light surfaces and the dark navigation. */
+:focus-visible {
+  outline: 2px solid #3156d3;
+  outline-offset: 2px;
+}
+#workspace-navigation :focus-visible {
+  outline-color: #76a6ff;
+}
+#main-content {
+  overflow-wrap: anywhere;
+}
+#main-content :is(input, select, textarea) {
+  max-width: 100%;
+}
+#main-content :is(button, a) {
+  overflow-wrap: anywhere;
+}
