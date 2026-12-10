@@ -2,16 +2,14 @@ import { createBrowserRouter } from "react-router";
 import { WorkspaceLayout } from "./WorkspaceLayout";
 import { SelectionPage, NotFoundPage } from "./FoundationPage";
 import { WorkspaceOverview } from "../features/workspace/Overview";
-import { PlanningPage } from "../features/workspace/Planning";
-import { HistoryPage } from "../features/workspace/History";
 import { SettingsPage } from "../features/workspace/Settings";
 import { ExecutionStudio } from "../features/execution/ExecutionStudio";
 import { RoadmapWorkspace,RevisionComparisonPage } from "../features/roadmap/RoadmapWorkspace";
 
 export const router = createBrowserRouter([{ path: "/", Component: WorkspaceLayout, children: [
   { index: true, Component: WorkspaceOverview },
-  { path: "planning/new", Component: PlanningPage },
-  { path: "history", Component: HistoryPage },
+  { path: "planning/new", Component: WorkspaceOverview },
+  { path: "history", Component: WorkspaceOverview },
   { path: "settings", Component: SettingsPage },
   { path: "execution", element: <SelectionPage kind="execution" /> },
   { path: "roadmap", element: <SelectionPage kind="roadmap" /> },

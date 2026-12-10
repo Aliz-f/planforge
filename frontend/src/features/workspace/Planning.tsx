@@ -1,6 +1,5 @@
 import {useCallback,useState,type FormEvent} from "react";
 import {Link,useLocation,useSearchParams} from "react-router";
-import {PageHeader} from "../../components/layout/PageHeader";
 import {Card} from "../../components/ui/Card";
 import {Button} from "../../components/ui/Button";
 import {StatePanel} from "../../components/ui/StatePanel";
@@ -11,22 +10,18 @@ import {planningContext,validIdentity} from "../../app/routeIdentity.mjs";
 import type {ProjectDetails} from "../../api/generated";
 import type {WorkspaceInfo} from "../../api/client";
 
-export function PlanningPage(){
+export function PlanningPanel(){
   const location=useLocation(),[params,setParams]=useSearchParams();
   const context=planningContext(location.search);
   const [choosing,setChoosing]=useState(false);
   const command=useCommandState();
-  return <section className="mx-auto max-w-[1208px] p-5 pt-16 sm:p-7">
-    <PageHeader crumb="Start a new plan" title="Start a new plan" description="Choose a context, describe what to build and follow the run through the two dedicated workspaces."/>
-    <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">{[["01 Describe","Goal & constraints"],["02 Generate","Execution Studio"],["03 Review","Project Roadmap"],["04 Keep","Save or export"]].map(([title,detail],i)=><div key={title} className={"min-h-[92px] rounded-[10px] border border-line p-3 "+(i===0?"bg-brand-soft":"bg-white")}><p className="font-semibold">{title}</p><p className="mt-1 text-xs text-slate">{detail}</p></div>)}</div>
-    <div className="mt-3.5 grid items-start gap-3.5 lg:grid-cols-[minmax(0,736px)_minmax(280px,402px)]">
-      <Card className="p-4"><h2 className="text-xl font-semibold">Your project request</h2><p className="mt-2 text-xs text-slate">Start standalone, or continue the latest saved revision.</p>
+  return <div className="max-w-[900px]">
+      <Card className="p-4"><h2 className="text-xl font-semibold">Your project request</h2><p className="mt-2 text-xs text-slate">Describe a new standalone idea, or continue a saved project. Review the roadmap and execution after generation. Saving a project revision always requires explicit approval.</p>
         <div className="mt-4"><p className="mb-2 text-xs font-semibold">Planning context</p><div className="grid grid-cols-2 gap-2"><Button aria-pressed={context.valid&&!context.projectId&&!choosing} variant={context.valid&&!context.projectId&&!choosing?"primary":"secondary"} disabled={blocked(command)} onClick={()=>{setChoosing(false);setParams({context:"standalone"});}}>Standalone</Button><Button aria-pressed={choosing||!!(context.valid&&context.projectId)} variant={choosing||context.valid&&context.projectId?"primary":"secondary"} disabled={blocked(command)} onClick={()=>setChoosing(v=>!v)}>Existing project</Button></div></div>
         {choosing&&<ProjectChooser onChoose={id=>{setChoosing(false);setParams({context:"project",project:id});}}/>}
         {!context.valid?<div className="mt-3"><StatePanel type="error" title="Invalid planning context" message="Select a standalone request or a valid exact project."/></div>:choosing?<p className="mt-3 text-xs text-slate">Select an exact project before generating.</p>:<PlanningLoader key={params.toString()} projectId={context.projectId}/>}
-      </Card><WorkflowExplainer/>
-    </div>
-  </section>;
+      </Card>
+    </div>;
 }
 function ProjectChooser({onChoose}:{onChoose:(id:string)=>void}){
   const load=useCallback((cursor:string|null,signal:AbortSignal)=>api.projects({limit:PAGE_SIZE,...(cursor?{after_id:cursor}:{})},signal),[]);
@@ -70,12 +65,4 @@ function PlanningForm({info,project}:{info:WorkspaceInfo;project:ProjectDetails|
     {submitted&&command.phase==="accepted"&&<p className="text-xs text-slate">Open the admitted run above. Starting another plan requires an explicit new request.</p>}
     {submitted&&command.phase==="idle"&&<Button variant="secondary" className="w-full" onClick={()=>{setRequest("");setHours("");setCritic(false);setInteractive(false);setSubmitted(false);}}>Prepare a new request</Button>}
   </form>;
-}
-function WorkflowExplainer(){
-  return <Card className="p-4"><h2 className="text-xl font-semibold">What happens next</h2><p className="mt-2 text-xs text-slate">Two views, one planning run</p><div className="mt-3 space-y-3">{[
-    ["01 Agents collaborate","Supervisor coordinates the architect, planner, validation tools and optional Critic."],
-    ["02 Execution Studio","Inspect actual messages, tools, results, errors and candidate changes."],
-    ["03 Project Roadmap","Review the estimated schedule, tasks, requirements, architecture and recorded risks."],
-    ["04 Save or export","Only an explicit authorized save creates an immutable project revision."]
-  ].map(([title,text],i)=><div key={title} className={"min-h-[103px] rounded-[9px] p-3 "+(i<2?"bg-brand-soft":"bg-teal-soft")}><p className="font-semibold">{title}</p><p className="mt-1.5 text-xs text-slate">{text}</p></div>)}</div><p className="mt-3 text-xs text-slate">Starting a run never saves a project automatically.</p></Card>;
 }

@@ -1,17 +1,15 @@
-import {Link} from "react-router";
+import {Link,useLocation} from "react-router";
 import {PageHeader} from "../../components/layout/PageHeader";
-import {Card} from "../../components/ui/Card";
 import {ProjectLibrary} from "./ProjectLibrary";
-import {RunHistory} from "./History";
-const actionStyle="inline-flex min-h-9 items-center justify-center rounded-lg border px-4 text-xs font-semibold text-white focus-visible:ring-2 focus-visible:ring-focus";
+import {HistoryPanel} from "./History";
+import {PlanningPanel} from "./Planning";
 export function WorkspaceOverview(){
-  return <section className="mx-auto max-w-[1208px] p-5 pt-16 sm:p-7"><PageHeader crumb="Workspace overview" title="Workspace overview" description="Choose a project to continue, open a previous run, or generate a standalone plan."/>
-    <div className="mt-4 grid gap-3 md:grid-cols-3">{[
-      ["Start new plan","Describe a software idea and generate a new roadmap.","New planning request","/planning/new?context=standalone","bg-brand border-brand hover:bg-brand-dark"],
-      ["Saved projects","Continue the latest revision and preserve accepted memory.","Open projects","/#projects","bg-teal border-teal hover:bg-teal-dark"],
-      ["Past executions","Review exactly how an existing plan was produced.","Browse executions","/history","bg-brand border-brand hover:bg-brand-dark"]
-    ].map(([title,detail,action,to,tone])=><Card key={title} className="flex min-h-[172px] flex-col p-4"><h2 className="text-lg font-semibold">{title}</h2><p className="mt-2.5 text-[13px] text-slate">{detail}</p><Link className={actionStyle+" mt-auto "+tone} to={to} onClick={()=>{if(to==="/#projects")document.getElementById("projects")?.scrollIntoView();}}>{action}</Link></Card>)}</div>
-    <div id="projects" className="mt-3 scroll-mt-4"><ProjectLibrary/></div><div id="history" className="mt-3"><RunHistory/></div>
+  const location=useLocation();
+  const panel=location.pathname==="/planning/new"?"new":location.pathname==="/history"?"runs":"projects";
+  const tabs=[{id:"projects",label:"Projects",to:"/"},{id:"runs",label:"Runs",to:"/history"},{id:"new",label:"New plan",to:"/planning/new?context=standalone"}];
+  return <section className="mx-auto max-w-[1208px] p-5 pt-16 sm:p-7"><PageHeader crumb="Dashboard" title="Dashboard" description="Manage saved projects, start a plan, or open a previous run. Everything starts here."/>
+    <nav aria-label="Dashboard views" className="mt-4 flex flex-wrap gap-2 rounded-lg border border-line bg-white p-1.5">{tabs.map(t=><Link key={t.id} to={t.to} aria-current={panel===t.id?"page":undefined} className={"rounded-md px-4 py-2 text-sm font-semibold "+(panel===t.id?"bg-brand-soft text-brand":"text-slate hover:bg-canvas")}>{t.label}</Link>)}</nav>
+    <div className="mt-4 min-w-0">{panel==="projects"?<div id="projects" className="scroll-mt-4"><ProjectLibrary/></div>:panel==="runs"?<HistoryPanel/>:<PlanningPanel/>}</div>
     {import.meta.env.DEV&&<p className="mt-4 text-xs text-slate"><a className="text-brand underline" href="/preview.html">Isolated design preview (synthetic only)</a></p>}
   </section>;
 }

@@ -81,8 +81,7 @@ try{
   await click("New plan");await contains("Goal, mandatory features and constraints");
   await until(async()=>await evaluate("document.activeElement.id==='main-content'"),"desktop route focus");
   await go("/");await contains("Seed project 00");
-  const ctaColors=await evaluate("[...document.querySelectorAll('main a')].filter(a=>['New planning request','Open projects','Browse executions'].includes(a.textContent.trim())).map(a=>[getComputedStyle(a).color,getComputedStyle(a).backgroundColor])");
-  assert.deepEqual(ctaColors,[["rgb(255, 255, 255)","rgb(49, 86, 211)"],["rgb(255, 255, 255)","rgb(8, 126, 118)"],["rgb(255, 255, 255)","rgb(49, 86, 211)"]]);
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('#workspace-navigation nav a')].map(a=>a.textContent.trim())"),["Dashboard","Settings & help"]);assert.deepEqual(await evaluate("[...document.querySelectorAll('nav[aria-label=\\\"Dashboard views\\\"] a')].map(a=>a.textContent.trim())"),["Projects","Runs","New plan"]);assert.equal(await evaluate("document.querySelector('nav[aria-label=\\\"Dashboard views\\\"] [aria-current=page]').textContent.trim()"),"Projects");await click("Runs");await contains("Recorded executions");assert.ok(!(await text()).includes("Your projects"));await click("Projects");await contains("Your projects");
   await evaluate("[...document.querySelectorAll('nav')].find(x=>x.getAttribute('aria-label')==='Projects pagination').querySelectorAll('button')[1].click()");
   await contains("Seed project 10");
   await evaluate("[...document.querySelectorAll('nav')].find(x=>x.getAttribute('aria-label')==='Projects pagination').querySelectorAll('button')[0].click()");
@@ -162,7 +161,7 @@ try{
   await click("Dismiss");await fill("Type PURGE", "PURGE");await twice("Apply retention policy");await contains("Retention applied:");await click("Dismiss");
   assert.deepEqual(await (await fetch(root+"/api/v1/projects/browser-project")).json(),priorProject);
   console.log("Journal maintenance browser: exact consent, terminal deletion, explicit retention and unchanged project snapshot.");
-  await go("/");await contains("Workspace overview");await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
+  await go("/");await contains("Dashboard");await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
   await evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))");
   const mobileLayout=await evaluate("({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+2&&!e.closest('[class*=overflow]')).slice(0,10).map(e=>[e.tagName,e.className?.baseVal??e.className,Math.round(e.getBoundingClientRect().right)])})");
   assert.ok(mobileLayout.scrollWidth<=mobileLayout.width+2,"narrow viewport overflow "+JSON.stringify(mobileLayout));

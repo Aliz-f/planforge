@@ -60,16 +60,16 @@ async function plan(critic){
   await click("Open roadmap");await contains("Live accepted result");await click("Dismiss");
   const beforeNavigation=await read("/runs?limit=20"),projectBefore=await read("/projects/native-browser");
   await evaluate("[...document.querySelectorAll('#workspace-navigation a')].find(a=>a.getAttribute('href')==='/').click()");
-  await contains("Workspace overview");await contains("Last selected run");
+  await contains("Dashboard");await click("Runs");await contains("Recorded executions");
   const exact="/projects/native-browser/runs/"+rid+"/roadmap";
-  assert.equal(await evaluate("[...document.querySelectorAll('#workspace-navigation a')].find(a=>a.textContent.includes('Project Roadmap')).getAttribute('href')"),exact);
-  await evaluate("[...document.querySelectorAll('#workspace-navigation a')].find(a=>a.getAttribute('href')==="+JSON.stringify(exact)+").click()");
+  assert.ok(await evaluate("[...document.querySelectorAll('main a')].some(a=>a.getAttribute('href')==="+JSON.stringify(exact)+"&&a.textContent==='Open roadmap')"));
+  await evaluate("[...document.querySelectorAll('main a')].find(a=>a.getAttribute('href')==="+JSON.stringify(exact)+").click()");
   await contains("Live accepted result");await contains("Development roadmap");await contains("Critical path:");
   assert.equal(await evaluate("location.pathname"),exact);
   assert.deepEqual(await read("/runs?limit=20"),beforeNavigation,"navigation does not create runs");
   assert.deepEqual(await read("/projects/native-browser"),projectBefore,"navigation does not save revisions");
   assert.equal(await evaluate("document.querySelectorAll('main pre').length"),0,"overview has no raw JSON display");
-  console.log("Completed admission banner and exact last-selected navigation passed without new runs or saves.");
+  console.log("Completed admission banner and exact dashboard run selection passed without new runs or saves.");
   return rid;
 }
 try{

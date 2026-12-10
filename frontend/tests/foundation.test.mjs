@@ -54,3 +54,5 @@ test("unselected workspaces provide read-only selection guidance, not obsolete s
   assert.match(page, /Open run history/);
   assert.match(page, /Open saved projects/);
 });
+
+test("dashboard is the only global task entry and preserves compatibility routes",()=>{const routes=read("src/app/routes.tsx"),sidebar=read("src/components/layout/Sidebar.tsx"),dashboard=read("src/features/workspace/Overview.tsx");assert.match(routes,/path: "planning\/new", Component: WorkspaceOverview/);assert.match(routes,/path: "history", Component: WorkspaceOverview/);assert.doesNotMatch(sidebar,/runPath|selectedProject|Last selected run|CURRENT RUN/);assert.match(sidebar,/label:"Dashboard"/);assert.match(dashboard,/aria-label="Dashboard views"/);assert.match(dashboard,/panel==="projects"/);});
