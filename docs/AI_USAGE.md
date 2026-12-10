@@ -208,3 +208,5 @@ Exact pre-remediation head d85560d529c8813c8af27e47625880ce2bd93a4a passed front
 - 2026-12-10 — ChatGPT checked message candidate CI: 61 frontend unit tests passed; typecheck unused import corrected, new real Vite message assertions passed; measured prior mobile overflow to project name heading and fixed min-width/wrapping without concealing overflow. Full exact-head CI required.
 
 - 2026-12-10 — ChatGPT implemented clickable exact roadmap requirement and knowledge references, stable source numbering, unresolved-state disclosure and accessible read-only inspection; corrected prior saved-project ID-reveal browser target. No runtime, contracts, DB, dependency or private evidence changes. Exact CI pending.
+
+- 2026-12-10 — ChatGPT extended only the native offline browser fixture with actual local knowledge retrieval and exact returned citation. Added browser assertions for numbered source, full provenance, original rationale and unchanged result. Exact CI pending.

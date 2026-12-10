@@ -122,6 +122,10 @@ def native_roadmap(compiled=False):
         for mode, scenario in (("first", "critic_fixed"), ("continuation", "fixed_selection")):
             with local_gateway(scenario) as (gateway, _), socket.socket() as sock:
                 gateway.memory_calls = [("get_project", {})]
+                # Test-only real native local retrieval with an exact returned chunk citation.
+                gateway.rag_queries = [{"query": "SQLite concurrent writes", "top_k": 1}]
+                gateway.rag_cite = True
+                gateway.rag_inline_citation = True
                 if mode == "continuation":
                     # Preserve every existing candidate field; add one requirement/task.
                     candidate = gateway.candidate
