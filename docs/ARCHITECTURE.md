@@ -32,7 +32,7 @@ All native execution is observed by shared middleware, with bounded calls,
 transport and managed lifecycle. The journal captures actual observable spans,
 not hidden reasoning; it is not project memory. Python owns validation,
 publication and final status; Critic mode requires approval of the exact selected
-candidate. Native Architect RAG is implemented and accepted, with observed-source membership bound to the exact candidate. The default local corpus includes installed imports when present; operator-only download is separate from runtime. The standalone persistent project repository is implemented in P03-01 (not wired into agents); MCP, Streamlit and Docker are not implemented. Seven native tools registered by default, eight with Critic (3 supervisor, 2 Architect, 2 Planner; optional Critic delegate). The Critic itself has no tools.
+candidate. Native Architect RAG is implemented and accepted, with observed-source membership bound to the exact candidate. The default local corpus includes installed imports when present; operator-only download is separate from runtime. The standalone persistent project repository is implemented in P03-01 (not wired into agents); Scoped MCP stdio is implemented in #9 (pending acceptance); agent memory integration, Streamlit and Docker are not implemented. Seven native tools registered by default, eight with Critic (3 supervisor, 2 Architect, 2 Planner; optional Critic delegate). The Critic itself has no tools.
 Read [STATUS](STATUS.md) for accepted evidence and current next work.
 
 ## Original future architecture target (historical design)
@@ -225,3 +225,6 @@ The explicit operator importer verifies pinned upstream Git objects and retains 
 
 ## Phase 03.1 standalone project memory boundary
 Separate SQLite repository owns projects and immutable accepted revisions; current pointer and accepted run ID update transactionally. Trusted application supplies validated canonical candidate, capacity and actual observed evidence; repository independently checks structure and stored integrity, not user consent or native execution. No journal read/replay, no extra native tool or model access in 03.1. #9 introduces scoped stdio protocol; #10 integrates trusted application authorization and actual acceptance. See PHASE_03.md and ADR-053.
+
+## Phase 03.2 stdio boundary
+Trusted host -> private selected-project scope -> real MCP SDK Client/stdio -> scoped server -> ProjectRepository. Four discovered project tools; selected-only list/read and exact one-shot create/save grants. No provider key, dotenv, arbitrary file/network tool or agent registration. Trusted host binds exact candidate digest, capacity, run and observed source records; child revalidates before transaction. #10 must establish consent and actual native acceptance before creating the grant. See PHASE_03.md.
