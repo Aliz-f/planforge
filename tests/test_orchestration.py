@@ -43,6 +43,7 @@ class SyntheticGateway:
         self.faults = {}
         self.advisory = False
         self.rag_queries = []
+        self.memory_calls = []
         self.rag_cite = False
         self.rag_tool_schemas = []
         self.advisory_status_calls = 1
@@ -112,6 +113,11 @@ class SyntheticGateway:
         c = self.candidate
         call = None
         text = None
+        if role == "supervisor" and self.memory_calls:
+            if n <= len(self.memory_calls):
+                call = self.memory_calls[n-1]
+            else:
+                n -= len(self.memory_calls)
         if role == "architect" and self.rag_queries:
             if self.rag_cite:
                 for message in messages:
