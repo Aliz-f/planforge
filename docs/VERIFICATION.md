@@ -105,3 +105,7 @@ PR #99 final exact head aa20bfeef988b90f3fd558a027cd48b378b38979 CI 48527219526 
 ## Phase 04.2 integration and Phase 04.3 implementation
 
 PR #100 exact head 83bf989b2885877ffc624ed00dc001630fa8130b CI 48530336138 passed 459 tests in 72.764s; standard merge 924dfa5e4f7a83109bc6a6bd68bf277529313ab3 and retained second parent verified, main CI 48532114269 passed 459 tests. #55 live acceptance deferred per owner to combined Phase 04 testing. #56 PR #101 implementation, exact CI pending. No new provider invocation or user DB access. See PHASE_04_3.md.
+
+## Phase 04 legacy integration and approved web migration
+
+PR #101 exact PR CI 48533905346 passed 463 tests; standard merge 8f60b0ab595ab52000fa3e92d48adb193ab40a80, second parent a3971bcd1b107482a8958dea3b9aa63dc8ef6890. Main CI 48534278164 failed one save/navigation AppTest; preserve failure. Rejected UX draft #103 exact head 476abd5da3cd30ecabe70952cb8316f9bfe16ecc CI 48554564438 completed success, logs: 472 tests in 77.228s, OK. Not merged or accepted visually. Owner approved new 17-screen Figma prototype; not runtime evidence. WEB.0 #104 neutral adapter/projection extraction and readiness correction, no dependency/schema/model changes or assistant live calls. Exact new PR CI and merged-main CI pending. #55/#56 live/browser functional acceptance transfers to WEB.5. See PHASE_04_WEB.md.

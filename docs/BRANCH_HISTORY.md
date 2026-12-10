@@ -80,3 +80,6 @@ PR #99 standard merge 98898191e493931cf8c31a302ae2fb557facb85a; exact retained s
 ## Phase 04.2 integration
 
 PR #100 standard merge 924dfa5e4f7a83109bc6a6bd68bf277529313ab3; exact retained source feat/p04-02-execution-inspector at 83bf989b2885877ffc624ed00dc001630fa8130b is the second parent. PR CI 48530336138 and main CI 48532114269 passed 459 tests. #55 remains open for combined owner browser acceptance. Phase 04.3 starts from this exact main; no source branch deleted.
+
+## Phase 04 replacement preparation
+PR #101 merge 8f60b0ab595ab52000fa3e92d48adb193ab40a80, source second parent a3971bcd1b107482a8958dea3b9aa63dc8ef6890. Exact PR CI 463 passed; main CI 48534278164 failed one UI test. Draft #103 branch feat/p04-frontend-quality at 476abd5da3cd30ecabe70952cb8316f9bfe16ecc passed 472 tests (48554564438) but presentation superseded by approved Figma redesign; not merged. Preserve original branch and commits, no deletion or rewrite. New #104 branch feat/p04-web-foundation from exact main, independent small readiness correction and shared boundary extraction. Integration evidence recorded in PR when available.

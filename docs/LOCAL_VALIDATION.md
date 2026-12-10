@@ -1,4 +1,7 @@
-# Current local validation guide
+# Local validation guide
+
+> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is temporary legacy fallback. Existing native backend and data contracts remain. No custom web service/frontend is runnable yet.
+
 
 Phases 01–03 functional acceptance is complete; no need to rerun successful samples solely for evidence. Historical commands, intermediate failures and earlier acceptance steps remain in the [immutable pre-audit validation log](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/LOCAL_VALIDATION.md).
 
@@ -58,7 +61,7 @@ Use synthetic answers, no credentials. Blank answer/EOF stops; up to two answere
 
 ## Later milestones
 
-Native RAG (#7/#85) and MCP/project memory (#8–10) are accepted; UI (#11/#55/#56) and Docker (#12) remain planned. Use actual implementation/acceptance commands after each is merged. Do not claim project persistence or UI tests before code and evidence exist. See ROADMAP, CONTRACTS and EVALUATION.
+Native RAG (#7/#85) and MCP/project memory (#8–10) are accepted; legacy UI integrated; #104 custom frontend acceptance and Docker remain pending. Use actual implementation/acceptance commands after each is merged. Do not claim project persistence or UI tests before code and evidence exist. See ROADMAP, CONTRACTS and EVALUATION.
 
 ## Standalone retrieval (#6)
 
@@ -212,3 +215,6 @@ Open configured loopback port (default 8501). Projects → Create project, ID p0
 C. Restart app using same env, inspect revision 1 and old run, verify no reconstructed save grant. Continue current revision with capacity 80h, Critic and detailed capture; request: "Continue the saved project. Preserve all prior requirement IDs, descriptions and priorities, architectural decisions, selected architecture pattern and technology stack. Add a new mandatory requirement for task status management (pending, in progress, completed), including unit and integration tests. Update the roadmap within capacity and obtain Critic approval of the final candidate." Review and explicitly save only if complete. Expect base revision 1 and committed revision 2; verify revision 1 unchanged, prior requirements/decisions/pattern/stack retained, new requirement and tasks, compare revisions and planning runs. Inspect linked native read and save journals. Download saved revision 2, both planning journals and both save journals. No additional provider invocation needed to check export or replay. If an operation is unknown/conflict, inspect actual state and do not replay.
 
 D. Check browser resize, keyboard Tab navigation and elapsed display. Retention/deletion: use a disposable terminal journal only, not the acceptance records. Wrong typed ID must not delete; exact confirmation removes only that journal and saved revisions remain. Offline tests already cover conflict, cancellation, clarification and protected records. Do not induce live faults unless needed. Stop app and optionally run CLI --journal-list, --project-show p04-demo --revision 1 and --revision 2 with same environment to compare immutable snapshots. Share exact HEAD, synthetic screenshots and downloaded redacted journals/records, not .env or private data. No claim that all live checks have passed until evidence verified.
+
+## WEB.0 preparation and future acceptance
+Use locked full Python suite and compile checks; tests/test_frontend_boundary.py verifies shared imports do not import Streamlit and legacy shims have same objects. No new provider call necessary. Historical Streamlit procedures above are fallback/evidence, not custom UI acceptance. WEB.1–5 gates in PHASE_04_WEB.md; WEB.5 repeats consolidated synthetic browser workflow with the new routes, exact retained replay and owner-approved two-mode UI. No claim of new local web launcher until implemented. Preserve existing DBs and previous actual evidence.

@@ -64,3 +64,6 @@ Use uv add for new runtime dependencies and uv add --dev for development-only de
 
 ## Expanded roadmap coordination
 Phases 01.7 #51–54 and 02 #6/#7/#85 accepted; pre-Phase 03 audit #88 and Phase 03 #8–10 accepted. Resolve #97 pre-UI audit before starting #11; use accepted separate project/journal stores and scoped MCP contracts. B can curate sources and design UI independently only with explicit coordination. UI consumes shared run manager and journal, not duplicate agent logic. Plan docs are approved targets, not proof of implementation. Every feature PR verifies redaction, bounds, observable evidence and affected UI/storage contracts; do not copy previous assignment code.
+
+## Current frontend migration
+Owner approved Figma redesign (#104, ADR-061). Start each WEB stage from passing current main; preserve rejected #103 source without merging. Python remains uv-only; JS uses npm ci and committed generated package-lock.json once WEB.2 starts. See PHASE_04_WEB.md and WEB_API.md for stage gates. No legacy deletion or claim of UI acceptance until replacement functional parity and owner evidence; CLI and native backend remain stable.
