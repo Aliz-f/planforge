@@ -6,6 +6,7 @@ import streamlit as st
 from planforge.ui.workspace import WorkspaceError
 from planforge.ui.inspection import TERMINAL, mapping, journal_bytes
 from planforge.ui.plan_views import render_plan, plan_delta, visible_diff
+from planforge.ui.presentation import number, plan_stats, recent_stats, bar_chart
 
 
 def operation_notice(result):
@@ -65,6 +66,7 @@ def _idle(workspace):
 
 def projects_page(workspace,command,*,locked):
     st.header("Project workspace")
+    st.caption("Create, inspect and compare immutable project revisions. Continue from the current revision only.")
     idle = not locked and _idle(workspace)
     with st.expander("Create project",expanded=False):
         with st.form("create-project"):
@@ -86,6 +88,11 @@ def projects_page(workspace,command,*,locked):
     if not rows:
         st.info("No saved projects. Create a project, then plan against revision zero.")
         return
+    search=st.text_input("Find project",max_chars=200,key="project-search").casefold()
+    rows=[r for r in rows if not search or search in (r["id"]+" "+r["name"]).casefold()]
+    if not rows:
+        st.info("No matching projects.")
+        return
     labels = {r["id"]:f"{r['name']} · revision {r['revision']}" for r in rows}
     selected = st.selectbox("Saved project",list(labels),format_func=labels.get,key="project-workspace")
     try:
@@ -97,6 +104,10 @@ def projects_page(workspace,command,*,locked):
     except WorkspaceError as exc:
         st.warning(str(exc))
         return
+    a,b,c=st.columns(3)
+    a.metric("Current revision",latest)
+    b.metric("Inspecting revision",revision)
+    c.metric("Saved requirements",len(record["requirements"]))
     st.text(f"Project: {selected} · Revision {revision} of {latest}")
     st.text("Updated: "+record["updated_at"])
     if record.get("run_id"):
@@ -118,8 +129,16 @@ def projects_page(workspace,command,*,locked):
         try:
             left = workspace.query("project_revision",selected,before)
             right = workspace.query("project_revision",selected,after)
-            st.dataframe(plan_delta(left,right),hide_index=True,width="stretch")
-            st.code(visible_diff(left,right),language="diff")
+            delta=plan_delta(left,right)
+            a,b,c=st.columns(3)
+            for col,status in zip((a,b,c),("Added","Changed","Removed")):
+                col.metric(status,sum(x["Change"]==status for x in delta))
+            before_stats,after_stats=plan_stats(left),plan_stats(right)
+            st.table([{"Measure":label,"Before":number(before_stats[key]),"After":number(after_stats[key])}
+                for key,label in (("effort","Effort (h)"),("capacity","Capacity (h)"),("tasks","Tasks"),("requirements","Requirements"))])
+            st.dataframe(delta,hide_index=True,width="stretch")
+            with st.expander("Field-level comparison"):
+                st.code(visible_diff(left,right),language="diff")
         except WorkspaceError as exc:
             st.warning(str(exc))
 
@@ -142,6 +161,7 @@ def _metrics(row):
 
 def history_page(workspace,command,*,locked):
     st.header("Run history and comparison")
+    st.caption("Explore actual retained execution outcomes and compare recorded plans without executing agents.")
     try:
         rows = workspace.query("journal_runs")
         health = workspace.query("journal_health")
@@ -154,10 +174,18 @@ def history_page(workspace,command,*,locked):
     projects = b.multiselect("Project IDs",sorted({r["project_id"] for r in rows if r["project_id"] is not None}))
     modes = c.multiselect("Capture modes",sorted({r["capture_mode"] for r in rows}))
     day = st.text_input("UTC date prefix (YYYY-MM-DD)",max_chars=10)
+    search=st.text_input("Find run or project ID",max_chars=200,key="history-search").casefold()
     rows = [r for r in rows if (not states or r["state"] in states)
             and (not projects or r["project_id"] in projects)
             and (not modes or r["capture_mode"] in modes)
-            and (not day or r["created_at"].startswith(day))]
+            and (not day or r["created_at"].startswith(day))
+            and (not search or search in (r["run_id"]+" "+(r["project_id"] or "")).casefold())]
+    a,b,c=st.columns(3)
+    a.metric("Matching records",len(rows))
+    b.metric("Completed",sum(r["state"]=="completed" for r in rows))
+    c.metric("Terminal records",sum(r["state"] in TERMINAL for r in rows))
+    with st.expander("Outcome distribution"):
+        bar_chart(recent_stats(rows),"State","Runs")
     st.dataframe(rows,hide_index=True,width="stretch")
     terminal = [r for r in rows if r["state"] in TERMINAL]
     labels = {r["run_id"]:f"{r['created_at']} · {r['state']} · {r['run_id'][:12]}" for r in rows}
@@ -199,7 +227,10 @@ def history_page(workspace,command,*,locked):
         except WorkspaceError as exc:
             st.warning(str(exc))
     st.subheader("Local journal retention")
-    st.json(health,expanded=False)
+    st.metric("Journal records",health["runs"])
+    st.metric("Charged storage",number(health["charged_bytes"]/1048576," MiB"))
+    with st.expander("Storage details"):
+        st.json(health,expanded=False)
     st.caption("Retention settings are operator configuration. Apply the current policy explicitly; project revisions are never deleted here.")
     idle = not locked and _idle(workspace)
     with st.form("journal-retention"):

@@ -147,7 +147,8 @@ def _status_panel(workspace):
         if st.button("Cancel run" if state!="waiting_for_input" else "Cancel clarification",
                      key="pf_cancel",disabled=pending or state in ("cancelling","finalizing")):
             _command(workspace,"cancel",row["run_id"])
-    render_inspector(workspace,row["run_id"],namespace="live")
+    if state in ACTIVE or state=="waiting_for_input":
+        render_inspector(workspace,row["run_id"],namespace="live")
     if state in ACTIVE:
         st.info("Execution is managed by the shared runtime. Status refreshes automatically.")
         return
@@ -172,10 +173,12 @@ def _status_panel(workspace):
         return
     if result is None:
         st.warning("Live result is unavailable. Inspect the recorded result in the execution inspector; it is not a live acceptance receipt.")
+        render_inspector(workspace,row["run_id"],namespace="live")
         return
     st.subheader("Planning result")
     if row["journal_status"]=="failed":
         st.error("Journal capture failed. Do not treat this as an accepted plan.")
+        render_inspector(workspace,row["run_id"],namespace="live")
         return
     if state=="completed" and result["status"]=="complete" and result["validation"]["valid"]:
         st.success("Planning completed with the required structural and execution checks.")
@@ -192,6 +195,8 @@ def _status_panel(workspace):
         st.text(result["next_action"])
         for error in result["validation"]["errors"]:
             st.text(error)
+    st.divider()
+    render_inspector(workspace,row["run_id"],namespace="live")
 
 
 def main():
@@ -218,6 +223,9 @@ def main():
     if st.session_state.pf_notice:
         st.info(st.session_state.pf_notice)
     operation_notice(st.session_state.pf_operation)
+    if st.session_state.pf_operation and st.button("Dismiss operation notice",key="pf_dismiss_operation"):
+        st.session_state.pf_operation=None
+        st.rerun()
     settings = workspace.settings
     pending = st.session_state.pf_pending is not None
     phase = st.session_state.pf_phase

@@ -220,3 +220,20 @@ class AppTests(unittest.TestCase):
             next(r for r in at.radio if r.label=="Navigation").set_value("Run history").run()
             self.assertFalse(at.exception,at.exception)
             self.assertTrue(any(x.value=="Compare retained terminal runs" for x in at.subheader))
+
+    def test_dashboard_and_template_do_not_start_execution(self):
+        async def runner(*args,**kwargs):
+            self.fail("Dashboard or template must not dispatch planning")
+        at,worker=self.app(runner)
+        next(r for r in at.radio if r.label=="Navigation").set_value("Overview").run()
+        self.assertFalse(at.exception,at.exception)
+        self.assertTrue(any(x.label=="Retained runs" for x in at.metric))
+        self.button(at,"Open Planner").click().run()
+        self.assertFalse(at.exception,at.exception)
+        self.assertEqual(next(r for r in at.radio if r.label=="Navigation").value,"Planner")
+        next(x for x in at.selectbox if x.label=="Example request").set_value("Booking API")
+        self.button(at,"Load template").click().run()
+        self.assertFalse(at.exception,at.exception)
+        self.assertIn("appointment booking",at.text_area[0].value)
+        self.assertEqual(next(x for x in at.number_input if x.label=="Available effort (hours)").value,60)
+        self.assertEqual(worker.query("journal_runs"),[])
