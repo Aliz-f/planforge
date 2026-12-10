@@ -44,6 +44,7 @@ class ProjectReadSession:
         self._busy = False
         self._closed = False
         self._loaded = None
+        self._receipts = {}
 
     @property
     def loaded_record(self):
@@ -53,16 +54,27 @@ class ProjectReadSession:
     def close(self):
         self._closed = True
         self._loaded = None
+        self._receipts.clear()
+
+    def dispatch_error(self, name):
+        if self._closed:
+            return "memory_session_closed"
+        if name not in READ_TOOLS:
+            return "memory_read_not_allowed"
+        if name in self._attempted:
+            return "memory_read_already_attempted"
+        if self._busy:
+            return "memory_read_busy"
+        return None
+
+    def receipt(self, name):
+        """Actual host-observed protocol result and model projection, detached."""
+        return deepcopy(self._receipts.get(name))
 
     async def _read(self, name):
-        if self._closed:
-            return _failure("memory_session_closed")
-        if name not in READ_TOOLS:
-            return _failure("memory_read_not_allowed")
-        if name in self._attempted:
-            return _failure("memory_read_already_attempted")
-        if self._busy:
-            return _failure("memory_read_busy")
+        error = self.dispatch_error(name)
+        if error is not None:
+            return _failure(error)
         self._attempted.add(name)
         self._busy = True
         try:
@@ -70,20 +82,23 @@ class ProjectReadSession:
             response = await self._client.call(name,args)
             if self._closed:
                 return _failure("memory_session_closed")
-            if not response["ok"]:
-                return response
-            if name == "get_project":
-                record = response["data"]
-                data = {k:v for k,v in record.items()
-                        if k not in ("knowledge_sources","run_id")}
-            else:
-                data = [{k:v for k,v in row.items() if k != "run_id"}
-                        for row in response["data"]]
-            projected = {"ok":True,"data":data,"error_code":None}
-            if len(_encode(projected)) > self._max_chars:
-                return _failure("memory_context_too_large")
-            if name == "get_project":
-                self._loaded = deepcopy(record)
+            projected = response
+            if response["ok"]:
+                if name == "get_project":
+                    record = response["data"]
+                    data = {k:v for k,v in record.items()
+                            if k not in ("knowledge_sources","run_id")}
+                else:
+                    data = [{k:v for k,v in row.items() if k != "run_id"}
+                            for row in response["data"]]
+                projected = {"ok":True,"data":data,"error_code":None}
+                if len(_encode(projected)) > self._max_chars:
+                    projected = _failure("memory_context_too_large")
+                elif name == "get_project":
+                    self._loaded = deepcopy(record)
+            self._receipts[name] = {"arguments":deepcopy(args),
+                "protocol_ok":response["ok"],"protocol_error_code":response["error_code"],
+                "response":deepcopy(projected)}
             return projected
         finally:
             self._busy = False

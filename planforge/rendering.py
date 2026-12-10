@@ -39,6 +39,10 @@ def render_markdown(result: PlanResult) -> str:
         f"- Available capacity: {hours(validation['capacity_hours'])}",
         f"- Estimated effort: {hours(validation['total_hours'])}",
     ]
+    if result.get("project_id") is not None:
+        lines += [f"- Selected project: {plain(result['project_id'])}"]
+        if "base_revision" in result:
+            lines += [f"- Loaded base revision: {result['base_revision']} (not saved)"]
     if result.get("clarification_rounds") or result.get("clarification_questions"):
         lines += [f"- Answered clarification rounds: {result.get('clarification_rounds', 0)}",
                   "- Execution trace covers this planning turn only."]

@@ -158,6 +158,7 @@ class RetrievedChunk(TypedDict):
 class PlanResult(TypedDict):
     status: Status
     project_id: str | None
+    base_revision: NotRequired[int]
     requirements: list[Requirement]
     assumptions: list[str]
     architecture: Architecture | None

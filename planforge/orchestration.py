@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 from functools import partial
+from contextlib import AsyncExitStack
 from typing import cast
 
 from planforge.agents import SUPERVISOR, CRITIC_TOOL, build_agents
@@ -21,6 +22,8 @@ from planforge.schemas import (
 )
 from planforge.validation import validate_plan
 from planforge.provider_transport import ProviderPolicy
+from planforge.memory import _id, ProjectError
+from planforge.project_read import open_project_read_session, READ_TOOLS
 
 
 def _result(status: Status, capacity, reason, next_action, *, state=None, validation=None,
@@ -54,6 +57,10 @@ def _result(status: Status, capacity, reason, next_action, *, state=None, valida
         "critic_review": state.review_for(candidate) if state and candidate and status == "complete" and critic_requested else None,
         "risk_register": analyze_risks(candidate, capacity, known_source_ids=state.candidate_source_ids(candidate) if state else frozenset()) if candidate and status == "complete" and validation and validation["valid"] else [],
     }
+    if state is not None and state.project_id is not None:
+        result["project_id"] = state.project_id
+        if state.memory_baseline is not None:
+            result["base_revision"] = state.memory_baseline["revision"]
     if state is not None and candidate is not None and status == "complete":
         sources = state.candidate_source_records(candidate)
         if sources:
@@ -117,16 +124,29 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                    settings: Settings, *, capacity_hours: Number | None = None,
                    clarification_history: list[list[ClarificationAnswer]] | None = None,
                    critic_enabled: bool = False, run_context: ExecutionCapture | None = None) -> PlanResult:
-    """Run one new-project request with application-owned capacity and limits.
+    """Run one planning request with application-owned capacity and limits.
 
     The supervisor chooses native specialist tools; middleware enforces a
     shared budget across nested calls. No live call for invalid input.
     """
     preflight = partial(_result, critic_requested=critic_enabled is True)
     capacity = validate_plan([], capacity_hours)["capacity_hours"]
-    if project_id is not None or allow_save is not False:
-        return preflight("incomplete", capacity, "Project persistence is not implemented yet.",
-                       "Start a new project without saving.")
+    if allow_save is not False:
+        return preflight("incomplete", capacity, "Saving requires separate trusted approval.",
+                       "Plan without saving.")
+    if project_id is not None:
+        try:
+            _id(project_id)
+        except ProjectError:
+            return preflight("incomplete",capacity,"Invalid selected project.","Select a valid project.")
+        if _contains_key(project_id,settings):
+            return preflight("incomplete",capacity,"Unsafe selected project.","Select a valid project.")
+        if run_context is None or run_context.record.get("project_id") != project_id:
+            return preflight("incomplete",capacity,"Selected project requires managed journal context.",
+                             "Use the trusted project workspace.")
+        if clarification_history is not None:
+            return preflight("incomplete",capacity,"Selected-project interactive clarification is not enabled.",
+                             "Supply complete continuation constraints.")
     if not isinstance(request, str) or not request.strip():
         return preflight("incomplete", capacity, "A project request is required.", "Describe the project.")
     if len(request) > settings.max_input_chars:
@@ -159,12 +179,29 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
     state = RunState(max_tool_calls=settings.max_tool_calls,
                      max_revisions=settings.max_revisions, timeout=settings.run_timeout_seconds,
                      critic_enabled=critic_enabled is True, review_context=review_context, secret=settings.api_key,
-                     capture=run_context, max_model_turns=settings.max_model_turns, rag_top_k=settings.rag_top_k)
+                     capture=run_context, max_model_turns=settings.max_model_turns, rag_top_k=settings.rag_top_k,
+                     project_id=project_id)
     policy = ProviderPolicy(state,settings)
     state.provider_policy = policy
     try:
         # The validated provider factory and SDK are used only after preflight.
-        async with asyncio.timeout(settings.run_timeout_seconds):
+        async with asyncio.timeout(settings.run_timeout_seconds), AsyncExitStack() as stack:
+            if project_id is not None:
+                remaining = settings.max_input_chars-len(request)
+                if remaining < 1:
+                    return finish("incomplete",capacity,"No context budget for selected project.",
+                                  "Shorten the request.",state=state)
+                discovery = {"stage":"mcp_discovery","protocol":"mcp_stdio"}
+                run_context.emit("feedback",status="started",payload=discovery,metadata=discovery)
+                try:
+                    state.project_read_session = await stack.enter_async_context(
+                        open_project_read_session(settings,project_id,max_context_chars=remaining))
+                except Exception:
+                    run_context.emit("feedback",status="error",payload=discovery,metadata=discovery)
+                    return finish("error",capacity,"Selected project MCP discovery failed.",
+                                  "Inspect local project storage and retry.",state=state)
+                discovery = {**discovery,"read_tools":list(READ_TOOLS)}
+                run_context.emit("feedback",status="ok",payload=discovery,metadata=discovery)
             middleware = [ObserveAgents(state), BoundTools(state), BoundModelTurns(state)]
             if run_context is not None:
                 middleware.insert(1, JournalFunctionBoundary(state))
@@ -179,12 +216,15 @@ async def run_plan(request: str, project_id: str | None, allow_save: bool,
                                   revision_provider=lambda: (state.latest_review[0] if state.latest_review
                                       and state.latest_review[1]['verdict']=='revise' else None),
                                   clarification_enabled=history is not None, critic_enabled=critic_enabled is True,
-                                  **({"proposal_observer":run_context.proposal} if run_context is not None else {}))
+                                  **({"proposal_observer":run_context.proposal} if run_context is not None else {}),
+                                  **({"project_read_session":state.project_read_session} if project_id is not None else {}))
             data = {"request": request}
             mode = ""
             if history is not None:
                 mode = f"\nInteractive clarification rounds remaining: {MAX_ROUNDS - len(history)}."
                 data["clarification_history"] = history
+            if project_id is not None:
+                mode += "\nSelected-project continuation: load the selected project using get_project before any specialist delegation."
             if critic_enabled is True:
                 mode += "\nIndependent Critic review is required for completion."
             prompt = ("Trusted application capacity (hours): " + str(capacity) + mode
