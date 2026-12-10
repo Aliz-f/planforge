@@ -1,6 +1,6 @@
 # Phase 04 replacement — Figma-approved custom web application
 
-Owner approved the Figma design 2026-12-10. Issue #104; WEB.0–4 accepted; owner WEB.5E acceptance verified, WEB.5F retirement implemented and final integration pending. ADR-061 supersedes Streamlit as the target; existing CLI, native agents, deterministic planning, RAG, MCP, RunManager and both SQLite stores remain authoritative.
+Owner approved the Figma design 2026-12-10. Issue #104; WEB.0–5 accepted; owner WEB.5E and final WEB.5F/G retirement/integration passed. ADR-061 supersedes Streamlit as the target; existing CLI, native agents, deterministic planning, RAG, MCP, RunManager and both SQLite stores remain authoritative.
 
 ## Baseline and integration
 
@@ -118,3 +118,8 @@ See [PRE_DOCKER_AUDIT.md](PRE_DOCKER_AUDIT.md) for phase inventory, confirmed fi
 ### WEB.5E/F cutover candidate — 2026-12-11
 
 Owner actual browser planning/saves and recorded-pair readback/CLI/export/comparison passed at 86904d7; explicit qualification: no second pre-save helper observation. WEB.5F removes Streamlit launcher, dependency, config, shims and AppTest only; retains shared backend test coverage and React Chromium regressions. See [WEB5_ACCEPTANCE.md](WEB5_ACCEPTANCE.md). Exact final PR and merged-main CI remain mandatory before Phase 05.
+
+
+### Final WEB.5 integration — 2026-12-11
+
+WEB.5 accepted on 2026-12-11: [PR #117](https://github.com/Aliz-f/planforge/pull/117) standard merge `4d325bf6300fec4f9344d594090b12a9dd5fb3b5`, exact retained second parent `9c66e273f6e5861c317a61b220163d472fd68aa1`, identical tree `1733f132a0db13cd3027f99763f5521832c40186`. Exact PR [Python 48675733371](https://github.com/Aliz-f/planforge/actions/runs/48675733371), [frontend 48675733047](https://github.com/Aliz-f/planforge/actions/runs/48675733047), [advisories 48675733015](https://github.com/Aliz-f/planforge/actions/runs/48675733015) and merged-main [Python 48676148184](https://github.com/Aliz-f/planforge/actions/runs/48676148184), [frontend 48676148241](https://github.com/Aliz-f/planforge/actions/runs/48676148241), [advisories 48676148247](https://github.com/Aliz-f/planforge/actions/runs/48676148247) all passed: 489 Python (main 80.425s), 67 JS tests, actual Vite/compiled Chromium, native loopback MCP and restart, lock/OpenAPI/import checks. Owner real Lehmus browser R1/R2 and recorded-pair verification, exact consent and save, immutable R1, additive R2, CLI parity, historical authority absent, browser inspection and 15 exports separately verified. Second pre-save helper observation was missed and remains explicitly false. Streamlit retired; 10 packages removed by uv, no retained version changes; 7 obsolete AppTests removed and shared tests retained. #116/#104/#55/#56 closed completed. Source branch `feat/web5-frontend-acceptance` retained unchanged. No private data committed. Phase 05 #12 is next; no Docker implementation yet.

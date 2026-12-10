@@ -9,7 +9,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | 01.7 | Accepted | Execution journal, run controls, native tools | #51–54 and #71 integrated; PR #76 302 tests; standard and targeted live gates passed |
 | 02 | Accepted | RAG knowledge and retrieval | #6/#7/#85 accepted; PR #86, 357 tests, 748 docs/11,942 chunks, 90% Hit@5, native live passed |
 | 03 | #88 consistency audit accepted | MCP + SQLite durable project memory | #8/#9/#10 accepted; PR #95, 428 tests and live revision history |
-| 04 | After 01.7/02/03 | Figma-approved React + FastAPI workspace | WEB.0–4 accepted; WEB.5 owner evidence passed, legacy retirement implemented; integration pending |
+| 04 | Accepted | Figma-approved React + FastAPI workspace | WEB.0–5 accepted; PR #117 exact PR/main CI, owner live/restart/save/export/CLI parity; Streamlit retired |
 | 05 | After 04 | Docker and both databases volume | Not started |
 | 06 | After integration | Operational/security/semantic evaluation | Not started |
 | 07 | After 06 | Report, agent table, submission | Not started |
@@ -71,12 +71,12 @@ See [PHASE_04_WEB.md](PHASE_04_WEB.md) for active staged plan (#104); [PHASE_04.
 - [x] WEB.2 #110/#111: imported design, locked frontend, typed API and real Workspace; exact PR and merged-main CI passed, #110 closed. See [workspace handover](WEB2_WORKSPACE.md).
 - [x] WEB.3 #112/#113: eight exact execution views, live/replay and explicit controls; exact PR and merged-main CI passed, #112 closed. See [execution handover](WEB3_EXECUTION.md).
 - [x] WEB.4 #114/#115 Project Roadmap, seven real views, native save and immutable revision comparison accepted on exact PR/main CI. See [roadmap handover](WEB4_ROADMAP.md).
-- [ ] WEB.5 #116 Owner E2E evidence verified, Streamlit retired; exact final integration pending; then #12. See [WEB5 acceptance plan](WEB5_ACCEPTANCE.md).
+- [x] WEB.5 #116 Owner E2E evidence verified, Streamlit retired, PR #117 merged and exact PR/main CI passed; #116/#104/#55/#56 closed; then #12. See [WEB5 acceptance plan](WEB5_ACCEPTANCE.md).
 
 Historical legacy milestones:
 - [x] 04.1 #11 interactive app shell and shared run controls. PR #99, 451 PR/main tests and actual browser run; manual post-fix timing/layout/keyboard checks carried into #55.
-- [ ] 04.2 #55 real-time agent activity, conversation/tool inspector, feedback/revisions, metrics and replay. PR #100 merged; 459 exact PR/main tests. Combined owner browser acceptance pending.
-- [ ] 04.3 #56 project workspace, run history, plan views, comparisons, explicit save/continuation and safe exports. PR #101 integrated; exact PR CI 463 passed; main CI failed one AppTest. Functional acceptance transfers to WEB.5.
+- [x] 04.2 #55 real-time agent activity, conversation/tool inspector, feedback/revisions, metrics and replay. PR #100 historical; combined React browser acceptance in WEB.5 / PR #117, closed.
+- [x] 04.3 #56 project workspace, run history, plan views, comparisons, explicit save/continuation and safe exports. PR #101 historical; final React functional acceptance in WEB.5 / PR #117, closed (historical AppTest failure preserved in evidence).
 ## Phase 05
 - [ ] Multi-stage locked npm frontend build + uv Python runtime, Compose, same-origin localhost port, both DBs volume.
 - [ ] Fresh build, VPN connectivity, restart/recreate persistence for both databases, interrupted-run reconciliation.
