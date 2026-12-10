@@ -53,7 +53,7 @@ async function read(path){const r=await fetch(root+"/api/v1"+path);assert.equal(
 async function plan(critic){
   await contains("Native browser project · current revision");await fill("Goal, mandatory features and constraints",critic?"Plan a task manager project":"Add search tasks to the saved project");await fill("Available effort (hours)","10");
   await checked("Independent review",critic);
-  await twice("Generate plan");await contains("Request admitted. Run ");await click("Open execution");const path=await evaluate("location.pathname"),rid=path.split("/")[4];
+  await twice("Generate plan");await contains("Open execution");await click("Open execution");const path=await evaluate("location.pathname"),rid=path.split("/")[4];
   await click("Dismiss");await until(async()=>{const r=await read("/runs/"+rid);return r.result?.status==="complete"&&!r.live_pending&&r.save_available;},"native accepted result",30000);
   await go("/projects/native-browser/runs/"+rid+"/roadmap");
   await contains("Live accepted result");await contains("Development roadmap");await contains("Critical path:");

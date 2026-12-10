@@ -103,7 +103,7 @@ try{
   await go(standaloneRun+"/overview");await contains("Recorded state: incomplete");await contains("Retained settled record");await contains("Agent collaboration map");await contains("RequirementsEngineer");await contains("Agent activity");
   await click("Event stream");await contains("matching loaded records");await until(async()=>await evaluate("document.querySelector('ol button')!==null"),"retained events");
   await evaluate("document.querySelector('ol button').click()");await contains("Captured payload (inert)");await capture("03-events");
-  await click("Messages");await contains("Observable message records");await capture("04-messages");
+  await click("Messages");await contains("Observable message records");await contains("Selected message");assert.equal(await evaluate("document.querySelectorAll('main pre').length"),1,"only selected diagnostic envelope remains");await click("Raw JSON");await contains("Selected message");await click("Readable");await capture("04-messages");
   await click("Tools & knowledge");await contains("Native tool calls");await contains("Knowledge and MCP evidence");await contains("search_knowledge");await evaluate("[...document.querySelectorAll('button')].find(x=>x.textContent.includes('search_knowledge')).click()");await contains("Actual captured envelope");await contains("test-chunk");await contains("Captured excerpt");await contains("<img data-planforge-probe");assert.equal(await evaluate("document.querySelector('[data-planforge-probe]')===null&&window.__planforgeProbe===undefined"),true,"untrusted retrieval text remains inert");await capture("05-tools");
   await click("Changes & review");await contains("Recorded artifacts and exact references");
   const beforeArtifact=await evaluate("[...document.querySelectorAll('main select')][0].options[1].value");await fill("Before",beforeArtifact);
@@ -112,7 +112,7 @@ try{
   await click("Metrics");await contains("Usage coverage");await contains("Charged budgets and settings");await capture("07-metrics");
   await click("Export & capture");await contains("Capture information");await capture("08-export");await until(async()=>await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Download JSON'&&!b.disabled)"),"terminal export enabled");
   await click("Download JSON");const runId=standaloneRun.split("/")[2];const downloaded=await until(async()=>await readFile(join(downloads,"planforge-"+runId+".json"),"utf8"),"actual journal download");assert.equal(downloaded,await (await fetch(root+"/api/v1/runs/"+runId+"/export?format=json")).text());
-  await click("Live");await contains("Live execution observation");await contains("Recorded state: incomplete");
+  await click("Live");await contains("Execution incomplete");await contains("Recorded state: incomplete");
   assert.ok((await text()).includes("Cursor after #"));
   await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
   assert.ok(await evaluate("document.documentElement.scrollWidth<=window.innerWidth+2"),"execution narrow viewport overflow");await capture("mobile-execution",390,844);

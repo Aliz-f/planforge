@@ -139,3 +139,14 @@ export function knowledgeEvidence(events:readonly JournalEvent[]){
 export function mcpDiscovery(events:readonly JournalEvent[]){
   return events.filter(e=>e.kind==="feedback"&&metadata(e.payload).stage==="mcp_discovery"&&metadata(e.payload).protocol==="mcp_stdio");
 }
+
+// Readable projections only; never decode an arbitrary JSON string or infer a role.
+export function durationLabel(value:unknown):string{
+  return typeof value==="number"&&Number.isFinite(value)&&value>=0?(value>=1000?(value/1000).toFixed(2)+" s":value+" ms"):"Unavailable";
+}
+export function messageExcerpt(value:unknown):string{
+  if(typeof value==="string")return value;
+  if(Array.isArray(value))return value.map(messageExcerpt).filter(Boolean).join("\n");
+  if(isObject(value)){if(typeof value.text==="string")return value.text; if(typeof value.content==="string")return value.content; if(Array.isArray(value.contents))return messageExcerpt(value.contents);}
+  return "";
+}
