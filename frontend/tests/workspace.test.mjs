@@ -58,12 +58,12 @@ test("lost start response survives navigation; read-only reconcile before explic
 });
 test("unknown creation cannot replay; exact read before explicit release",async()=>{
   let calls=0;
-  const api={workspace:async()=>info,runs:async()=>[],project:async()=>{throw new ApiFailure(404,"not_found","missing");},createProject:async()=>{calls++;return {...created,status:"unknown"};}};
+  const api={workspace:async()=>info,runs:async()=>[],run:async journalId=>{assert.equal(journalId,"journal");return {run:{run_id:journalId,project_id:"new",state:"failed",outcome:"error"}};},project:async()=>{throw new ApiFailure(404,"not_found","missing");},createProject:async()=>{calls++;return {...created,status:"unknown"};}};
   const coordinator=new WorkspaceCommands(api,()=>id);
   const body={project_id:"new",name:"New",capture_mode:"metadata"};
   await coordinator.create(body);assert.equal(coordinator.snapshot().phase,"unknown");
   coordinator.acknowledgeUnknown();await coordinator.create(body);await coordinator.retrySameStart();assert.equal(calls,1);
-  await coordinator.reconcile();assert.equal(coordinator.snapshot().reconciliation.project,null);
+  await coordinator.reconcile();assert.equal(coordinator.snapshot().reconciliation.project,null);assert.equal(coordinator.snapshot().operation.journal_run_id,"journal");assert.equal(coordinator.snapshot().reconciliation.journal.run.state,"failed");
   await coordinator.create(body);assert.equal(calls,1);coordinator.acknowledgeUnknown();assert.equal(coordinator.snapshot().phase,"idle");
 });
 test("committed create preserves actual operation and prevents duplicate submission",async()=>{

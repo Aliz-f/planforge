@@ -1,19 +1,19 @@
 import {ApiFailure,newSubmissionId,PlanForgeApi} from "../../api/client.ts";
-import type {CreateProject,Start,Accepted,ProjectOperation,ProjectDetails,RunSummary,WorkspaceLimits} from "../../api/generated.ts";
+import type {CreateProject,Start,Accepted,ProjectOperation,ProjectDetails,RunSummary,RunDetails,WorkspaceLimits} from "../../api/generated.ts";
 import type {WorkspaceInfo} from "../../api/client.ts";
 import {conforms} from "../../api/validation.ts";
 import {schemas} from "../../api/generated.ts";
 
 export type PlanningDraft=Omit<Start,"submission_id">;
 type Intent={kind:"start";body:Start}|{kind:"create";body:CreateProject};
-type Reconciliation={idle:boolean;project:ProjectDetails|null;runs:RunSummary[];observed:boolean};
+type Reconciliation={idle:boolean;project:ProjectDetails|null;runs:RunSummary[];journal:RunDetails|null;observed:boolean};
 export type CommandState=
   |{phase:"idle"}
   |{phase:"pending";kind:Intent["kind"]}
   |{phase:"accepted";run:Accepted;projectId:string|null}
   |{phase:"operation";operation:ProjectOperation}
   |{phase:"rejected";message:string}
-  |{phase:"unknown";kind:Intent["kind"];message:string;reconciliation:Reconciliation|null;checking:boolean};
+  |{phase:"unknown";kind:Intent["kind"];message:string;operation?:ProjectOperation;reconciliation:Reconciliation|null;checking:boolean};
 
 export function planningBody(input:{request:string;hours:string;critic:boolean;interactive:boolean;capture:"detailed"|"metadata";projectId:string|null},limits:WorkspaceLimits):PlanningDraft|null {
   const request=input.request,capacity_hours=Number(input.hours);
@@ -64,7 +64,7 @@ export class WorkspaceCommands {
         this.#intent=null;this.#set({phase:"accepted",run,projectId:intent.body.project_id??null});
       }else{
         const operation=await this.api.createProject(intent.body);
-        if(operation.status==="unknown"){this.#set({phase:"unknown",kind:"create",message:"Project creation outcome is unknown. Inspect the exact project and journal before another command.",reconciliation:null,checking:false});return;}
+        if(operation.status==="unknown"){this.#set({phase:"unknown",kind:"create",operation,message:"Project creation outcome is unknown. Inspect the exact project and journal before another command.",reconciliation:null,checking:false});return;}
         this.#intent=null;this.#set({phase:"operation",operation});
       }
     }catch(error){
@@ -81,11 +81,17 @@ export class WorkspaceCommands {
       const info:WorkspaceInfo=await this.api.workspace();
       const id=intent.body.project_id??null;
       const runs=await this.api.runs({limit:20,...(id?{project_id:id}:{})});
-      let project:ProjectDetails|null=null;
+      let project:ProjectDetails|null=null,journal:RunDetails|null=null;
       if(intent.kind==="create"){
         try{project=await this.api.project(intent.body.project_id);}catch(error){if(!(error instanceof ApiFailure)||error.status!==404)throw error;}
       }
-      this.#set({...state,checking:false,reconciliation:{idle:info.idle,project,runs,observed:true}});
+      if(state.operation){
+        try{
+          journal=await this.api.run(state.operation.journal_run_id);
+          if(journal.run.project_id!==state.operation.project_id)throw new ApiFailure(0,"identity_mismatch","Operation journal identity mismatch.");
+        }catch(error){if(!(error instanceof ApiFailure)||error.status!==404)throw error;}
+      }
+      this.#set({...state,checking:false,reconciliation:{idle:info.idle,project,runs,journal,observed:true}});
     }catch(error){this.#set({...state,checking:false,reconciliation:null,message:"Reconciliation unavailable. "+errorMessage(error)});}
   }
   retrySameStart():Promise<void>{

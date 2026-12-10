@@ -68,7 +68,7 @@ See [PHASE_04_WEB.md](PHASE_04_WEB.md) for active staged plan (#104); [PHASE_04.
 - [x] WEB.0 preparation: #105 merged, exact PR/main CI 465 tests, source retained and identical tree verified.
 - [x] WEB.1 FastAPI single owner, local security, commands/queries and live cursor stream; #106 merged, exact PR/main CI 472 tests, generated schema verified.
 - [x] Pre-WEB.2 audit #108/#109: exact PR and merged-main CI, schema equality, retained source ref; #108 closed. See [audit](PRE_WEB2_AUDIT.md).
-- [ ] WEB.2 #110 React/TypeScript shell, routes, project/library/request flow and locked frontend. A/B export and static audit complete; C/D source, lock, generated client, secure proxy and offline actual HTTP tests passed on draft. E real Workspace pending. See [import audit](WEB2_FRONTEND_IMPORT.md).
+- [ ] WEB.2 #110 React/TypeScript shell, routes, project/library/request flow and locked frontend. A/B export and static audit complete; C/D source, lock, generated client, secure proxy and offline actual HTTP tests passed on draft. E real Workspace and actual offline Chromium checks passed; final exact PR/main CI and merge gate remain. See [workspace handover](WEB2_WORKSPACE.md).
 - [ ] WEB.3 Execution Studio, all evidence drill-downs and live/replay.
 - [ ] WEB.4 Project Roadmap, task/coverage/architecture/risk views, revisions and exports.
 - [ ] WEB.5 E2E acceptance, cutover and remove temporary Streamlit; then #12.
