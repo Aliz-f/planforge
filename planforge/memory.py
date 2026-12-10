@@ -208,7 +208,7 @@ def _schema(db):
     version = db.execute("PRAGMA user_version").fetchone()[0]
     identity = db.execute("PRAGMA application_id").fetchone()[0]
     objects = {(row["type"],row["name"]):row["sql"] for row in db.execute(
-        "SELECT type,name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'")}
+        "SELECT type,name,sql FROM sqlite_master WHERE name NOT GLOB 'sqlite_*'")}
     return identity,version,objects
 
 

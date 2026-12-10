@@ -6,6 +6,8 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import subprocess
+import sys
 import tempfile
 from threading import Barrier
 import unittest
@@ -306,3 +308,29 @@ class MemoryTests(unittest.TestCase):
         self.path.unlink()
         self.error("database_error",self.repo.list)
         self.assertFalse(self.path.exists())
+
+    def test_persistence_across_separate_python_process(self):
+        self.repo.create("p1","One")
+        original = self.save()
+        child = """import json, sys
+from pathlib import Path
+from planforge.memory import ProjectRepository
+repo = ProjectRepository(Path(sys.argv[1]))
+old = repo.get("p1")
+candidate = {k:old[k] for k in ("requirements","assumptions","architecture","tasks","deferred_requirements","decisions")}
+candidate["decisions"].append("Updated in separate process")
+new = repo.save("p1",old["revision"],candidate,capacity_hours=12,run_id="2"*32)
+print(json.dumps({"old":old,"new":new}))
+"""
+        completed = subprocess.run([sys.executable,"-c",child,str(self.path)],
+                                   check=True,capture_output=True,text=True,timeout=10)
+        values = json.loads(completed.stdout)
+        self.assertEqual(values["old"],original)
+        self.assertEqual(values["new"]["revision"],2)
+        self.assertEqual(values["new"],self.repo.get("p1"))
+        self.assertEqual(self.repo.get_revision("p1",1),original)
+
+    def test_schema_prefix_is_not_a_wildcard(self):
+        with sqlite3.connect(self.path) as db:
+            db.execute("CREATE TABLE sqliteX_extra (id INTEGER)")
+        self.error("incompatible_schema",self.repo.list)
