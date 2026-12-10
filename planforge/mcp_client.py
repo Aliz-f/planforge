@@ -1,4 +1,4 @@
-"""Trusted host-side MCP stdio lifecycle; not registered with agents yet."""
+"""Trusted host-side MCP stdio lifecycle; agent reads use the scoped adapter."""
 from __future__ import annotations
 
 from contextlib import AsyncExitStack, asynccontextmanager
@@ -14,7 +14,7 @@ from mcp.client.stdio import get_default_environment
 from planforge.config import ROOT
 from planforge.memory import ProjectError, _safe
 from planforge.mcp_contract import (MAX_SCOPE_BYTES, MCPBoundaryError, TOOL_NAMES,
-    argument_error, build_scope, canonical, checked_response, failure)
+    argument_error, build_scope, canonical, checked_response, failure, tool_schemas)
 
 
 @dataclass(frozen=True)
@@ -40,10 +40,12 @@ class ProjectMCPClient:
         try:
             result = await self._client.list_tools()
             if (result.next_cursor is not None or len(result.tools)!=len(TOOL_NAMES)
-                    or {tool.name for tool in result.tools}!=set(TOOL_NAMES)):
+                    or {tool.name:tool.input_schema for tool in result.tools}!=tool_schemas()):
                 raise MCPBoundaryError("invalid_response")
             self._tools = result.tools
             return list(self._tools)
+        except MCPBoundaryError:
+            raise
         except Exception:
             raise MCPBoundaryError("protocol_error") from None
 
@@ -59,7 +61,7 @@ class ProjectMCPClient:
             # Use underlying SDK session once. No high-level claim/input or
             # header-mismatch re-list/retry loop for mutation requests.
             result = await self._client.session.call_tool(name,args,read_timeout_seconds=8)
-            return checked_response(name,result,self._selected,self._secret)
+            return checked_response(name,result,self._selected,self._secret,arguments=args)
         except ProjectError as exc:
             return failure(exc.code)
         except Exception:

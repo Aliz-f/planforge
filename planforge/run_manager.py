@@ -193,6 +193,12 @@ class RunManager:
             return row["run_id"]
         return None
 
+    def _capture_mode(self,capture_mode):
+        mode = self.settings.journal_mode if capture_mode is None else capture_mode
+        if mode not in ("detailed","metadata") or (self.settings.journal_mode=="metadata" and mode!="metadata"):
+            raise ManagerError("Operator policy restricts journal capture")
+        return mode
+
     def _new_session(self,request,options,parent):
         if not isinstance(options,RunOptions) or type(options.critic_enabled) is not bool or type(options.interactive) is not bool:
             raise ManagerError("Invalid trusted run options")
@@ -205,9 +211,7 @@ class RunManager:
                 raise ManagerError("Selected-project interactive clarification is not supported")
         if not isinstance(request,str) or len(request)>128000:
             raise ManagerError("Request is not bounded text")
-        mode = options.capture_mode or self.settings.journal_mode
-        if mode not in ("detailed","metadata") or (self.settings.journal_mode=="metadata" and mode!="metadata"):
-            raise ManagerError("Operator policy restricts journal capture")
+        mode = self._capture_mode(options.capture_mode)
         # Waiting sessions release the execution slot but still retain bounded
         # input/history in memory. Cap all live sessions as well as FIFO jobs.
         if len(self._sessions)>=1+self.settings.max_queued_runs:
@@ -358,13 +362,15 @@ class RunManager:
         finally:
             self._memory_task = None
 
-    async def create_project(self,project_id,name):
+    async def create_project(self,project_id,name,*,capture_mode=None):
         self._memory_admission()
+        mode = self._capture_mode(capture_mode)
         try:
             _safe([_id(project_id),_name(name)],self.settings.api_key)
         except ProjectError:
             raise ManagerError("Invalid project ID or name") from None
-        return await self._run_memory_operation(project_id=project_id,approved=True,create_name=name)
+        return await self._run_memory_operation(project_id=project_id,approved=True,
+            create_name=name,capture_mode=mode)
 
     async def save_project_plan(self,run_id,*,approved):
         self._memory_admission()

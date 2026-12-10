@@ -14,6 +14,7 @@ from planforge.orchestration import run_plan
 from planforge.run_manager import RunManager, RunOptions, ManagerError
 from planforge.journal import new_id
 from planforge.journal_store import JournalStore
+from planforge.memory import ProjectRepository, ProjectError
 from planforge.rendering import render_markdown
 
 SAMPLE_REQUEST = (
@@ -107,12 +108,22 @@ async def _managed_plan(request,capacity,settings,*,critic_enabled=False,
 
 
 async def _project_command(settings,args):
+    # Read-only project inspection is independent of the execution lease and
+    # never initializes the DB or recovers/interferes with another manager.
+    if args.project_list or args.project_show is not None:
+        try:
+            repo = ProjectRepository.from_settings(settings,read_only=True)
+            if args.project_list:
+                return repo.list()
+            return repo.get(args.project_show) if args.revision is None else repo.get_revision(args.project_show,args.revision)
+        except ProjectError as exc:
+            if args.project_list and exc.code=="not_found":
+                return []
+            raise ManagerError("Project list unavailable" if args.project_list else
+                               "Project revision unavailable") from None
     async with RunManager(settings) as manager:
-        if args.project_list:
-            return manager.list_projects()
-        if args.project_show is not None:
-            return manager.get_project(args.project_show,args.revision)
-        return await manager.create_project(args.project_create,args.project_name)
+        return await manager.create_project(args.project_create,args.project_name,
+                                            capture_mode=args.journal_mode)
 
 
 def _operation_exit(operation):
@@ -129,7 +140,8 @@ def main(argv: list[str] | None = None) -> int:
         print('ERROR: Explicit retry requires --request or --sample.',file=sys.stderr)
         return 2
     if ((journal_query or project_query) and (args.project is not None or args.save)
-            or project_query and (args.retry_run is not None or args.interactive or args.critic)
+            or (journal_query or project_query) and (args.retry_run is not None or args.interactive or args.critic or args.capacity_hours is not None)
+            or (journal_query or args.project_list or args.project_show is not None) and args.journal_mode is not None
             or (args.project_name is None)!=(args.project_create is None)
             or args.revision is not None and (args.project_show is None or args.revision<0)
             or args.save and args.project is None
