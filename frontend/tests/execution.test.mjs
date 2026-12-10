@@ -43,3 +43,46 @@ test("exact review and result references; no approval by artifact chronology",()
   assert.equal(resultArtifact({...run,summary:{result_artifact_id:"artifact_5"}},[candidate,result]),result);
   assert.equal(resultArtifact({...run,summary:{}},[result]),null);
 });
+
+import {WorkspaceCommands,answerBody,canCancel,canRetry,clarificationQuestions} from "../src/features/workspace/commands.ts";
+import {ApiFailure} from "../src/api/client.ts";
+const target={runId:"parent",projectId:null};
+const detail=(state="incomplete",extra={})=>({run:{run_id:"parent",project_id:null,state,settings_snapshot:{}},control:{session_state:state},live_pending:false,operation_settlement_unknown:false,successor_run_id:null,result:null,...extra});
+const waiting=detail("incomplete",{control:{session_state:"waiting_for_input"},result:{clarification_questions:["Which database?"]}});
+const info={provider_ready:true,idle:true,limits:{max_clarification_answer_chars:1000}};
+const draft={request:"Fresh request",capacity_hours:10,project_id:null,critic_enabled:false,interactive:false,capture_mode:"metadata"};
+const sid="f".repeat(32);
+test("exact live controls reject stale successor, memory operation and waiting retry",()=>{
+  assert.equal(canCancel(waiting),true);assert.equal(canRetry(waiting),false);assert.deepEqual(clarificationQuestions(waiting),["Which database?"]);
+  assert.equal(canCancel(detail("running",{live_pending:true})),true);assert.equal(canCancel(detail("completed")),false);
+  assert.equal(canRetry(detail()),true);assert.equal(canRetry(detail("completed")),false);
+  for(const d of [{...waiting,successor_run_id:"new"},{...waiting,run:{...waiting.run,settings_snapshot:{operation:"create_project"}}}]){
+    assert.equal(canCancel(d),false);assert.equal(canRetry(d),false);assert.deepEqual(clarificationQuestions(d),[]);
+  }
+  assert.equal(answerBody(["SQLite"],["Which database?"]),true);assert.equal(answerBody([""],["Which database?"]),false);
+  assert.equal(answerBody(["bad\nanswer"],["Which database?"]),false);assert.equal(answerBody(["x".repeat(1001)],["Which database?"]),false);
+});
+test("answer is exact, duplicate blocked, stale question rejected before command",async()=>{
+  const calls=[];const api={workspace:async()=>info,run:async()=>waiting,answer:async(id,body)=>{calls.push([id,body]);return {run_id:"child",accepted:true};}};
+  const c=new WorkspaceCommands(api,()=>sid);
+  await c.answer(target,["Other?"],["SQLite"]);assert.equal(c.snapshot().phase,"rejected");assert.equal(calls.length,0);
+  await Promise.all([c.answer(target,["Which database?"],["SQLite"]),c.answer(target,["Which database?"],["SQLite"])]);
+  assert.deepEqual(calls,[["parent",{answers:["SQLite"],submission_id:sid}]]);assert.equal(c.snapshot().run.run_id,"child");
+});
+test("linked retry requires explicit input and same project, uncertain replay retains exact ID",async()=>{
+  const calls=[];let attempt=0;
+  const api={workspace:async()=>info,run:async()=>detail(),runs:async()=>[],retry:async(id,body)=>{calls.push([id,body]);if(!attempt++)throw new ApiFailure(503,"unknown","unknown",true);return {accepted:true,run_id:"child"};}};
+  const c=new WorkspaceCommands(api,()=>sid);
+  await c.retry(target,{...draft,project_id:"different"});assert.equal(calls.length,0);
+  await c.retry(target,draft);assert.equal(c.snapshot().phase,"unknown");await c.retrySameStart();assert.equal(calls.length,1);
+  await c.reconcile();assert.equal(c.snapshot().reconciliation.target.run.run_id,"parent");await c.retrySameStart();
+  assert.equal(calls.length,2);assert.deepEqual(calls[0],calls[1]);assert.equal(c.snapshot().phase,"accepted");
+});
+test("cancel exact, explicit true, lost response never replayed",async()=>{
+  const calls=[];let current=detail("running",{live_pending:true});
+  const api={workspace:async()=>info,run:async()=>current,runs:async()=>[],cancel:async(id,body)=>{calls.push([id,body]);throw new ApiFailure(503,"unknown","unknown",true);}};
+  const c=new WorkspaceCommands(api,()=>sid);
+  await Promise.all([c.cancel(target),c.cancel(target)]);assert.deepEqual(calls,[["parent",{approved:true}]]);assert.equal(c.snapshot().phase,"unknown");
+  current=detail("cancelled");await c.reconcile();await c.retrySameStart();assert.equal(calls.length,1);assert.equal(c.snapshot().reconciliation.target.run.state,"cancelled");
+  c.acknowledgeUnknown();await c.cancel(target);assert.equal(calls.length,1);assert.equal(c.snapshot().phase,"rejected");
+});

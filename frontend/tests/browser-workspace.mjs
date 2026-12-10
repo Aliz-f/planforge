@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
-import {mkdtemp,readFile,rm} from "node:fs/promises";
+import {mkdtemp,readFile,rm,mkdir} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createServer} from "vite";
@@ -64,6 +64,7 @@ try{
   await new Promise((resolve,reject)=>{ws.addEventListener("open",resolve,{once:true});ws.addEventListener("error",reject,{once:true});});
   ws.addEventListener("message",e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}});
   await cdp("Page.enable");await cdp("Runtime.enable");
+  const downloads=join(profile,"downloads");await mkdir(downloads);await cdp("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:downloads});
   await go("/");await contains("Your projects");await contains("Synthetic project");
   // Actual server keyset pages, seeded by Python after transport test.
   await contains("Seed project 00");
@@ -84,14 +85,15 @@ try{
   await fill("Goal, mandatory features and constraints","Synthetic browser standalone");await fill("Available effort (hours)","10");
   await twice("Generate plan");const standaloneRun=await inspectAdmitted(null);
   // Real retained evidence and exact navigation: every tab consumes the same verified run.
-  await go(standaloneRun+"/overview");await contains("Recorded state: incomplete");await contains("Retained settled record");await contains("Agent collaboration map");
+  await go(standaloneRun+"/overview");await contains("Recorded state: incomplete");await contains("Retained settled record");await contains("Agent collaboration map");await contains("RequirementsEngineer");
   await click("Event stream");await contains("matching loaded records");await until(async()=>await evaluate("document.querySelector('ol button')!==null"),"retained events");
   await evaluate("document.querySelector('ol button').click()");await contains("Captured payload (inert)");
   await click("Messages");await contains("Observable message records");
-  await click("Tools & knowledge");await contains("Native tool calls");await contains("Knowledge and MCP evidence");
+  await click("Tools & knowledge");await contains("Native tool calls");await contains("Knowledge and MCP evidence");await contains("test_retrieve_knowledge");await evaluate("[...document.querySelectorAll('button')].find(x=>x.textContent.includes('test_retrieve_knowledge')).click()");await contains("Actual captured envelope");
   await click("Changes & review");await contains("Recorded artifacts and exact references");
   await click("Metrics");await contains("Usage coverage");await contains("Charged budgets and settings");
   await click("Export & capture");await contains("Capture information");await until(async()=>await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Download JSON'&&!b.disabled)"),"terminal export enabled");
+  await click("Download JSON");const runId=standaloneRun.split("/")[2];const downloaded=await until(async()=>await readFile(join(downloads,"planforge-"+runId+".json"),"utf8"),"actual journal download");assert.equal(downloaded,await (await fetch(root+"/api/v1/runs/"+runId+"/export?format=json")).text());
   await click("Live");await contains("Live execution observation");await contains("Recorded state: incomplete");
   assert.ok((await text()).includes("Cursor after #"));
   await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
@@ -99,6 +101,22 @@ try{
   await cdp("Emulation.clearDeviceMetricsOverride");
   await go("/history?project=browser-project");await contains("Project filter: browser-project");await contains(projectRun.split("/")[4]);
   assert.ok(!(await text()).includes(standaloneRun.split("/")[2]));
+  // Explicit retry, clarification and cancellation through the same shared command lifecycle.
+  await go(standaloneRun+"/live");await contains("Retained settled record");await click("Prepare explicit retry");await fill("New request","Synthetic browser linked retry");await fill("Available effort (hours)","10");
+  await twice("Submit linked retry");const retryPath=await inspectAdmitted(null);
+  const retryDetail=await (await fetch(root+"/api/v1/runs/"+retryPath.split("/")[2])).json();assert.equal(retryDetail.run.parent_run_id,standaloneRun.split("/")[2]);
+  await go("/planning/new?context=standalone");await contains("Standalone plan · not linked");
+  await fill("Goal, mandatory features and constraints","Synthetic browser clarification");await fill("Available effort (hours)","10");
+  await evaluate("[...document.querySelectorAll('label')].find(x=>x.textContent.includes('Clarification')).querySelector('input').click()");
+  await twice("Generate plan");const questionPath=await inspectAdmitted(null);await click("Live");await contains("Current clarification questions");await fill("1. Which database?","SQLite");
+  await twice("Submit clarification answers");const answerPath=await inspectAdmitted(null);
+  const answered=await (await fetch(root+"/api/v1/runs/"+answerPath.split("/")[2])).json();assert.equal(answered.run.parent_run_id,questionPath.split("/")[2]);assert.equal(answered.run.attempt,2);
+  await go("/planning/new?context=standalone");await contains("Standalone plan · not linked");await fill("Goal, mandatory features and constraints","Synthetic browser cancellation");await fill("Available effort (hours)","10");await twice("Generate plan");
+  await contains("Request admitted. Run ");await click("Open execution");await click("Dismiss");await click("Live");await contains("Recorded state: running");
+  const cancelId=(await evaluate("location.pathname")).split("/")[2];await click("Request cancellation");await contains("Request cooperative cancellation?");await click("Confirm cancellation");await contains("Cancellation request returned.");
+  await until(async()=>{const r=await (await fetch(root+"/api/v1/runs/"+cancelId)).json();return r.run.state==="cancelled";},"exact cancelled state");
+  await click("Dismiss");
+  console.log("Execution Studio browser passed: 8 views, exact downloaded journal, linked retry, linked clarification, cooperative cancellation.");
   await go("/settings");await contains("Execution limits");await contains("Journal status");assert.ok(!(await text()).includes("csrf_token"));
   await go("/projects/sample"+standaloneRun);await contains("This run does not belong to the requested project context");
   await go("/planning/new?context=project&project=missing");await contains("Data unavailable");

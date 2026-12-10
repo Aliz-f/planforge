@@ -99,7 +99,7 @@ export class WorkspaceCommands {
         const detail=await this.#exact(intent.target);
         if(!replay){
           if(intent.kind==="cancel"&&!canCancel(detail))throw new ApiFailure(0,"not_cancellable","Exact run is not currently cancellable. Inspect its actual state.");
-          if(intent.kind==="retry"&&!canRetry(detail))throw new ApiFailure(0,"not_retryable","Exact run is not a finished unsuccessful planning session.");
+          if(intent.kind==="retry"&&(!canRetry(detail)||(intent.body.project_id??null)!==detail.run.project_id))throw new ApiFailure(0,"not_retryable","Exact run is not a finished unsuccessful planning session.");
           if(intent.kind==="answer"&&(JSON.stringify(clarificationQuestions(detail))!==JSON.stringify(intent.questions)||!answerBody(intent.body.answers,intent.questions,info.limits.max_clarification_answer_chars)))throw new ApiFailure(0,"stale_clarification","Clarification questions changed or are no longer available.");
         }
       }
