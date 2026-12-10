@@ -11,7 +11,7 @@ from concurrent.futures import Future, TimeoutError
 from threading import Lock, Thread
 
 from planforge.config import Settings, load_settings
-from planforge.journal import JournalError
+from planforge.journal import JournalError, JournalCursorError
 from planforge.memory import ProjectRepository, ProjectError
 from planforge.run_manager import RunManager, ManagerError, RunOptions
 from planforge.safety import contains_configured_secret
@@ -24,6 +24,10 @@ class WorkspaceError(RuntimeError):
 
 class WorkspaceNotFound(WorkspaceError):
     """A requested project revision does not exist."""
+
+
+class WorkspaceInvalidCursor(WorkspaceError):
+    """A read cursor is invalid or no longer retained."""
 
 
 def validate_submission(settings, request, capacity, *, project_id=None, interactive=False):
@@ -165,10 +169,12 @@ class Workspace:
                     "save_available": bool(live and live["save_available"]),
                     "successor_run_id": successor}
                 # Operation journal completion may precede the owner future.
-                # Conservatively report unknown settlement while workspace is busy;
-                # do not claim that a historical operation is still executing.
+                # Only a pending native memory operation can leave settlement
+                # unknown; unrelated planning, clarification or journal failure
+                # must not make all historical operations look unsettled.
                 details["operation_settlement_unknown"] = (
-                    row["settings_snapshot"].get("operation") is not None and not idle)
+                    row["settings_snapshot"].get("operation") is not None
+                    and manager.memory_operation_pending())
                 if action == "api_page":
                     page = manager.store.inspection_page(run_id, after_seq=args[1])
                     if page is None:
@@ -202,10 +208,9 @@ class Workspace:
             if action=="submission_exists":
                 return manager.store.lookup_submission(args[0]) is not None
             if action=="api_runs":
-                rows = manager.store.list_runs(limit=100)
-                value = [{**{k: row[k] for k in ("run_id", "state", "project_id",
-                    "parent_run_id", "created_at", "capture_mode")},
-                    "operation": row["settings_snapshot"].get("operation")} for row in rows]
+                limit, before_id, project_id = args
+                value = manager.store.list_run_summaries(limit=limit, before_id=before_id,
+                                                          project_id=project_id)
                 if contains_configured_secret(value,self.settings.api_key):
                     raise WorkspaceError("Journal list contains sensitive data.")
                 return value
@@ -224,9 +229,13 @@ class Workspace:
                         for row in rows
                         if row["settings_snapshot"].get("managed") is True
                         and row["settings_snapshot"].get("operation") is None]
-            if action=="projects":
+            if action in ("projects","api_projects"):
                 try:
-                    return ProjectRepository.from_settings(self.settings,read_only=True).list()
+                    repo = ProjectRepository.from_settings(self.settings,read_only=True)
+                    value = repo.list() if action=="projects" else repo.list(limit=args[0],after_id=args[1])
+                    if contains_configured_secret(value,self.settings.api_key):
+                        raise WorkspaceError("Project list contains sensitive data.")
+                    return value
                 except ProjectError as exc:
                     if exc.code=="not_found":
                         return []
@@ -235,6 +244,8 @@ class Workspace:
         except ManagerError as exc:
             # ManagerError messages are fixed by the shared manager.
             raise WorkspaceError(str(exc)) from None
+        except JournalCursorError:
+            raise WorkspaceInvalidCursor("Cursor unavailable; refresh the record.") from None
         except JournalError:
             raise WorkspaceError("Local execution journal is unavailable. Inspect storage before retrying.") from None
         except WorkspaceError:
@@ -255,7 +266,7 @@ class Workspace:
                 raise WorkspaceError("Local workspace is closed.") from None
 
     def query(self,action,*args):
-        if action not in ("snapshot","projects","runs","inspection","journal_export","journal_runs","idle","journal_health","project_revision","compare_run","submission_exists","api_runs","api_exact","api_page"):
+        if action not in ("snapshot","projects","runs","inspection","journal_export","journal_runs","idle","journal_health","project_revision","compare_run","submission_exists","api_runs","api_projects","api_exact","api_page"):
             raise WorkspaceError("Only read commands may be polled.")
         try:
             return self.submit(action,*args).result(timeout=5)
@@ -276,7 +287,7 @@ class Workspace:
 
 
 # Process-local registry for the legacy synchronous adapter.
-# Future HTTP lifespan should own one Workspace explicitly; never use both owners.
+# HTTP lifespan owns one Workspace explicitly; never use both owners.
 # Never silently replace a failed/closed workspace; restart explicitly.
 _REGISTRY_LOCK = Lock()
 _WORKSPACE = None

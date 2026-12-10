@@ -35,7 +35,7 @@ class RepositoryConsistencyTests(unittest.TestCase):
 
     def test_relative_document_links_exist(self):
         files = [ROOT/"README.md",ROOT/"AGENTS.md",ROOT/"CONTRIBUTING.md",
-                 ROOT/"examples"/"README.md",ROOT/"knowledge_base"/"README.md",
+                 ROOT/"examples"/"README.md",ROOT/"frontend"/"README.md",ROOT/"knowledge_base"/"README.md",
                  ROOT/"knowledge_sources"/"README.md"]
         files.extend((ROOT/"docs").glob("*.md"))
         files.extend((ROOT/"prompts").glob("*.md"))

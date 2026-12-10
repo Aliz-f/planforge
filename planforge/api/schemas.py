@@ -1,11 +1,14 @@
 """Strict HTTP inputs. All authority remains with the shared manager."""
-from typing import Annotated, Literal, Any
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from planforge.run_manager import RunOptions
 from planforge.journal import RunRecord, JournalEvent, Artifact
 from planforge.memory import ProjectSummary
+from planforge.clarification import MAX_QUESTIONS, MAX_ANSWER_CHARS, valid_answer
+from planforge.schemas import (PlanResult, Requirement, Architecture, Task,
+                               DeferredRequirement, RetrievedChunk)
 
 Identifier = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
 SubmissionId = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")]
@@ -38,9 +41,16 @@ class Start(Input):
 
 
 class Answer(Input):
-    answers: Annotated[list[Annotated[str, StringConstraints(min_length=1, max_length=32000)]],
-                       Field(min_length=1, max_length=32)]
+    answers: Annotated[list[Annotated[str, StringConstraints(min_length=1, max_length=MAX_ANSWER_CHARS)]],
+                       Field(min_length=1, max_length=MAX_QUESTIONS)]
     submission_id: SubmissionId
+
+    @field_validator("answers")
+    @classmethod
+    def printable(cls, values):
+        if not all(valid_answer(value) for value in values):
+            raise ValueError("Provide nonempty printable answers")
+        return values
 
 
 class CreateProject(Input):
@@ -48,9 +58,16 @@ class CreateProject(Input):
     name: Annotated[str, StringConstraints(min_length=1, max_length=200)]
     capture_mode: CaptureMode | None = None
 
+    @field_validator("name")
+    @classmethod
+    def printable(cls, value):
+        if not value.strip() or not value.isprintable():
+            raise ValueError("Provide a nonempty printable project name")
+        return value
+
 
 class Consent(Input):
-    approved: bool
+    approved: Annotated[bool, Field(json_schema_extra={"const": True})]
 
     @field_validator("approved")
     @classmethod
@@ -80,6 +97,8 @@ class RunSummary(BaseModel):
     created_at: str
     capture_mode: str
     operation: str | None
+    outcome: str | None
+    elapsed_ms: int | None
 
 
 class Control(BaseModel):
@@ -90,7 +109,7 @@ class Control(BaseModel):
 class RunDetails(BaseModel):
     run: RunRecord
     control: Control | None
-    result: dict[str, Any] | None
+    result: PlanResult | None
     elapsed_ms: int | None
     live_pending: bool
     workspace_idle: bool
@@ -118,11 +137,25 @@ class EventPage(BaseModel):
     status: PageStatus
 
 
+class WorkspaceLimits(BaseModel):
+    max_input_chars: int
+    max_queued_runs: int
+    max_model_turns: int
+    max_tool_calls: int
+    max_revisions: int
+    run_timeout_seconds: int
+    max_clarification_questions: int
+    max_clarification_answer_chars: int
+    max_clarification_rounds: int
+    capture_mode: CaptureMode
+
+
 class WorkspaceStatus(BaseModel):
     idle: bool
     journal: dict[str, int]
     credential_configured: bool
-    limits: dict[str, int | str]
+    provider_ready: bool
+    limits: WorkspaceLimits
     csrf_token: str
 
 
@@ -132,14 +165,14 @@ class ProjectDetails(BaseModel):
     revision: int
     updated_at: str
     run_id: str | None
-    requirements: list[dict[str, Any]]
+    requirements: list[Requirement]
     assumptions: list[str]
-    architecture: dict[str, Any] | None
-    tasks: list[dict[str, Any]]
-    deferred_requirements: list[dict[str, Any]]
+    architecture: Architecture | None
+    tasks: list[Task]
+    deferred_requirements: list[DeferredRequirement]
     decisions: list[str]
     capacity_hours: float | int | None
-    knowledge_sources: list[dict[str, Any]]
+    knowledge_sources: list[RetrievedChunk]
 
 
 class RecordedResult(BaseModel):

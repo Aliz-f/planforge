@@ -14,10 +14,11 @@ from fastapi.responses import Response, StreamingResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from planforge.config import Settings, load_settings
+from planforge.clarification import MAX_QUESTIONS, MAX_ANSWER_CHARS, MAX_ROUNDS
 from planforge.inspection import journal_bytes, journal_jsonl
 from planforge.journal import MAX_EVENTS, TERMINAL_STATES
 from planforge.safety import contains_configured_secret
-from planforge.workspace import Workspace, WorkspaceError, WorkspaceNotFound
+from planforge.workspace import Workspace, WorkspaceError, WorkspaceNotFound, WorkspaceInvalidCursor
 from planforge.validation import validate_plan
 
 from .schemas import (Accepted, Answer, Consent, CreateProject, Delete, Purge, Start,
@@ -28,6 +29,8 @@ from .security import LocalSecurity, error
 PREFIX = "/api/v1"
 RunId = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
 Cursor = Annotated[int, Query(ge=0, le=MAX_EVENTS)]
+PageSize = Annotated[int, Query(ge=1, le=100)]
+ListCursor = Annotated[str, Query(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
 MAX_SUBMISSIONS = 1024
 
 
@@ -97,6 +100,8 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
             return safe(value)
         except WorkspaceNotFound:
             raise missing() from None
+        except WorkspaceInvalidCursor:
+            raise ApiError(422, "invalid_cursor", "Cursor unavailable; refresh from an observed position.") from None
         except WorkspaceError:
             if command:
                 raise conflict() from None
@@ -176,16 +181,23 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
     async def workspace():
         return safe({"idle": await query("idle"), "journal": await query("journal_health"),
                      "credential_configured": bool(settings.api_key),
+                     "provider_ready": bool(settings.api_key and settings.api_mode == "chat_completions"),
                      "limits": {"max_input_chars": settings.max_input_chars,
                                 "max_queued_runs": settings.max_queued_runs,
                                 "max_model_turns": settings.max_model_turns,
                                 "max_tool_calls": settings.max_tool_calls,
+                                "max_revisions": settings.max_revisions,
+                                "run_timeout_seconds": settings.run_timeout_seconds,
+                                "max_clarification_questions": MAX_QUESTIONS,
+                                "max_clarification_answer_chars": MAX_ANSWER_CHARS,
+                                "max_clarification_rounds": MAX_ROUNDS,
                                 "capture_mode": settings.journal_mode},
                      "csrf_token": csrf})
 
     @app.get(PREFIX + "/runs", response_model=list[RunSummary])
-    async def runs():
-        return await query("api_runs")
+    async def runs(limit: PageSize = 100, before_id: ListCursor | None = None,
+                   project_id: ListCursor | None = None):
+        return await query("api_runs", limit, before_id, project_id)
 
     @app.post(PREFIX + "/runs", response_model=Accepted, status_code=202)
     async def start(payload: Start):
@@ -242,7 +254,8 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
     @app.get(PREFIX + "/runs/{run_id}/recorded-result", response_model=RecordedResult)
     async def recorded(run_id: RunId):
         state = await exact(run_id)
-        if state["run"]["state"] not in TERMINAL_STATES or state["live_pending"]:
+        if (state["run"]["state"] not in TERMINAL_STATES or state["live_pending"]
+                or state["operation_settlement_unknown"]):
             raise conflict()
         value = await query("compare_run", run_id)
         artifact = value["artifact"]
@@ -288,12 +301,14 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
         return await exact(run_id)
 
     @app.get(PREFIX + "/projects", response_model=list[ProjectSummary])
-    async def projects():
-        return await query("projects")
+    async def projects(limit: PageSize = 100, after_id: ListCursor | None = None):
+        return await query("api_projects", limit, after_id)
 
     @app.post(PREFIX + "/projects", response_model=ProjectOperation)
     async def create_project(payload: CreateProject):
         check(payload.model_dump())
+        if settings.journal_mode == "metadata" and payload.capture_mode == "detailed":
+            raise ApiError(422, "invalid_request", "Operator policy restricts journal capture.")
         return await command("create_project", payload.project_id, payload.name, payload.capture_mode)
 
     @app.get(PREFIX + "/projects/{project_id}", response_model=ProjectDetails)

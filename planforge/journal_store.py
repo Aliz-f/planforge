@@ -15,7 +15,7 @@ from threading import RLock
 from planforge.safety import contains_configured_secret
 from planforge.journal import (
     ACTIVE_STATES, ACTORS, ARTIFACT_KINDS, Artifact, EVENT_KINDS, EVENT_STATUSES,
-    JournalError, JournalEvent, JournalLimitError, JournalPolicy, MAX_EVENTS, MODES, OUTCOMES,
+    JournalError, JournalCursorError, JournalEvent, JournalLimitError, JournalPolicy, MAX_EVENTS, MODES, OUTCOMES,
     Redactor, RunRecord, Sanitized, TERMINAL_STATES, VALIDATION_STATUSES, VERSION,
     check_id, check_int, encode, new_id, utc_now,
 )
@@ -416,6 +416,41 @@ class JournalStore:
             return [_run(row) for row in db.execute("SELECT * FROM runs" + where
                      + " ORDER BY created_at DESC, run_id DESC LIMIT ?", (*params, limit))]
 
+    def list_run_summaries(self, *, limit=100, before_id=None, project_id=None):
+        """Stable keyset page of exact lightweight run summaries, not full exports."""
+        check_int(limit, 1, 100)
+        conditions, params = [], []
+        if project_id is not None:
+            conditions.append("r.project_id=?")
+            params.append(check_id(project_id))
+        with self._transaction(write=False) as db:
+            if before_id is not None:
+                anchor = db.execute("SELECT run_id,created_at,project_id FROM runs WHERE run_id=?",
+                                    (check_id(before_id),)).fetchone()
+                if anchor is None or (project_id is not None and anchor["project_id"] != project_id):
+                    raise JournalCursorError("Run list cursor unavailable; refresh from first page")
+                conditions.append("(r.created_at<? OR (r.created_at=? AND r.run_id<?))")
+                params.extend((anchor["created_at"], anchor["created_at"], anchor["run_id"]))
+            where = " WHERE " + " AND ".join(conditions) if conditions else ""
+            rows = db.execute(
+                "SELECT r.run_id,r.state,r.project_id,r.parent_run_id,r.created_at,r.capture_mode,"
+                "r.outcome,r.settings_snapshot,(SELECT e.elapsed_ms FROM events e "
+                "WHERE e.run_id=r.run_id AND e.kind='run_end' ORDER BY e.seq DESC LIMIT 1) AS elapsed_ms "
+                "FROM runs r" + where + " ORDER BY r.created_at DESC,r.run_id DESC LIMIT ?",
+                (*params, limit))
+            result = []
+            for row in rows:
+                value = dict(row)
+                try:
+                    snapshot = json.loads(value.pop("settings_snapshot"))
+                    operation = snapshot.get("operation")
+                except (ValueError, TypeError, AttributeError, RecursionError):
+                    raise JournalError("Invalid stored settings summary") from None
+                if operation is not None and not isinstance(operation, str):
+                    raise JournalError("Invalid stored operation")
+                result.append({**value, "operation": operation})
+            return result
+
     def _active(self, db, run_id):
         row = db.execute("SELECT * FROM runs WHERE run_id=?", (check_id(run_id),)).fetchone()
         if row is None or row["state"] not in ACTIVE_STATES:
@@ -502,9 +537,12 @@ class JournalStore:
         check_int(after_seq, 0, MAX_EVENTS)
         check_int(limit, 1, 100)
         with self._transaction(write=False) as db:
-            run = _run(db.execute("SELECT * FROM runs WHERE run_id=?",(run_id,)).fetchone())
-            if run is None:
+            row = db.execute("SELECT * FROM runs WHERE run_id=?",(run_id,)).fetchone()
+            if row is None:
                 return None
+            if after_seq >= row["next_seq"]:
+                raise JournalCursorError("Cursor exceeds recorded event sequence")
+            run = _run(row)
             control = db.execute("SELECT session_state,updated_at FROM managed_runs WHERE run_id=?",
                                  (run_id,)).fetchone()
             rows = db.execute("SELECT * FROM events WHERE run_id=? AND seq>? ORDER BY seq LIMIT ?",

@@ -57,6 +57,10 @@ class JournalError(RuntimeError):
     """Fixed application diagnostic; never include underlying exception text."""
 
 
+class JournalCursorError(JournalError):
+    """Cursor is outside the available record; refresh from an observed position."""
+
+
 class JournalLimitError(JournalError):
     pass
 

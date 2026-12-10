@@ -110,6 +110,52 @@ class WebApiTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/v1/runs/missing").status_code, 404)
         self.assertEqual(self.post("/runs/"+rid+"/save", {"approved":False}).status_code, 422)
 
+    def test_invalid_unicode_and_core_clarification_limits(self):
+        raw_headers = {**self.headers, "Content-Type":"application/json"}
+        raw = '{"request":"\\ud800","capacity_hours":10,"submission_id":"'+new_id()+'"}'
+        for body in (raw.encode(), b'{"capacity_hours":1e999}',
+                     '{"request":"Plan"}'.encode("utf-16")):
+            response = self.client.post("/api/v1/runs", content=body, headers=raw_headers)
+            self.assertEqual(response.status_code, 422, response.text)
+        for answers in (["x"]*4, ["x"*1001], ["  "], ["bad\\nline"]):
+            result = self.post("/runs/missing/answer", {"answers":answers, "submission_id":new_id()})
+            self.assertEqual(result.status_code, 422, result.text)
+        result = self.post("/projects", {"project_id":"p1","name":" "})
+        self.assertEqual(result.status_code, 422, result.text)
+        limits = self.client.get("/api/v1/workspace").json()["limits"]
+        self.assertEqual(limits["max_clarification_questions"], 3)
+        self.assertEqual(limits["max_clarification_answer_chars"], 1000)
+        self.assertEqual(self.calls, [])
+
+    def test_cursor_ahead_and_keyset_lists(self):
+        store = JournalStore.from_settings(self.settings)
+        ids = []
+        for project in ("p1","p2","p1"):
+            rid = store.create_run(project_id=project)["run_id"]
+            store.finalize(rid, state="completed", outcome="complete", elapsed_ms=123)
+            ids.append(rid)
+        first = self.client.get("/api/v1/runs", params={"limit":1}).json()
+        self.assertEqual(len(first), 1)
+        self.assertEqual(first[0]["outcome"], "complete")
+        self.assertEqual(first[0]["elapsed_ms"], 123)
+        second = self.client.get("/api/v1/runs", params={"before_id":first[0]["run_id"]}).json()
+        self.assertEqual(set(x["run_id"] for x in first+second), set(ids))
+        self.assertEqual(len(second), 2)
+        filtered = self.client.get("/api/v1/runs", params={"project_id":"p1"}).json()
+        self.assertEqual(len(filtered), 2)
+        self.assertEqual(self.client.get("/api/v1/runs",params={"before_id":"missing"}).status_code,422)
+        self.assertEqual(self.client.get("/api/v1/runs",params={"limit":101}).status_code,422)
+        path = "/api/v1/runs/" + ids[0]
+        self.assertEqual(self.client.get(path+"/events", params={"after_seq":2000}).status_code,422)
+        self.assertEqual(self.client.get(path+"/stream", headers={"Last-Event-ID":"2000"}).status_code,422)
+        repo = ProjectRepository.from_settings(self.settings)
+        for project in ("a","b","c"):
+            repo.create(project, "Synthetic")
+        first = self.client.get("/api/v1/projects", params={"limit":2}).json()
+        self.assertEqual([x["id"] for x in first], ["a","b"])
+        second = self.client.get("/api/v1/projects", params={"after_id":"b"}).json()
+        self.assertEqual([x["id"] for x in second], ["c"])
+
     def test_projects_and_confirmation(self):
         self.assertEqual(self.client.get("/api/v1/projects").json(), [])
         ProjectRepository.from_settings(self.settings).create("sample", "Synthetic")
