@@ -373,12 +373,16 @@ class RunManager:
         return await self._run_memory_operation(project_id=project_id,approved=True,
             create_name=name,capture_mode=mode)
 
-    async def save_project_plan(self,run_id,*,approved):
-        self._memory_admission()
-        if type(approved) is not bool:
-            raise ManagerError("Explicit project save consent is required")
+    def workspace_idle(self):
+        try:
+            self._memory_admission()
+            return True
+        except ManagerError:
+            return False
+
+    def _live_save_context(self,run_id):
         job = self._jobs.get(run_id)
-        if job is None or not job.future.done() or job.memory_save_attempted:
+        if job is None or not job.future.done() or job.future.cancelled() or job.memory_save_attempted:
             raise ManagerError("No unused live accepted project plan")
         observed = job.future.result()
         receipt = observed.memory_acceptance
@@ -388,10 +392,36 @@ class RunManager:
                 or row["state"]!="completed" or row["outcome"]!="complete"
                 or row["project_id"]!=receipt.project_id or row["journal_status"]=="failed"):
             raise ManagerError("No exact accepted project plan available for saving")
+        return job,receipt,row
+
+    def save_available(self,run_id):
+        self._owner()
+        try:
+            self._live_save_context(run_id)
+            return self.workspace_idle()
+        except ManagerError:
+            return False
+
+    async def save_project_plan(self,run_id,*,approved):
+        self._memory_admission()
+        if type(approved) is not bool:
+            raise ManagerError("Explicit project save consent is required")
+        job,receipt,row = self._live_save_context(run_id)
         if approved:
             job.memory_save_attempted = True
         return await self._run_memory_operation(project_id=receipt.project_id,approved=approved,
             receipt=receipt,capture_mode=row["capture_mode"])
+
+    def maintain_journal(self,action,*,confirmed,run_id=None):
+        self._memory_admission()
+        if confirmed is not True:
+            raise ManagerError("Explicit journal maintenance confirmation required")
+        if action=="delete":
+            deleted = self.store.delete_run(run_id,confirm=True)
+            return {"operation":"delete","deleted":deleted,"run_id":run_id}
+        if action=="purge":
+            return {"operation":"purge","removed":self.store.purge_terminal()}
+        raise ManagerError("Unsupported journal maintenance operation")
 
     def status(self,run_id):
         return self.store.managed_status(run_id)
@@ -423,7 +453,8 @@ class RunManager:
                 elapsed = max(0,int((monotonic()-job.started)*1000))
         return deepcopy({"run":current["run"],"control":current["control"],
                          "result":result,"elapsed_ms":elapsed,
-                         "live_pending":job is not None and not job.future.done()})
+                         "live_pending":job is not None and not job.future.done(),
+                         "save_available":self.save_available(run_id)})
 
     async def wait(self,run_id):
         self._owner()
