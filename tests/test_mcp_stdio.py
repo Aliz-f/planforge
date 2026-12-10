@@ -166,3 +166,33 @@ class MCPStdioTests(unittest.IsolatedAsyncioTestCase):
                 scope = client.scope_path
                 raise RuntimeError("caller exception")
         self.assertFalse(scope.exists())
+
+    async def test_untrusted_scope_file_and_missing_scope_rejected(self):
+        from planforge.mcp_contract import build_scope, canonical
+        from planforge.mcp_server import read_scope
+        with tempfile.TemporaryDirectory() as directory:
+            p = Path(directory)/"scope.json"
+            p.write_text(canonical(build_scope(self.settings,"p1",None,None)),encoding="utf-8")
+            p.chmod(0o644)
+            with self.assertRaisesRegex(MCPBoundaryError,"invalid_scope"):
+                read_scope(p)
+            p.chmod(0o600)
+            self.assertEqual(read_scope(p)["selected_project"],"p1")
+            alias = p.parent/"alias.json"
+            alias.symlink_to(p)
+            with self.assertRaisesRegex(MCPBoundaryError,"invalid_scope"):
+                read_scope(alias)
+            with self.assertRaisesRegex(MCPBoundaryError,"invalid_scope"):
+                read_scope(p.parent/"missing.json")
+
+    async def test_host_invalid_paths_and_unobserved_evidence(self):
+        candidate = sample()
+        candidate["architecture"]["source_ids"] = [SOURCE["id"]]
+        with self.assertRaises(ProjectError):
+            async with open_project_client(self.settings,"p1",save_grant=self.grant(candidate,knowledge_sources=[SOURCE])):
+                self.fail("unexpected","not reached")
+        bad = replace(self.settings,db_path=self.settings.journal_db_path)
+        with self.assertRaisesRegex(MCPBoundaryError,"invalid_database_path"):
+            async with open_project_client(bad,"p1"):
+                self.fail("unexpected","not reached")
+        self.assertFalse(self.settings.journal_db_path.exists())

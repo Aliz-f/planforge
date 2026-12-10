@@ -79,6 +79,7 @@ async def open_project_client(settings,selected_project,*,create_name=None,save_
     data = canonical(scope).encode("utf-8")
     if len(data)>MAX_SCOPE_BYTES:
         raise MCPBoundaryError("invalid_scope")
+    caller_error = None
     async with AsyncExitStack() as stack:
         try:
             # SDK merges its own OS allowlist even when env={}; reject a configured
@@ -97,5 +98,12 @@ async def open_project_client(settings,selected_project,*,create_name=None,save_
             raise
         except Exception:
             raise MCPBoundaryError("protocol_error") from None
-        # Do not translate exceptions raised by the trusted caller's body.
-        yield ProjectMCPClient(client,selected_project,settings.api_key,path)
+        # Exit the SDK task groups normally before re-raising a caller error;
+        # passing the exception into AnyIO wraps it in an ExceptionGroup.
+        # Cancellation (BaseException) still follows the SDK cancellation path.
+        try:
+            yield ProjectMCPClient(client,selected_project,settings.api_key,path)
+        except Exception as exc:
+            caller_error = exc
+    if caller_error is not None:
+        raise caller_error
