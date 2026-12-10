@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {mkdtemp,readFile,rm,mkdir} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {createServer} from "vite";
+
+const root="http://127.0.0.1:5173";
+process.env.PLANFORGE_UI_PORT=process.argv[2];
+const server=await createServer({configFile:"vite.config.ts"});
+const profile=await mkdtemp(join(tmpdir(),"planforge-chrome-"));
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+let chrome,ws;
+const pending=new Map();let sequence=0;
+async function until(fn,label,timeout=20000){
+  const end=Date.now()+timeout;
+  while(Date.now()<end){try{const result=await fn();if(result)return result;}catch{}await pause(100);}
+  throw Error("Browser timeout: "+label);
+}
+function cdp(method,params={}){
+  return new Promise((resolve,reject)=>{
+    const id=++sequence;
+    const timer=setTimeout(()=>{pending.delete(id);reject(Error("CDP timeout: "+method));},15000);
+    pending.set(id,{resolve:res=>{clearTimeout(timer);resolve(res);},reject:err=>{clearTimeout(timer);reject(err);}});
+    ws.send(JSON.stringify({id,method,params}));
+  });
+}
+async function evaluate(expression){
+  const result=await cdp("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});
+  if(result.exceptionDetails)throw Error("Browser evaluation failed: "+expression.slice(0,100));
+  return result.result.value;
+}
+const text=async()=>await evaluate("document.body.innerText");
+const contains=async(value)=>until(async()=>String(await text()).includes(value),value);
+async function go(path){await cdp("Page.navigate",{url:root+path});await until(async()=>await evaluate("location.href")==root+path,"navigate "+path);}
+async function click(label){
+  await until(async()=>await evaluate("(()=>{const e=[...document.querySelectorAll('button,a')].find(x=>x.textContent.trim()==="+JSON.stringify(label)+"&&!x.disabled&&x.getClientRects().length);if(!e)return false;e.click();return true;})()"),"click "+label);
+}
+async function fill(label,value){
+  await until(async()=>await evaluate("(()=>{const l=[...document.querySelectorAll('label')].find(x=>x.textContent.trim().startsWith("+JSON.stringify(label)+"));const e=l?.querySelector('input,textarea,select');if(!e||e.disabled)return false;const p=e instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:e instanceof HTMLSelectElement?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(e,"+JSON.stringify(value)+");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return true;})()"),"fill "+label);
+}
+async function twice(label){
+  await until(async()=>await evaluate("(()=>{const e=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==="+JSON.stringify(label)+"&&!x.disabled&&x.getClientRects().length);if(!e)return false;e.click();e.click();return true;})()"),"double click "+label);
+}
+async function checked(label,value){
+  await until(async()=>await evaluate("(()=>{const l=[...document.querySelectorAll('label')].find(x=>x.textContent.trim().includes("+JSON.stringify(label)+"));const e=l?.querySelector('input[type=checkbox]');if(!e||e.disabled)return false;if(e.checked!=="+JSON.stringify(value)+")e.click();return true;})()"),"check "+label);
+}
+async function read(path){const r=await fetch(root+"/api/v1"+path);assert.equal(r.status,200);return await r.json();}
+async function plan(critic){
+  await contains("Native browser project · current revision");await fill("Goal, mandatory features and constraints",critic?"Plan a task manager project":"Add search tasks to the saved project");await fill("Available effort (hours)","10");
+  await checked("Independent review",critic);
+  await twice("Generate plan");await contains("Request admitted. Run ");await click("Open execution");const path=await evaluate("location.pathname"),rid=path.split("/")[4];
+  await click("Dismiss");await until(async()=>{const r=await read("/runs/"+rid);return r.result?.status==="complete"&&!r.live_pending&&r.save_available;},"native accepted result",30000);
+  await go("/projects/native-browser/runs/"+rid+"/roadmap");
+  await contains("Live accepted result");await contains("Development roadmap");await contains("Critical path:");
+  return rid;
+}
+try{
+  await server.listen();
+  chrome=spawn(process.env.CHROME_BIN||"google-chrome",["--headless=new","--no-sandbox","--disable-dev-shm-usage","--disable-background-networking","--no-first-run","--no-default-browser-check","--remote-debugging-port=0","--user-data-dir="+profile,"--window-size=1440,900","about:blank"],{stdio:"ignore"});
+  chrome.on("error",()=>{});
+  const port=await until(async()=>Number((await readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0]),"Chrome launch");
+  const targets=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();
+  const target=targets.find(t=>t.type==="page");assert.ok(target?.webSocketDebuggerUrl);
+  ws=new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve,reject)=>{ws.addEventListener("open",resolve,{once:true});ws.addEventListener("error",reject,{once:true});});
+  ws.addEventListener("message",e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}});
+  await cdp("Page.enable");await cdp("Runtime.enable");
+  const downloads=join(profile,"downloads");await mkdir(downloads);await cdp("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:downloads});
+  const mode=process.argv[3];
+  if(mode==="first"){
+    await go("/");await contains("Your projects");await click("Create project");await contains("Create a saved project");await fill("Project ID","native-browser");await fill("Project name","Native browser project");
+    await twice("Create saved project");await contains("Project operation: committed.");await click("Open project");await contains("Selected project · native-browser");await click("Dismiss");await click("Open saved roadmap");await contains("Empty initial revision");await click("Continue latest revision");
+  }else if(mode==="continuation"){
+    const old=await read("/projects/native-browser/revisions/1");assert.ok(old.run_id);
+    const oldRun=await read("/runs/"+old.run_id);assert.equal(oldRun.result,null);assert.equal(oldRun.save_available,false);
+    await go("/projects/native-browser/runs/"+old.run_id+"/roadmap/save");
+    await contains("Recorded diagnostic copy");await contains("Read-only source; no save authority.");
+    assert.equal(await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Save approved plan'&&!b.disabled)"),false);
+    await go("/projects/native-browser/revisions/1/roadmap");await contains("Saved immutable revision");await contains("Development roadmap");await click("Continue latest revision");
+  }else throw Error("unknown mode");
+  const rid=await plan(mode==="first");
+  const current=await read("/projects/native-browser");const revision=current.revision;
+  assert.equal(revision,mode==="first"?0:1);
+  await click("Task planner");await contains("Task details");await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.includes('T1')&&b.getAttribute('aria-pressed')!==null).click()");await contains("Acceptance criteria");await click("Task table");await contains("Start / finish");await click("Dependency graph");await contains("Exact prerequisite");await click("Dependency waves");
+  await click("Requirements");await contains("Requirement coverage matrix");await contains("Scheduled");
+  await click("Architecture");await contains("Component responsibilities");await contains("Alternatives considered");
+  await click("Risks & review");await contains("Validation and independent review");await contains("Risk register");if(mode==="first")await contains("Critic verdict: approve");
+  await click("Save & export");await contains("Save accepted project plan");await contains("Current saved revision: "+revision);
+  assert.equal(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Save approved plan').disabled"),true);
+  await click("Download plan JSON");const exported=JSON.parse(await until(async()=>await readFile(join(downloads,"planforge-"+rid+".json"),"utf8"),"plan JSON download"));
+  const observed=await read("/runs/"+rid);assert.equal(exported.provenance,"live");assert.deepEqual(exported.plan,observed.result);
+  await click("Download task CSV");const csv=await until(async()=>await readFile(join(downloads,"planforge-"+rid+"-tasks.csv"),"utf8"),"CSV download");assert.ok(csv.includes('"T1"'));assert.ok(csv.startsWith('"id","title"'));
+  await click("Download Markdown");assert.ok((await until(async()=>await readFile(join(downloads,"planforge-"+rid+".md"),"utf8"),"Markdown download")).includes("live accepted result"));
+  assert.deepEqual(await read("/projects/native-browser"),current);
+  await checked("I explicitly approve saving",true);await twice("Save approved plan");await contains("Project operation: committed.");await contains("Revision "+(revision+1)+".");
+  const saved=await read("/projects/native-browser/revisions/"+(revision+1));assert.equal(saved.run_id,rid);assert.deepEqual(saved.tasks,observed.result.tasks);
+  await click("Open saved revision");await contains("Native browser project · revision "+(revision+1));await contains("Saved immutable revision");await click("Dismiss");
+  await click("Save & export");await contains("Read-only source; no save authority.");await click("Compare saved revisions");await contains("Changes between saved snapshots");await contains("Revision "+revision+" → "+(revision+1));
+  assert.deepEqual(await read("/projects/native-browser/revisions/"+revision),current);
+  await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});assert.ok(await evaluate("document.documentElement.scrollWidth<=window.innerWidth+2"),"roadmap narrow viewport overflow");
+  assert.equal(await evaluate("localStorage.length+sessionStorage.length"),0);
+  console.log("Native loopback Roadmap browser passed: "+mode+" revision "+(revision+1)+", all seven views, explicit save, exact plan exports, immutable prior snapshot.");
+}finally{
+  ws?.close();if(chrome){chrome.kill("SIGTERM");await Promise.race([new Promise(r=>chrome.once("exit",r)),pause(3000)]);if(chrome.exitCode===null)chrome.kill("SIGKILL");}
+  await server.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100});
+}

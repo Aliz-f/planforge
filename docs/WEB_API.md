@@ -70,3 +70,7 @@ Production Workspace uses typed client for actual keyset pages, exact project de
 ## WEB.3 Execution Studio consumption (ADR-067)
 
 The existing endpoints now feed exact run-scoped observation, actual captured event/role/tool/knowledge/artifact references and recorded summary/partial metrics. No new endpoint or schema. Live controls re-read exact target before explicit answer/retry/cancel; stable submission IDs for answer/retry, literal true cancel consent, no automatic replay. Unknown outcome stays unresolved across client navigation; inspect actual target/history then explicit same-intent reconciliation or acknowledgement, never cancel replay. Terminal export bytes come from the backend. No diagnostic-to-save authority. See WEB3_EXECUTION.md.
+
+## WEB.4 Roadmap consumption (ADR-068)
+
+Existing exact live result, recorded-result and project revision endpoints feed six plan views and exact immutable comparison. No new API schema. Save consent is literal true, shared coordinator reads exact current target/base revision and current project before calling the existing native receipt-authorized save. A changed revision or lost authority blocks the UI; server remains sole enforcement. Unknown save is never replayed; read actual target/current project/expected next snapshot/linked operation journal if known, no inferred commit or live authority. JSON/Markdown/task CSV local plan exports separate from terminal journal bytes. See WEB4_ROADMAP.md.

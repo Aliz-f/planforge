@@ -61,3 +61,7 @@ The existing `uv run --locked --offline python -m scripts.test_web_frontend_tran
 ### WEB.3 browser regression
 
 The existing `uv run --locked --offline python -m scripts.test_web_frontend_transport` also exercises all eight execution routes, exact terminal download bytes and linked retry/clarification/cancel. The temporary synthetic runner emits an explicitly test-only captured fixture for graph, role, tool, source and artifact evidence; it never invokes a provider. Native behavior remains covered by the existing Python suite; owner live parity remains WEB.5. No new packages or lock changes.
+
+### WEB.4 native loopback browser regression
+
+`uv run --locked --offline python -m scripts.test_web_frontend_transport` now runs the existing offline runner transport/browser suite and then two real Chromium sessions against actual native SDK agents and MCP stdio with the existing synthetic loopback gateway from tests/test_orchestration.py. Uses fresh temporary stores; first native plan with Critic/save revision 1, server restart, read-only historical result, additive fresh plan/save revision 2 and prior full snapshot equality. JSON download equals exact live PlanResult, CSV/Markdown explicit download, all seven views; no real provider/private DB. Existing Chrome requirement, no new dependency. Full owner live acceptance remains WEB.5.

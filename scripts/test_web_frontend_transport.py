@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import sys
 from types import SimpleNamespace
 
 import uvicorn
@@ -101,5 +102,58 @@ def main():
                 raise RuntimeError("Offline API did not shut down")
 
 
+def native_roadmap():
+    """Actual native agents + MCP against the existing offline loopback gateway."""
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / "tests"))
+    from test_orchestration import local_gateway
+    with tempfile.TemporaryDirectory() as folder:
+        previous = None
+        for mode, scenario in (("first", "critic_fixed"), ("continuation", "fixed_selection")):
+            with local_gateway(scenario) as (gateway, _), socket.socket() as sock:
+                gateway.memory_calls = [("get_project", {})]
+                if mode == "continuation":
+                    # Preserve every existing candidate field; add one requirement/task.
+                    candidate = gateway.candidate
+                    candidate["requirements"].append({"id": "R3", "description": "Search tasks", "priority": "must"})
+                    candidate["architecture"]["components"][0]["requirement_ids"].append("R3")
+                    candidate["tasks"].append({"id": "T2", "title": "Add search", "estimated_hours": 1,
+                        "priority": "must", "depends_on": ["T1"], "requirement_ids": ["R3"], "acceptance_criteria": ["Find a task"]})
+                sock.bind(("127.0.0.1", 0))
+                port = sock.getsockname()[1]
+                settings = replace(Settings.from_env({"LEHMUS_API_KEY": "synthetic-web4-private"}),
+                    ui_port=port, db_path=Path(folder) / "projects.db",
+                    journal_db_path=Path(folder) / "journal.db", base_url=gateway.base_url)
+                server = uvicorn.Server(uvicorn.Config(create_app(settings), host="127.0.0.1", port=port,
+                    workers=1, access_log=False, proxy_headers=False, log_level="warning"))
+                thread = threading.Thread(target=lambda: server.run(sockets=[sock]), daemon=True)
+                thread.start()
+                try:
+                    deadline = time.monotonic() + 15
+                    while not server.started and thread.is_alive() and time.monotonic() < deadline:
+                        time.sleep(.05)
+                    if not server.started:
+                        raise RuntimeError("Native offline API did not start")
+                    subprocess.run(["node", "--experimental-strip-types", "tests/browser-roadmap.mjs", str(port), mode],
+                        cwd=root / "frontend", check=True, timeout=180)
+                    if gateway.failure is not None:
+                        raise AssertionError("Native loopback gateway failure")
+                    repo = ProjectRepository.from_settings(settings)
+                    record = repo.get("native-browser")
+                    if mode == "first":
+                        assert record["revision"] == 1
+                        previous = record
+                    else:
+                        assert record["revision"] == 2 and repo.get_revision("native-browser", 1) == previous
+                        assert any(t["id"] == "T2" for t in record["tasks"])
+                finally:
+                    server.should_exit = True
+                    thread.join(20)
+                    if thread.is_alive():
+                        raise RuntimeError("Native API did not shut down")
+    print("Native loopback Roadmap acceptance: actual native agents, exact MCP saves, restart, additive revision 2, immutable revision 1.")
+
+
 if __name__ == "__main__":
     main()
+    native_roadmap()

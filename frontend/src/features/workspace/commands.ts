@@ -6,7 +6,7 @@ import {schemas} from "../../api/generated.ts";
 
 export type PlanningDraft=Omit<Start,"submission_id">;
 type Target={runId:string;projectId:string|null};
-type Intent={kind:"start";body:Start}|{kind:"create";body:CreateProject}|{kind:"answer";target:Target;body:Answer;questions:string[]}|{kind:"retry";target:Target;body:Start}|{kind:"cancel";target:Target};
+type Intent={kind:"start";body:Start}|{kind:"create";body:CreateProject}|{kind:"answer";target:Target;body:Answer;questions:string[]}|{kind:"retry";target:Target;body:Start}|{kind:"cancel";target:Target}|{kind:"save";target:Target;expectedRevision:number};
 const unsuccessful=new Set(["incomplete","failed","timed_out","cancelled","interrupted"]);
 export function clarificationQuestions(detail:RunDetails):string[] {
   const questions=detail.result?.clarification_questions;
@@ -20,12 +20,16 @@ export function canRetry(detail:RunDetails):boolean {
   return !detail.successor_run_id&&detail.run.settings_snapshot.operation==null&&!!detail.control&&!detail.live_pending&&!detail.operation_settlement_unknown&&
     detail.control.session_state!=="waiting_for_input"&&unsuccessful.has(detail.run.state);
 }
+export function canSave(detail:RunDetails,current:ProjectDetails|null):boolean{
+  const result=detail.result,revision=result?.base_revision;
+  return !!current&&detail.run.settings_snapshot.operation==null&&detail.save_available&&detail.workspace_idle&&!detail.live_pending&&!detail.operation_settlement_unknown&&!detail.successor_run_id&&detail.run.state==="completed"&&detail.run.project_id!==null&&detail.run.project_id===current.id&&result?.project_id===current.id&&result.status==="complete"&&result.validation.valid===true&&typeof revision==="number"&&Number.isSafeInteger(revision)&&revision>=0&&revision<Number.MAX_SAFE_INTEGER&&revision===current.revision&&(!result.critic_requested||result.critic_review?.verdict==="approve");
+}
 export function answerBody(answers:string[],questions:string[],max=1000):boolean {
   return questions.length>0&&questions.length<=3&&answers.length===questions.length&&answers.every(v=>!!v.trim()&&Array.from(v).length<=Math.min(max,1000)&&!/[\p{C}\p{Zl}\p{Zp}]/u.test(v))&&conforms(schemas.Answer,{answers,submission_id:"0".repeat(32)});
 }
 function targetOf(intent:Intent):Target|null{return "target" in intent?intent.target:null;}
 function projectOf(intent:Intent):string|null{return "target" in intent?intent.target.projectId:intent.body.project_id??null;}
-type Reconciliation={idle:boolean;project:ProjectDetails|null;runs:RunSummary[];journal:RunDetails|null;target:RunDetails|null;observed:boolean};
+type Reconciliation={idle:boolean;project:ProjectDetails|null;runs:RunSummary[];journal:RunDetails|null;target:RunDetails|null;revision?:ProjectDetails|null;observed:boolean};
 export type CommandState=
   |{phase:"idle"}
   |{phase:"pending";kind:Intent["kind"]}
@@ -83,6 +87,10 @@ export class WorkspaceCommands {
     if(blocked(this.#state)||this.#state.phase==="control")return Promise.resolve();
     return this.#execute({kind:"cancel",target:{...target}},false);
   }
+  save(target:Target,expectedRevision:number,approved:boolean):Promise<void>{
+    if(approved!==true||!target.projectId||!Number.isSafeInteger(expectedRevision)||expectedRevision<0||expectedRevision>=Number.MAX_SAFE_INTEGER||this.#state.phase!=="idle")return Promise.resolve();
+    return this.#execute({kind:"save",target:{...target},expectedRevision},false);
+  }
   async #exact(target:Target):Promise<RunDetails>{
     const detail=await this.api.run(target.runId);
     if(detail.run.run_id!==target.runId||detail.run.project_id!==target.projectId)throw new ApiFailure(0,"identity_mismatch","Exact run context mismatch.");
@@ -94,10 +102,14 @@ export class WorkspaceCommands {
     try {
       const info=await this.api.workspace();
       if(["start","retry","answer"].includes(intent.kind)&&!info.provider_ready)throw new ApiFailure(0,"provider_unavailable","Configure the supported local provider before starting.");
-      if(intent.kind==="create"&&!info.idle)throw new ApiFailure(0,"busy","Project creation requires an idle workspace.");
+      if((intent.kind==="create"||intent.kind==="save")&&!info.idle)throw new ApiFailure(0,"busy","Project mutation requires an idle workspace.");
       if("target" in intent){
         const detail=await this.#exact(intent.target);
         if(!replay){
+          if(intent.kind==="save"){
+            const current=await this.api.project(intent.target.projectId!);
+            if(!canSave(detail,current)||detail.result?.base_revision!==intent.expectedRevision)throw new ApiFailure(0,"not_authorized","The exact live save receipt or current revision is no longer eligible. Refresh and inspect the actual record.");
+          }
           if(intent.kind==="cancel"&&!canCancel(detail))throw new ApiFailure(0,"not_cancellable","Exact run is not currently cancellable. Inspect its actual state.");
           if(intent.kind==="retry"&&(!canRetry(detail)||(intent.body.project_id??null)!==detail.run.project_id))throw new ApiFailure(0,"not_retryable","Exact run is not a finished unsuccessful planning session.");
           if(intent.kind==="answer"&&(JSON.stringify(clarificationQuestions(detail))!==JSON.stringify(intent.questions)||!answerBody(intent.body.answers,intent.questions,info.limits.max_clarification_answer_chars)))throw new ApiFailure(0,"stale_clarification","Clarification questions changed or are no longer available.");
@@ -112,8 +124,9 @@ export class WorkspaceCommands {
         if(result.run.project_id!==intent.target.projectId)throw new ApiFailure(0,"identity_mismatch","Cancellation result identity mismatch.",true);
         this.#intent=null;this.#set({phase:"control",run:result});
       }else{
-        const operation=await this.api.createProject(intent.body);
-        if(operation.status==="unknown"){this.#set({phase:"unknown",kind:"create",operation,message:"Project creation outcome is unknown. Inspect the exact project and journal before another command.",reconciliation:null,checking:false});return;}
+        const operation=intent.kind==="save"?await this.api.save(intent.target.runId,{approved:true}):await this.api.createProject(intent.body);
+        if(intent.kind==="save"&&(operation.project_id!==intent.target.projectId||(operation.status==="committed"&&operation.revision!==intent.expectedRevision+1)))throw new ApiFailure(0,"identity_mismatch","Save operation returned inconsistent identity.",true);
+        if(operation.status==="unknown"){this.#set({phase:"unknown",kind:intent.kind,...(intent.kind==="save"?{target:intent.target}:{}),operation,message:"Project operation outcome is unknown. Inspect the exact project and journal before another command.",reconciliation:null,checking:false});return;}
         this.#intent=null;this.#set({phase:"operation",operation});
       }
     }catch(error){
@@ -132,6 +145,11 @@ export class WorkspaceCommands {
       const runs=await this.api.runs({limit:20,...(id?{project_id:id}:{})});
       let project:ProjectDetails|null=null,journal:RunDetails|null=null,target:RunDetails|null=null;
       const exact=targetOf(intent);if(exact)target=await this.#exact(exact);
+      let revision:ProjectDetails|null|undefined;
+      if(intent.kind==="save"){
+        try{project=await this.api.project(intent.target.projectId!);}catch(error){if(!(error instanceof ApiFailure)||error.status!==404)throw error;}
+        try{revision=await this.api.revision(intent.target.projectId!,intent.expectedRevision+1);}catch(error){if(!(error instanceof ApiFailure)||error.status!==404)throw error;revision=null;}
+      }
       if(intent.kind==="create"){
         try{project=await this.api.project(intent.body.project_id);}catch(error){if(!(error instanceof ApiFailure)||error.status!==404)throw error;}
       }
@@ -141,7 +159,7 @@ export class WorkspaceCommands {
           if(journal.run.project_id!==state.operation.project_id)throw new ApiFailure(0,"identity_mismatch","Operation journal identity mismatch.");
         }catch(error){if(!(error instanceof ApiFailure)||error.status!==404)throw error;}
       }
-      this.#set({...state,checking:false,reconciliation:{idle:info.idle,project,runs,journal,target,observed:true}});
+      this.#set({...state,checking:false,reconciliation:{idle:info.idle,project,runs,journal,target,...(intent.kind==="save"?{revision}:{}),observed:true}});
     }catch(error){this.#set({...state,checking:false,reconciliation:null,message:"Reconciliation unavailable. "+errorMessage(error)});}
   }
   retrySameStart():Promise<void>{

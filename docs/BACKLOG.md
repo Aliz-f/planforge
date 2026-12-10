@@ -57,4 +57,10 @@ Core must work if optional integrations delayed. No teammate claims another's wo
 
 | Issue | Scope | Owner | Dependency | Gate |
 |---|---|---|---|---|
-| [#112](https://github.com/Aliz-f/planforge/issues/112) | Eight real execution views, exact live/replay, explicit clarification/cancel/retry and terminal export | Alireza | Accepted WEB.2 #111 | Draft #113; exact final unit/build/browser/Python and standard merge/main checks required |
+| [#112](https://github.com/Aliz-f/planforge/issues/112) | Eight real execution views, exact live/replay, explicit clarification/cancel/retry and terminal export | Alireza | Accepted WEB.2 #111 | Accepted #113; exact PR/main CI, 38 frontend/478 Python, actual Chromium; #112 closed |
+
+## WEB.4 Project Roadmap
+
+| Issue | Scope | Owner | Dependency | Gate |
+|---|---|---|---|---|
+| [#114](https://github.com/Aliz-f/planforge/issues/114) | Seven real roadmap/revision views, exact live save, immutable comparison and safe plan exports | Alireza | Accepted WEB.3 #113 | Draft #115; exact final frontend/native loopback browser/Python CI and standard merge/main checks required |
