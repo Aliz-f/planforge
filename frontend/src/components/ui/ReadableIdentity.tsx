@@ -4,7 +4,7 @@ export function ReadableIdentity({value,label="identifier"}:{value:string|null|u
   const [expanded,setExpanded]=useState(false);
   if(!value)return <span className="text-slate">Unavailable</span>;
   if(value.length<=16)return <span>{value}</span>;
-  return <button type="button" className="text-left break-all underline decoration-dotted underline-offset-2" aria-label={(expanded?"Hide":"Show")+" full "+label} aria-expanded={expanded} title={value} onClick={()=>setExpanded(x=>!x)}>{expanded?value:compactIdentity(value)}</button>;
+  return <button type="button" className="max-w-full text-left [overflow-wrap:anywhere] underline decoration-dotted underline-offset-2" aria-label={(expanded?"Hide":"Show")+" full "+label} aria-expanded={expanded} title={value} onClick={()=>setExpanded(x=>!x)}>{expanded?value:compactIdentity(value)}</button>;
 }
 export function LocalDateTime({value}:{value:string|null|undefined}){
   const shown=displayDate(value);
