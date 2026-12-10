@@ -219,5 +219,5 @@ D. Check browser resize, keyboard Tab navigation and elapsed display. Retention/
 ## WEB.0 preparation and future acceptance
 Use locked full Python suite and compile checks; tests/test_frontend_boundary.py verifies shared imports do not import Streamlit and legacy shims have same objects. No new provider call necessary. Historical Streamlit procedures above are fallback/evidence, not custom UI acceptance. WEB.1–5 gates in PHASE_04_WEB.md; WEB.5 repeats consolidated synthetic browser workflow with the new routes, exact retained replay and owner-approved two-mode UI. No claim of new local web launcher until implemented. Preserve existing DBs and previous actual evidence.
 
-## WEB.1 local HTTP candidate validation
+## WEB.1 local HTTP validation
 Use temporary fixture stores in `tests/test_web_api.py`; do not test against private journals. Run locked Python test discovery and compile checks. The native local gateway test exercises actual framework dispatch and explicit MCP save/restart, not Lehmus. Verify GET `/health`, `/api/v1/openapi.json`, `/api/v1/workspace` on the configured loopback port if running locally; no secrets or payloads in terminal logs. Use the same-origin CSRF protocol in WEB_API.md. Real browser and campus gate remains WEB.5.

@@ -188,7 +188,7 @@ RunManager.inspect_live adds save_available bool: true only for the existing idl
 
 ## ADR-061 — presentation-independent boundary and proposed HTTP v1
 
-Workspace/WorkspaceError/validate_submission and read-only inspection projections are shared modules; legacy imports re-export the same objects. No signature/schema/manager changes. The HTTP contract and WEB.1 candidate behavior are in [WEB_API.md](WEB_API.md). Distinguish exact retained record, live successor and saved revision, and never reconstruct write receipt from browser/recorded data.
+Workspace/WorkspaceError/validate_submission and read-only inspection projections are shared modules; legacy imports re-export the same objects. No signature/schema/manager changes. The HTTP contract and WEB.1 accepted behavior are in [WEB_API.md](WEB_API.md). Distinguish exact retained record, live successor and saved revision, and never reconstruct write receipt from browser/recorded data.
 
 ## WEB.1 exact transport boundary (ADR-062)
 
