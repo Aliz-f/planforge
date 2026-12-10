@@ -1,3 +1,4 @@
+import {compactIdentity} from "../ui/format";
 import { Link, NavLink, useLocation } from "react-router";
 import type { KeyboardEventHandler } from "react";
 import { X } from "lucide-react";
@@ -39,8 +40,8 @@ export function Sidebar({ open, desktop, onClose, onNavigate, onKeyDown, preview
       </div>
       <div className="rounded-[10px] bg-sidebar-panel p-3">
         <div className="text-[10px] font-semibold text-sidebar-muted">CURRENT PROJECT</div>
-        <div className="mt-1.5 break-all text-sm font-semibold">{projectId ?? (identity ? "Standalone" : "No project selected")}</div>
-        <div className="mt-1.5 text-[11px] text-[#b2c4db]" title={identity?.runId}>{identity ? (exact?"Run ":"Last selected run ")+identity.runId.slice(0,12)+(identity.runId.length>12?"…":"") : "No run selected"}{preview ? " · sample" : ""}</div>
+        <div className="mt-1.5 break-words text-sm font-semibold">{projectId ?? (identity ? "Standalone" : "No project selected")}</div>
+        <div className="mt-1.5 text-[11px] text-[#b2c4db]" title={identity?.runId}>{identity ? (exact?"Run ":"Last selected run ")+compactIdentity(identity.runId) : "No run selected"}{preview ? " · sample" : ""}</div>
       </div>
       <nav aria-label="PlanForge sections">
       <NavGroup title="WORKSPACE" links={workspaceLinks} onNavigate={onNavigate} />
