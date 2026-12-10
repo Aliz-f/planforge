@@ -47,3 +47,28 @@ class PresentationTests(unittest.TestCase):
         self.assertEqual(number(None),"Unavailable")
         self.assertEqual(number(float("nan")),"Unavailable")
         self.assertEqual(number(12," h"),"12 h")
+
+    def test_roadmap_groups_use_real_schedule_and_keep_missing_tasks(self):
+        from planforge.planning_analysis import analyze_schedule
+        from planforge.ui.roadmap import roadmap_groups
+        tasks=sample()["tasks"]
+        analysis=analyze_schedule(tasks,10)
+        groups=roadmap_groups(tasks,analysis)
+        self.assertEqual({t["id"] for _,group in groups for t,_ in group},{t["id"] for t in tasks})
+        self.assertEqual([start for start,_ in groups],sorted({s["earliest_start_hours"] for s in analysis["task_schedule"]}))
+        self.assertEqual(roadmap_groups(tasks,None)[0][0],None)
+        self.assertEqual(len(roadmap_groups(tasks,None)[0][1]),len(tasks))
+        partial={**analysis,"task_schedule":analysis["task_schedule"][:1]}
+        self.assertEqual(roadmap_groups(tasks,partial)[-1][0],None)
+
+    def test_agent_role_status_never_invents_execution_or_review(self):
+        from planforge.ui.journey import role_states
+        def event(kind,actor,span,seq,status):
+            return {"kind":kind,"actor":actor,"span_id":span,"seq":seq,"status":status,"payload":{}}
+        events=[event("agent_start","RequirementsEngineer","a",1,"started"),
+                event("agent_start","SoftwareArchitect","b",2,"started"),
+                event("agent_end","SoftwareArchitect","b",3,"ok")]
+        rows=role_states(events,critic=False)
+        self.assertEqual([r["status"] for r in rows],["In progress","Returned","Not observed","Not requested"])
+        self.assertEqual(role_states(events,terminal=True,critic=True)[0]["status"],"End not retained")
+        self.assertEqual(role_states(events,terminal=True,critic=True)[3]["status"],"Not observed")

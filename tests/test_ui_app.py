@@ -237,3 +237,30 @@ class AppTests(unittest.TestCase):
         self.assertIn("appointment booking",at.text_area[0].value)
         self.assertEqual(next(x for x in at.number_input if x.label=="Available effort (hours)").value,60)
         self.assertEqual(worker.query("journal_runs"),[])
+
+    def test_retained_roadmap_opens_without_provider_or_save_permission(self):
+        from planforge.journal_store import JournalStore
+        from planforge.planning_analysis import analyze_schedule
+        result=success()
+        result["planning_analysis"]=analyze_schedule(result["tasks"],10)
+        store=JournalStore.from_settings(self.settings)
+        rid=store.create_run()["run_id"]
+        artifact=store.put_artifact(rid,kind="plan_result",validation_status="accepted",payload=result)
+        store.finalize(rid,state="completed",outcome="complete",
+                       summary={"status":"complete","result_artifact_id":artifact["artifact_id"]})
+        async def runner(*args,**kwargs):
+            self.fail("Retained roadmap must not dispatch")
+        at,worker=self.app(runner)
+        next(r for r in at.radio if r.label=="Navigation").set_value("Execution inspector").run()
+        self.assertFalse(at.exception,at.exception)
+        self.assertEqual(next(r for r in at.radio if r.label=="Inspector view").value,"Recorded result")
+        self.assertTrue(any(x.value=="Development roadmap" for x in at.subheader))
+        self.assertTrue(any(x.value=="Work packages" for x in at.subheader))
+        self.assertFalse(any(b.label=="Save new revision" for b in at.button))
+        self.assertEqual(len(worker.query("journal_runs")),1)
+        next(r for r in at.radio if r.label=="Navigation").set_value("Run history").run()
+        self.assertFalse(at.exception,at.exception)
+        self.assertFalse(any(x.label=="Before run" for x in at.selectbox))
+        self.button(at,"Open execution inspector").click().run()
+        self.assertFalse(at.exception,at.exception)
+        self.assertEqual(next(x.value for x in at.selectbox if x.label=="Retained execution"),rid)
