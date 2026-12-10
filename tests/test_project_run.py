@@ -17,8 +17,8 @@ from test_schemas import sample
 
 class ProjectRunTests(unittest.TestCase):
     def invoke(self, *, calls=(("get_project",{}),), selected="p1",
-               changed=None, max_tool_calls=None):
-        with tempfile.TemporaryDirectory() as folder, local_gateway("fixed_selection") as (gateway,client):
+               changed=None, max_tool_calls=None, scenario="fixed_selection", critic=False):
+        with tempfile.TemporaryDirectory() as folder, local_gateway(scenario) as (gateway,client):
             settings = replace(Settings.from_env({"LEHMUS_API_KEY":"synthetic-key"}),
                 db_path=Path(folder)/"project.db",journal_db_path=Path(folder)/"execution.db")
             if max_tool_calls is not None:
@@ -38,7 +38,7 @@ class ProjectRunTests(unittest.TestCase):
             store = JournalStore.from_settings(settings)
             with patch("planforge.agents.create_client",return_value=client):
                 observed = asyncio.run(run_observed_plan("Continue the existing project",selected,False,
-                    settings,capacity_hours=10,store=store))
+                    settings,capacity_hours=10,store=store,critic_enabled=critic))
             data = store.export_run(observed.run["run_id"])
             self.assertIsNone(gateway.failure)
             self.assertEqual(repo.get("p1"),prior)
@@ -61,6 +61,34 @@ class ProjectRunTests(unittest.TestCase):
             and e["status"]=="ok" for e in data["events"]))
         self.assertEqual(data["run"]["project_id"],"p1")
 
+    def test_exact_baseline_reaches_specialists_not_just_supervisor_summary(self):
+        result,_,gateway = self.invoke()
+        self.assertEqual(result["status"],"complete",result)
+        for messages in (gateway.architect_messages,gateway.planner_messages):
+            wire = json.dumps(messages)
+            self.assertIn("Application-supplied saved project baseline",wire)
+            self.assertIn("Keep deployment local",wire)
+            self.assertIn("Outside initial capacity",wire)
+            self.assertIn("Create and retrieve task",wire)
+            self.assertNotIn("Historical private evidence marker",wire)
+            self.assertNotIn("database-sqlite-usage",wire)
+
+    def test_wrong_architecture_blocked_before_planner(self):
+        for changed in (lambda c:c["architecture"].update(pattern="Another pattern"),
+                        lambda c:c["architecture"]["stack"].remove("SQLite")):
+            with self.subTest(changed=changed):
+                result,data,gateway = self.invoke(changed=changed)
+                self.assertNotEqual(result["status"],"complete",result)
+                self.assertEqual(gateway.requests["planner"],0)
+                self.assertIn("Continuation changed prior selected architecture",json.dumps(data))
+
+    def test_revised_candidate_without_review_gets_one_bounded_native_correction(self):
+        result,_,gateway = self.invoke(scenario="critic_memory_rereview",critic=True)
+        self.assertEqual(result["status"],"complete",result)
+        self.assertEqual(gateway.requests["critic"],2)
+        self.assertEqual(result["critic_review"]["verdict"],"approve")
+        self.assertIn("Unauthorized access rejected",result["tasks"][0]["acceptance_criteria"])
+
     def test_no_read_cannot_delegate_or_complete(self):
         result,_,gateway = self.invoke(calls=())
         self.assertNotEqual(result["status"],"complete",result)
@@ -77,9 +105,11 @@ class ProjectRunTests(unittest.TestCase):
         for changed in (lambda c:c["requirements"][0].update(description="Different requirement"),
                         lambda c:c["decisions"].clear()):
             with self.subTest(changed=changed):
-                result,_,_ = self.invoke(changed=changed)
+                result,data,_ = self.invoke(changed=changed)
                 self.assertNotEqual(result["status"],"complete",result)
                 self.assertTrue(any("prior" in e.lower() for e in result["validation"]["errors"]),result)
+                self.assertEqual(data["run"]["summary"]["metrics"]["planner_publications"],0)
+                self.assertEqual(data["run"]["summary"]["metrics"]["validations_ok"],0)
 
     def test_memory_read_is_charged_to_aggregate_budget(self):
         result,_,_ = self.invoke(max_tool_calls=3)
