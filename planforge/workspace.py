@@ -101,7 +101,8 @@ class Workspace:
                 current = manager.inspect_live(args[0])
                 if current is None:
                     raise WorkspaceNotFound("Run unavailable.")
-                if current["run"]["run_id"] != args[0]:
+                if (current["run"]["run_id"] != args[0]
+                        or manager.store.recovery_successor(args[0]) is not None):
                     raise WorkspaceError("Select the current successor before cancelling.")
                 manager.cancel(args[0])
                 return None
@@ -159,6 +160,8 @@ class Workspace:
                 if live is not None and live["run"]["run_id"] != run_id:
                     successor = live["run"]["run_id"]
                     live = None
+                if successor is None:
+                    successor = manager.store.recovery_successor(run_id)
                 row = exact["run"]
                 idle = manager.workspace_idle()
                 details = {"run": row, "control": exact["control"],

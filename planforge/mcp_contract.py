@@ -65,7 +65,9 @@ def parse_json(raw):
         return result
     def reject(_):
         raise ValueError("nonfinite")
-    return json.loads(raw,object_pairs_hook=pairs,parse_constant=reject)
+    value = json.loads(raw,object_pairs_hook=pairs,parse_constant=reject)
+    json.dumps(value,ensure_ascii=False,allow_nan=False).encode("utf-8")
+    return value
 
 
 def tool_schemas():

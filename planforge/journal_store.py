@@ -416,6 +416,26 @@ class JournalStore:
             return [_run(row) for row in db.execute("SELECT * FROM runs" + where
                      + " ORDER BY created_at DESC, run_id DESC LIMIT ?", (*params, limit))]
 
+    def recovery_successor(self, run_id):
+        """Read only a retained automatic-recovery edge, never a manual retry."""
+        check_id(run_id)
+        with self._transaction(write=False) as db:
+            rows = db.execute(
+                "SELECT child.run_id,child.settings_snapshot FROM runs child JOIN runs parent "
+                "ON child.parent_run_id=parent.run_id AND child.session_id=parent.session_id "
+                "AND child.attempt=parent.attempt+1 WHERE parent.run_id=?", (run_id,))
+            found = []
+            for row in rows:
+                try:
+                    snapshot = json.loads(row["settings_snapshot"])
+                    if snapshot.get("managed") is True and snapshot.get("recovery_from_run_id") == run_id:
+                        found.append(row["run_id"])
+                except (ValueError,TypeError,AttributeError,RecursionError):
+                    raise JournalError("Invalid stored recovery linkage") from None
+            if len(found)>1:
+                raise JournalError("Ambiguous retained recovery linkage")
+            return found[0] if found else None
+
     def list_run_summaries(self, *, limit=100, before_id=None, project_id=None):
         """Stable keyset page of exact lightweight run summaries, not full exports."""
         check_int(limit, 1, 100)
