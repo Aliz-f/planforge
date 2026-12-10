@@ -51,7 +51,7 @@ export function ExecutionRedirect() {
 
 export function ExecutionStudio() {
   const { projectId, runId, view = "overview" } = useParams();
-  if (projectId !== previewRun.projectId || (view === "live" ? runId !== previewLiveRun.runId : runId !== previewRun.runId)) {
+  if (!projectId || !runId || projectId !== previewRun.projectId || (view === "live" ? runId !== previewLiveRun.runId : runId !== previewRun.runId)) {
     return <PlaceholderPage title="Synthetic execution unavailable" section="Exact preview fixture not found" />;
   }
   if (view !== "live" && !views.some((item) => item.id === view)) {

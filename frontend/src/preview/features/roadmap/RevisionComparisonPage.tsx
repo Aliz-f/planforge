@@ -22,7 +22,6 @@ export function RevisionComparisonPage() {
     previewRevisions.find((item) => item.revision === before);
   const afterRevision =
     previewRevisions.find((item) => item.revision === after);
-  const current = previewRevisions.find((item) => item.current) ?? previewRevisions[1];
   if (projectId !== "task-manager-api" || !beforeRevision || !afterRevision || before === after || before !== 1 || after !== 2) {
     return <PlaceholderPage title="Comparison unavailable" section="Only the exact 1 → 2 synthetic comparison is supplied" />;
   }
