@@ -18,3 +18,7 @@ New offline regression tests exercise actual local MCP create/save, declined con
 See docs/LOCAL_VALIDATION.md consolidated Phase 04 procedure; no Phase 05 start until owner acceptance or explicit decision documenting remaining checks.
 
 Initial code CI 48533246354 ran 463 tests; 462 passed, including all three native/MCP workspace tests. One AppTest used a positional radio selector after the Inspector view was also present; fixed to target Navigation by label. The first run did not establish browser test success. Exact corrected CI required.
+
+## Integration
+
+PR #101 standard merge 8f60b0ab595ab52000fa3e92d48adb193ab40a80, source a3971bcd1b107482a8958dea3b9aa63dc8ef6890 retained. Exact PR CI 48533905346 passed 463 tests in 67.463s. Main CI 48534278164 ran 463 and failed one UI AppTest: navigation was asserted before save command completion settled, despite actual revision committed. All native persistence regressions passed. #102/PR #103 adds an explicit wait for the committed operation notice and comparison panel, plus owner-requested visual enhancement. Do not mark the original main CI successful. #55/#56 actual local acceptance remains pending.

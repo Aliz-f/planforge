@@ -1,6 +1,6 @@
 # Phase 04 — Interactive PlanForge workspace and execution inspector
 
-**Phase 04.1 accepted; Phase 04.2 integrated (PR #100); Phase 04.3 implemented (PR #101). Consolidated owner browser acceptance pending.** Business-style local dashboard inspired by the earlier assignment's Activity/Feedback/Logs/Metrics layout, built from scratch (no copied assignment code). Use Streamlit as the existing selected UI technology, shared Python run manager, journal and project repository. No separate frontend/backend service or multi-user hosting. UI shell can be designed earlier, but integrated acceptance depends on Phase 01.7, RAG and MCP.
+**Phase 04.1 accepted; Phase 04.2/04.3 integrated (PRs #100/#101); frontend quality enhancement #102/PR #103. Consolidated owner browser acceptance pending.** Business-style local dashboard inspired by the earlier assignment's Activity/Feedback/Logs/Metrics layout, built from scratch (no copied assignment code). Use Streamlit as the existing selected UI technology, shared Python run manager, journal and project repository. No separate frontend/backend service or multi-user hosting. UI shell can be designed earlier, but integrated acceptance depends on Phase 01.7, RAG and MCP.
 
 | Work item | Owner (proposed) | Acceptance |
 |---|---|---|
@@ -54,3 +54,7 @@ JournalStore.inspection_page is a single read transaction of an exact run, up to
 ## Phase 04.3 implementation boundary (ADR-060)
 
 Project creation and explicit save are trusted owner-loop commands invoking the existing RunManager/actual MCP path. Save eligibility shares the native receipt validation with save_project_plan and is a boolean hint only; the actual operation rechecks idle workspace, exact unused receipt, explicit consent and optimistic revision. Never reconstruct permission from persisted history. Project reads are existing-only, immutable revision selection is diagnostic, continuation always loads current revision through native MCP. Structured plan tabs render requirements-to-task mapping, architecture, task DAG, deterministic ideal parallel Gantt, risks/review, sources/decisions, Markdown and JSON. Saved project revision stores only project record fields; risk/review/trace absent rather than invented. Run history uses bounded retained summaries, status/project/mode/date filters and actual retained comparisons, explicit terminal journal delete/retention with idle guard and confirmation. Retention configuration remains operator-only, no project deletion. JSON, lossless typed JSONL and summary exports are explicit terminal downloads. See PHASE_04_3.md and combined LOCAL_VALIDATION.
+
+## Frontend quality enhancement (ADR-061)
+
+Overview dashboard, explicit draft templates, plan summary/capacity/coverage, structured architecture and task explorer, risk matrix, styled graphs, matched span timeline, reported token charts, project/run searches and revision comparison metrics, safe CSV downloads. Theme-aware local CSS and native controls; no external resources, dependency additions, new model calls or persistence authority. Existing operation outcome remains authoritative and visible. See PHASE_04_UX.md.
