@@ -1,6 +1,6 @@
 # Local validation guide
 
-> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is temporary legacy fallback. Existing native backend and data contracts remain. No custom web service/frontend is runnable yet.
+> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is temporary legacy fallback. Existing native backend and data contracts remain. WEB.1–4 provide integrated local API and React frontend; WEB.5C candidate adds compiled serving. Final owner acceptance is pending.
 
 
 Phases 01–03 functional acceptance is complete; no need to rerun successful samples solely for evidence. Historical commands, intermediate failures and earlier acceptance steps remain in the [immutable pre-audit validation log](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/LOCAL_VALIDATION.md).
@@ -223,3 +223,5 @@ Use locked full Python suite and compile checks; tests/test_frontend_boundary.py
 Use temporary fixture stores in `tests/test_web_api.py`; do not test against private journals. Run locked Python test discovery and compile checks. The native local gateway test exercises actual framework dispatch and explicit MCP save/restart, not Lehmus. Verify GET `/health`, `/api/v1/openapi.json`, `/api/v1/workspace` on the configured loopback port if running locally; no secrets or payloads in terminal logs. Use the same-origin CSRF protocol in WEB_API.md. Real browser and campus gate remains WEB.5.
 
 Pre-WEB.2 audit verification: full locked unittest suite and generated OpenAPI equality, including focused keyset, future-cursor, settlement/recovery and JSON boundary tests. See [PRE_WEB2_AUDIT](PRE_WEB2_AUDIT.md). No actual browser or provider call in this audit.
+
+WEB.5C candidate offline: build frontend with locked npm, then run `uv run --locked --offline python -m scripts.test_web_frontend_transport --compiled`. Tests use temporary stores, not owner databases; actual native SDK/MCP loopback is not Lehmus. For owner use `uv run --locked python -m planforge.api --serve-ui` after build; do not start legacy or another manager against the same journal. Real-provider acceptance procedure follows WEB.5E.

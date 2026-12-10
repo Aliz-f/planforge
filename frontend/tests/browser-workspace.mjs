@@ -7,9 +7,11 @@ import {createServer} from "vite";
 import {screenEvidence} from "./screen-evidence.mjs";
 const capture=(name,width,height)=>screenEvidence(cdp,evaluate,name,width,height);
 
-const root="http://127.0.0.1:5173";
+const compiled=process.env.PLANFORGE_TEST_COMPILED==="1";
+const root=compiled?"http://127.0.0.1:"+process.argv[2]:"http://127.0.0.1:5173";
 process.env.PLANFORGE_UI_PORT=process.argv[2];
-const server=await createServer({configFile:"vite.config.ts"});
+const server=compiled?null:await createServer({configFile:"vite.config.ts"});
+const cspViolations=[];
 const profile=await mkdtemp(join(tmpdir(),"planforge-chrome-"));
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let chrome,ws;
@@ -56,7 +58,7 @@ async function inspectAdmitted(expectedProject){
   return path;
 }
 try{
-  await server.listen();
+  await server?.listen();
   chrome=spawn(process.env.CHROME_BIN||"google-chrome",["--headless=new","--no-sandbox","--disable-dev-shm-usage","--disable-background-networking","--no-first-run","--no-default-browser-check","--remote-debugging-port=0","--user-data-dir="+profile,"--window-size=1440,900","about:blank"],{stdio:"ignore"});
   chrome.on("error",()=>{});
   const port=await until(async()=>Number((await readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0]),"Chrome launch");
@@ -64,8 +66,8 @@ try{
   const target=targets.find(t=>t.type==="page");assert.ok(target?.webSocketDebuggerUrl);
   ws=new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve,reject)=>{ws.addEventListener("open",resolve,{once:true});ws.addEventListener("error",reject,{once:true});});
-  ws.addEventListener("message",e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}});
-  await cdp("Page.enable");await cdp("Runtime.enable");
+  ws.addEventListener("message",e=>{const m=JSON.parse(e.data);if(m.method==="Log.entryAdded"&&m.params.entry.source==="security"&&/content security policy|CSP/i.test(m.params.entry.text))cspViolations.push(m.params.entry.text);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}});
+  await cdp("Page.enable");await cdp("Runtime.enable");await cdp("Log.enable");
   const downloads=join(profile,"downloads");await mkdir(downloads);await cdp("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:downloads});
   await go("/");await contains("Your projects");await contains("Synthetic project");
   // Actual server keyset pages, seeded by Python after transport test.
@@ -127,7 +129,7 @@ try{
   const beforeSelection=await (await fetch(root+"/api/v1/runs?limit=20")).json();
   await go("/execution");await contains("No run selected");await contains("Open run history");
   await go("/roadmap");await contains("No plan selected");await contains("Open saved projects");
-  await go("/missing-page");await contains("This route does not exist.");
+  if(compiled){const missing=await fetch(root+"/missing-page");assert.equal(missing.status,404);assert.match(missing.headers.get("content-type"),/application\/json/);}else{await go("/missing-page");await contains("This route does not exist.");}
   assert.deepEqual(await (await fetch(root+"/api/v1/runs?limit=20")).json(),beforeSelection);
   await go("/settings");await contains("Execution limits");await contains("Journal status");assert.ok(!(await text()).includes("csrf_token"));
   await go("/projects/sample"+standaloneRun);await contains("This run does not belong to the requested project context");
@@ -170,7 +172,8 @@ try{
   console.log("Mobile keyboard navigation: hidden inert sidebar, modal focus, tab wrapping, Escape and settings navigation focus, desktop resize.");
   assert.equal(await evaluate("localStorage.length+sessionStorage.length"),0);
   console.log("Browser Workspace passed: keyset paging, real project creation, exact revision, continuation/standalone admission, duplicate-click protection, refresh/history/settings, mismatch/missing identity, narrow viewport and no persistent browser storage.");
+  if(compiled){assert.deepEqual(cspViolations,[],"compiled browser CSP violations");console.log("Compiled Chromium: no recorded CSP violations.");}
 }finally{
   ws?.close();if(chrome){chrome.kill("SIGTERM");await Promise.race([new Promise(r=>chrome.once("exit",r)),pause(3000)]);if(chrome.exitCode===null)chrome.kill("SIGKILL");}
-  await server.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100});
+  await server?.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100});
 }

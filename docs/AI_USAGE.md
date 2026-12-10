@@ -178,3 +178,5 @@ Each student adds their own factual record. The report requires an accurate AI d
 - 2026-12-10 — ChatGPT implemented observed elapsed-time and role activity UI, pure interval test and native completed overview screenshot capture; no fabricated live state or execution claims. CI pending.
 
 - 2026-12-10 — ChatGPT implemented paged requirement matrix and selected requirement evidence plus numeric risk heatmap from exact recorded plan, with pure risk count test and actual browser checks against native fixture result. No new dependency or contract, no local/real-provider/private-data execution; exact CI pending.
+
+- 2026-12-10 — ChatGPT reverified exact WEB.5B GitHub state and CI, inspected launcher, routes, CSP, dev integration and build configuration; implemented explicit compiled UI mode, bounded trusted snapshot, scoped CSP and unit/real HTTP/Chromium compiled test paths, updated ADR and docs. No new dependency/lock or contract changes, real provider/private DB access, local tests or direct main writes. Exact candidate CI pending.

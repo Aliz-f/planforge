@@ -2,7 +2,9 @@
 
 No provider connection, user databases or real credentials. Only the runner is synthetic.
 """
+import argparse
 import asyncio
+import os
 from dataclasses import replace
 from pathlib import Path
 import socket
@@ -16,6 +18,7 @@ from types import SimpleNamespace
 import uvicorn
 
 from planforge.api.app import create_app
+from planforge.api.frontend import BUILD_ROOT
 from planforge.config import Settings
 from planforge.memory import ProjectRepository
 from planforge.orchestration import _result
@@ -23,7 +26,8 @@ from planforge.run_manager import RunManager
 from planforge.workspace import Workspace
 
 
-def main():
+def main(compiled=False):
+    env = {**os.environ, "PLANFORGE_TEST_COMPILED": "1" if compiled else "0"}
     with tempfile.TemporaryDirectory() as folder, socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -64,7 +68,8 @@ def main():
             return _result("incomplete", 10, "Cannot finish", "Review scope")
 
         app = create_app(settings, workspace_factory=lambda s: Workspace(
-            s, manager_factory=lambda actual: RunManager(actual, runner=runner)))
+            s, manager_factory=lambda actual: RunManager(actual, runner=runner)),
+            frontend_root=BUILD_ROOT if compiled else None)
         server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port,
                                  workers=1, access_log=False, proxy_headers=False, log_level="warning"))
         thread = threading.Thread(target=lambda: server.run(sockets=[sock]), daemon=True)
@@ -77,16 +82,16 @@ def main():
                 raise RuntimeError("Offline API did not start")
             frontend = Path(__file__).resolve().parents[1] / "frontend"
             subprocess.run(["node", "--experimental-strip-types", "tests/real-http.mjs", str(port)],
-                           cwd=frontend, check=True, timeout=100)
+                           cwd=frontend, check=True, timeout=100, env=env)
             if calls != ["Synthetic transport run"]:
                 raise AssertionError("Native managed command was not dispatched exactly once")
-            print("Real FastAPI + Vite transport: exactly one managed runner dispatch; temporary stores only.")
+            print("Real FastAPI transport (" + ("compiled UI" if compiled else "Vite") + "): exactly one managed runner dispatch; temporary stores only.")
             # Seed additional exact project records for actual browser keyset pagination.
             repo = ProjectRepository.from_settings(settings)
             for i in range(12):
                 repo.create(f"seed-{i:02d}", f"Seed project {i:02d}")
             subprocess.run(["node", "--experimental-strip-types", "tests/browser-workspace.mjs", str(port)],
-                           cwd=frontend, check=True, timeout=240)
+                           cwd=frontend, check=True, timeout=240, env=env)
             expected = ["Synthetic transport run", "Synthetic browser continuation", "Synthetic browser standalone",
                         "Synthetic browser linked retry", "Synthetic browser clarification",
                         "Synthetic browser clarification", "Synthetic browser cancellation"]
@@ -102,8 +107,9 @@ def main():
                 raise RuntimeError("Offline API did not shut down")
 
 
-def native_roadmap():
+def native_roadmap(compiled=False):
     """Actual native agents + MCP against the existing offline loopback gateway."""
+    env = {**os.environ, "PLANFORGE_TEST_COMPILED": "1" if compiled else "0"}
     root = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(root / "tests"))
     from test_orchestration import local_gateway
@@ -124,7 +130,7 @@ def native_roadmap():
                 settings = replace(Settings.from_env({"LEHMUS_API_KEY": "synthetic-web4-private"}),
                     ui_port=port, db_path=Path(folder) / "projects.db",
                     journal_db_path=Path(folder) / "journal.db", base_url=gateway.base_url)
-                server = uvicorn.Server(uvicorn.Config(create_app(settings), host="127.0.0.1", port=port,
+                server = uvicorn.Server(uvicorn.Config(create_app(settings, frontend_root=BUILD_ROOT if compiled else None), host="127.0.0.1", port=port,
                     workers=1, access_log=False, proxy_headers=False, log_level="warning"))
                 thread = threading.Thread(target=lambda: server.run(sockets=[sock]), daemon=True)
                 thread.start()
@@ -135,7 +141,7 @@ def native_roadmap():
                     if not server.started:
                         raise RuntimeError("Native offline API did not start")
                     subprocess.run(["node", "--experimental-strip-types", "tests/browser-roadmap.mjs", str(port), mode],
-                        cwd=root / "frontend", check=True, timeout=180)
+                        cwd=root / "frontend", check=True, timeout=180, env=env)
                     if gateway.failure is not None:
                         raise AssertionError("Native loopback gateway failure")
                     repo = ProjectRepository.from_settings(settings)
@@ -155,5 +161,8 @@ def native_roadmap():
 
 
 if __name__ == "__main__":
-    main()
-    native_roadmap()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--compiled", action="store_true")
+    args = parser.parse_args()
+    main(args.compiled)
+    native_roadmap(args.compiled)

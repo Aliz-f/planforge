@@ -136,3 +136,7 @@ ac8854bd05d333939ebfd46e55236b8e900acd74 [frontend CI 48605198425](https://githu
 ## WEB.5B initial visual evidence — 2026-12-10
 
 251bd7eb72152af20a13d8a30b6db97e08daacef exact CI 48606788066/48606787894 passed 51 frontend, 478 Python (71.016s), actual mobile keyboard and native loopback regression. Actions artifact 16435580159 contains 17 desktop + four mobile PNGs and route/size metadata; retrieved and visually inspected all alongside approved Figma frames. Found actual visual defects, not pixel parity. See WEB5_VISUAL_AUDIT.md. Corrective candidate tests pending; no real Lehmus/private DB.
+
+## WEB.5B corrected visual baseline
+
+d81bc2c32881e141ba30e9d319ce1649316f7f01 exact CI 48608619264/48608619289 passed 53 frontend, 478 Python in 67.298s and actual Chromium/native loopback/MCP; artifact 16434876463 includes 21 captures, retrieved and visually reinspected. No real Lehmus. WEB.5C candidate adds compiled serving and dedicated route/HTTP/CSP regressions; exact CI pending.

@@ -121,3 +121,15 @@ The approved local web transport is integrated. Run `uv sync --locked` and `uv r
 **WEB.4 Project Roadmap:** [implementation handover](docs/WEB4_ROADMAP.md). Seven real plan/revision views and exact native receipt save accepted in PR #115. Exact PR and merged-main CI passed (47 frontend and 478 Python tests, actual Chromium/native loopback agent/MCP save and restart). Full owner live, production static serving/security and legacy cutover remain WEB.5.
 
 **WEB.5:** [#116](https://github.com/Aliz-f/planforge/issues/116) — [acceptance and cutover plan](docs/WEB5_ACCEPTANCE.md). Streamlit remains a fallback until the replacement passes real-provider and parity gates.
+
+### Compiled React application (WEB.5C candidate)
+
+Close the legacy launcher and any existing local API first. From the repository root:
+
+```bash
+uv sync --locked
+(cd frontend && npm ci && npm run build && npm run verify:production)
+uv run --locked python -m planforge.api --serve-ui
+```
+
+Open http://127.0.0.1:8501 (or the configured PLANFORGE_UI_PORT). One local service serves both the compiled frontend and API; no Vite server required. Missing build fails before starting the owner. Restart after rebuilding. Without --serve-ui the launcher remains API-only for development. Streamlit stays available as fallback until final acceptance, never concurrently on the same journal. See ADR-070 and WEB5_ACCEPTANCE.md; actual provider acceptance pending.

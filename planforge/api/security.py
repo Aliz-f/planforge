@@ -5,6 +5,12 @@ import math
 from starlette.responses import JSONResponse
 
 MAX_BODY = 128 * 1024
+API_CSP = b"default-src 'none'; frame-ancestors 'none'"
+UI_DOCUMENT_SCOPE = "planforge.compiled_ui_document"
+# React schedule geometry and chart libraries require inline styles, not scripts.
+UI_CSP = (b"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+          b"connect-src 'self'; img-src 'self' data:; font-src 'self'; "
+          b"object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
 def error(status, code, message):
@@ -40,7 +46,9 @@ class LocalSecurity:
                     (b"cache-control", b"no-store"),
                     (b"x-content-type-options", b"nosniff"),
                     (b"referrer-policy", b"no-referrer"),
-                    (b"content-security-policy", b"default-src 'none'; frame-ancestors 'none'"),
+                    (b"content-security-policy", UI_CSP if (
+                        scope.get(UI_DOCUMENT_SCOPE) is True and message["status"] == 200
+                        and scope["method"] in ("GET", "HEAD")) else API_CSP),
                 ])
                 message = {**message, "headers": headers}
             await send(message)

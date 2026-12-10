@@ -7,9 +7,11 @@ import {createServer} from "vite";
 import {screenEvidence} from "./screen-evidence.mjs";
 const capture=(name,width,height)=>screenEvidence(cdp,evaluate,name,width,height);
 
-const root="http://127.0.0.1:5173";
+const compiled=process.env.PLANFORGE_TEST_COMPILED==="1";
+const root=compiled?"http://127.0.0.1:"+process.argv[2]:"http://127.0.0.1:5173";
 process.env.PLANFORGE_UI_PORT=process.argv[2];
-const server=await createServer({configFile:"vite.config.ts"});
+const server=compiled?null:await createServer({configFile:"vite.config.ts"});
+const cspViolations=[];
 const profile=await mkdtemp(join(tmpdir(),"planforge-chrome-"));
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let chrome,ws;
@@ -58,7 +60,7 @@ async function plan(critic){
   return rid;
 }
 try{
-  await server.listen();
+  await server?.listen();
   chrome=spawn(process.env.CHROME_BIN||"google-chrome",["--headless=new","--no-sandbox","--disable-dev-shm-usage","--disable-background-networking","--no-first-run","--no-default-browser-check","--remote-debugging-port=0","--user-data-dir="+profile,"--window-size=1440,900","about:blank"],{stdio:"ignore"});
   chrome.on("error",()=>{});
   const port=await until(async()=>Number((await readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0]),"Chrome launch");
@@ -66,8 +68,8 @@ try{
   const target=targets.find(t=>t.type==="page");assert.ok(target?.webSocketDebuggerUrl);
   ws=new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve,reject)=>{ws.addEventListener("open",resolve,{once:true});ws.addEventListener("error",reject,{once:true});});
-  ws.addEventListener("message",e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}});
-  await cdp("Page.enable");await cdp("Runtime.enable");
+  ws.addEventListener("message",e=>{const m=JSON.parse(e.data);if(m.method==="Log.entryAdded"&&m.params.entry.source==="security"&&/content security policy|CSP/i.test(m.params.entry.text))cspViolations.push(m.params.entry.text);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}});
+  await cdp("Page.enable");await cdp("Runtime.enable");await cdp("Log.enable");
   const downloads=join(profile,"downloads");await mkdir(downloads);await cdp("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:downloads});
   const mode=process.argv[3];
   if(mode==="first"){
@@ -116,7 +118,8 @@ try{
   if(mode==="continuation"){await go("/?project=native-browser");await contains("Selected project · native-browser");await contains("Accepted run: "+rid);await capture("15-workspace");}
   assert.equal(await evaluate("localStorage.length+sessionStorage.length"),0);
   console.log("Native loopback Roadmap browser passed: "+mode+" revision "+(revision+1)+", all seven views, explicit save, exact plan exports, immutable prior snapshot.");
+  if(compiled){assert.deepEqual(cspViolations,[],"compiled browser CSP violations");console.log("Compiled Chromium: no recorded CSP violations.");}
 }finally{
   ws?.close();if(chrome){chrome.kill("SIGTERM");await Promise.race([new Promise(r=>chrome.once("exit",r)),pause(3000)]);if(chrome.exitCode===null)chrome.kill("SIGKILL");}
-  await server.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100});
+  await server?.close();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100});
 }

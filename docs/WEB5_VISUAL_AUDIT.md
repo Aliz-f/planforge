@@ -31,3 +31,5 @@ First scoped correction commit addresses CTA contrast, obsolete help, amber crit
 Second scoped correction: exact elapsed-time timeline and observed-only live role cards. The timeline matches span IDs and timestamps; unknown/malformed end is not a measured duration. Native completed overview capture added. Exact CI required.
 
 Third scoped correction: paged requirement-to-task matrix with explicit selection and deferral detail, numeric risk likelihood/impact heatmap; actual native fixture mapping and risk count assertions added. No synthesized mappings or risks, no new save authority. Exact new CI and screenshot inspection pending.
+
+Final offline correction head d81bc2c32881e141ba30e9d319ce1649316f7f01: CI 48608619264/48608619289 passed 53 frontend and 478 Python (67.298s); artifact 16434876463 (21 captures) retrieved and reinspected. Known intentional differences and real-provider acceptance remain. WEB.5C adds compiled browser capture, not a redesign.

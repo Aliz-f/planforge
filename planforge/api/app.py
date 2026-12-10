@@ -25,6 +25,7 @@ from .schemas import (Accepted, Answer, Consent, CreateProject, Delete, Purge, S
                       RunSummary, RunDetails, EventPage, WorkspaceStatus, ProjectDetails, RecordedResult,
                       ProjectSummary, Health, ProjectOperation, JournalDelete, JournalPurge)
 from .security import LocalSecurity, error
+from .frontend import BUILD_ROOT, FrontendBuild, FrontendBuildError
 
 PREFIX = "/api/v1"
 RunId = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
@@ -47,9 +48,11 @@ def conflict():
     return ApiError(409, "conflict", "Operation is not available in the current state.")
 
 
-def create_app(settings: Settings | None = None, *, workspace_factory=Workspace):
+def create_app(settings: Settings | None = None, *, workspace_factory=Workspace, frontend_root=None):
     """Explicit test-only factory injection; production creates one real owner."""
     settings = settings if settings is not None else load_settings()
+    # Validate a requested build before constructing the single workspace owner.
+    frontend = FrontendBuild.load(frontend_root) if frontend_root is not None else None
     csrf = secrets.token_urlsafe(32)
 
     @asynccontextmanager
@@ -369,11 +372,21 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace)
         return schema
 
     app.openapi = openapi
+    if frontend is not None:
+        frontend.install(app)
     return app
 
 
 def main():
+    import argparse
     import uvicorn
+    parser = argparse.ArgumentParser(description="PlanForge single local service")
+    parser.add_argument("--serve-ui", action="store_true", help="Serve the compiled React application with the API")
+    args = parser.parse_args()
     settings = load_settings()
-    uvicorn.run(create_app(settings), host="127.0.0.1", port=settings.ui_port,
+    try:
+        app = create_app(settings, frontend_root=BUILD_ROOT if args.serve_ui else None)
+    except FrontendBuildError as exc:
+        parser.error(str(exc))
+    uvicorn.run(app, host="127.0.0.1", port=settings.ui_port,
                 workers=1, reload=False, proxy_headers=False, access_log=False)
