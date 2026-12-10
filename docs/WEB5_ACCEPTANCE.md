@@ -41,3 +41,5 @@ WEB.5B candidate adds reproducible screenshots of 17 real production React route
 ## WEB.5B initial visual evidence
 
 251bd7eb72152af20a13d8a30b6db97e08daacef exact [frontend 48606788066](https://github.com/Aliz-f/planforge/actions/runs/48606788066) and [Python 48606787894](https://github.com/Aliz-f/planforge/actions/runs/48606787894) passed (51 frontend, 478 Python in 71.016s; real Chromium mobile keyboard and native loopback regressions). All 21 screenshots and metadata were retrieved and inspected against 17 actual Figma frame renders; all viewport bounds passed. See [WEB5_VISUAL_AUDIT.md](WEB5_VISUAL_AUDIT.md). First corrections: CTA contrast, obsolete planning help, critical-path amber and legend, stable stacked usage, actual artifact selection, selected-project capture and removal of drawer transition. Candidate CI pending.
+
+Visual correction candidates now also include exact observed elapsed intervals and live role cards, paged requirement-to-task matrix, selected requirement details, numeric risk heatmap, and native completed overview capture. All are presentation-only. See WEB5_VISUAL_AUDIT.md. Exact head CI and follow-up visual inspection required.

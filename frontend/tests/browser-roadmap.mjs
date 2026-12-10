@@ -91,9 +91,15 @@ try{
   const current=await read("/projects/native-browser");const revision=current.revision;
   assert.equal(revision,mode==="first"?0:1);
   await click("Task planner");await contains("Task details");await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.includes('T1')&&b.getAttribute('aria-pressed')!==null).click()");await contains("Acceptance criteria");if(mode==="first")await capture("09-tasks");await click("Task table");await contains("Start / finish");await click("Dependency graph");await contains("Exact prerequisite");await click("Dependency waves");
-  await click("Requirements");await contains("Requirement coverage matrix");await contains("Scheduled");if(mode==="first")await capture("10-requirements");
+  await click("Requirements");await contains("Requirement coverage matrix");await contains("Scheduled");if(mode==="first"){
+    const observed=await read("/runs/"+rid),req=observed.result.requirements[0].id,task=observed.result.tasks.find(t=>t.requirement_ids.includes(req));
+    assert.ok(task);
+    const label="Requirement "+req+" mapped to "+task.id;
+    assert.ok(await evaluate("[...document.querySelectorAll('td span[aria-label]')].some(s=>s.getAttribute('aria-label')==="+JSON.stringify(label)+")"));
+    await capture("10-requirements");
+  }
   await click("Architecture");await contains("Component responsibilities");await contains("Alternatives considered");if(mode==="first")await capture("11-architecture");
-  await click("Risks & review");await contains("Validation and independent review");await contains("Risk register");if(mode==="first"){await contains("Critic verdict: approve");await capture("12-risks-review");}
+  await click("Risks & review");await contains("Validation and independent review");await contains("Risk register");if(mode==="first"){await contains("Critic verdict: approve");const observed=await read("/runs/"+rid);assert.equal(await evaluate("[...document.querySelectorAll('[data-risk-count]')].reduce((n,c)=>n+Number(c.dataset.riskCount),0)"),observed.result.risk_register.length);await capture("12-risks-review");}
   await click("Save & export");await contains("Save accepted project plan");await contains("Current saved revision: "+revision);if(mode==="first")await capture("13-save-export");
   assert.equal(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Save approved plan').disabled"),true);
   await click("Download plan JSON");const exported=JSON.parse(await until(async()=>await readFile(join(downloads,"planforge-"+rid+".json"),"utf8"),"plan JSON download"));

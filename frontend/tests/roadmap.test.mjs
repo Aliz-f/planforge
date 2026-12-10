@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {savedSchedule,savedRoadmap,liveRoadmap,recordedRoadmap,coverage,compareRevisions,revisionNumber,taskCsv,csvCell,planJson,planMarkdown} from "../src/features/roadmap/model.ts";
+import {savedSchedule,savedRoadmap,liveRoadmap,recordedRoadmap,coverage,riskMatrix,compareRevisions,revisionNumber,taskCsv,csvCell,planJson,planMarkdown} from "../src/features/roadmap/model.ts";
 import {WorkspaceCommands,canSave} from "../src/features/workspace/commands.ts";
 import {ApiFailure} from "../src/api/client.ts";
 const req={id:"R1",description:"Task system",priority:"must"};
@@ -76,4 +76,10 @@ test("unknown save never replays; exact next revision and linked journal are obs
 test("lost save response remains unknown, no automatic retry, next snapshot may be absent",async()=>{
   let writes=0;const api={workspace:async()=>info,run:async()=>detail,project:async()=>snapshot(0),runs:async()=>[],revision:async()=>{throw new ApiFailure(404,"not_found","missing");},save:async()=>{writes++;throw new ApiFailure(503,"unknown","unknown",true);}};
   const c=new WorkspaceCommands(api);await c.save(target,0,true);assert.equal(c.snapshot().phase,"unknown");await c.reconcile();assert.equal(c.snapshot().reconciliation.revision,null);await c.retrySameStart();assert.equal(writes,1);
+});
+
+test("risk matrix counts only recorded likelihood and impact, including empty cells",()=>{
+  const rows=riskMatrix([{likelihood:"medium",impact:"high"},{likelihood:"medium",impact:"high"},{likelihood:"low",impact:"medium"}]);
+  assert.deepEqual(rows.map(x=>[x.likelihood,x.counts.map(c=>c.count)]),[["high",[0,0,0]],["medium",[0,0,2]],["low",[0,1,0]]]);
+  assert.equal(riskMatrix([]).flatMap(r=>r.counts).reduce((a,c)=>a+c.count,0),0);
 });

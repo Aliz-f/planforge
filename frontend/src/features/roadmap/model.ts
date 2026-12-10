@@ -83,6 +83,10 @@ export function coverage(plan:Pick<Roadmap,"requirements"|"tasks"|"deferred"|"ar
     return {requirement:r,tasks,components,deferred,status:tasks.length&&deferred.length?"Conflicting records":tasks.length?"Scheduled":deferred.length?"Deferred":"Unmapped"};
   });
 }
+export const riskLevels=["low","medium","high"] as const;
+export function riskMatrix(risks:PlanResult["risk_register"]){
+  return [...riskLevels].reverse().map(likelihood=>({likelihood,counts:riskLevels.map(impact=>({impact,count:risks.filter(r=>r.likelihood===likelihood&&r.impact===impact).length}))}));
+}
 function canonical(value:unknown):unknown{
   if(Array.isArray(value))return value.map(canonical);
   if(isObject(value))return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));

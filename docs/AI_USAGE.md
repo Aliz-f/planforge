@@ -176,3 +176,5 @@ Each student adds their own factual record. The report requires an accurate AI d
 - 2026-12-10 — ChatGPT inspected 17 approved Figma renders and 21 actual browser captures (downloaded Actions artifact 16435580159), recorded discrepancies per screen, prepared scoped CTA contrast, stale help, Gantt amber, stable stacked usage and drawer transition corrections and capture assertions. A patch-building attempt failed before any write, then scoped commit created. No local execution of repo tests, no private data, design edits or new dependencies. New candidate CI required.
 
 - 2026-12-10 — ChatGPT implemented observed elapsed-time and role activity UI, pure interval test and native completed overview screenshot capture; no fabricated live state or execution claims. CI pending.
+
+- 2026-12-10 — ChatGPT implemented paged requirement matrix and selected requirement evidence plus numeric risk heatmap from exact recorded plan, with pure risk count test and actual browser checks against native fixture result. No new dependency or contract, no local/real-provider/private-data execution; exact CI pending.
