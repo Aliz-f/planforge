@@ -39,6 +39,22 @@ def render_markdown(result: PlanResult) -> str:
         f"- Available capacity: {hours(validation['capacity_hours'])}",
         f"- Estimated effort: {hours(validation['total_hours'])}",
     ]
+    if result.get("project_id") is not None:
+        lines += [f"- Selected project: {plain(result['project_id'])}"]
+        if "base_revision" in result:
+            lines += [f"- Loaded base revision: {result['base_revision']}"]
+        persistence = result.get("persistence")
+        if persistence is None:
+            lines += ["- Persistence: not saved"]
+        else:
+            lines += [f"- Persistence: {plain(persistence['status'])}",
+                      f"- Project operation journal: {plain(persistence['journal_run_id'])} ({plain(persistence['journal_status'])})"]
+            if persistence["revision"] is not None:
+                lines += [f"- Saved revision: {persistence['revision']}"]
+            if persistence["error_code"] is not None:
+                lines += [f"- Operation diagnostic: {plain(persistence['error_code'])}"]
+            if persistence["status"]=="unknown":
+                lines += ["- Commit unverified. Inspect project history before any new operation; do not replay."]
     if result.get("clarification_rounds") or result.get("clarification_questions"):
         lines += [f"- Answered clarification rounds: {result.get('clarification_rounds', 0)}",
                   "- Execution trace covers this planning turn only."]

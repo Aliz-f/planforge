@@ -124,3 +124,11 @@ Each student adds their own factual record. The report requires an accurate AI d
 | 2026-12-10 | ChatGPT | #9 scope and tests first; verified locked MCP 2.3.0 and upstream exact tag APIs; authored actual scoped stdio server, host grant adapter, strict schemas and process regressions; updated docs | No dependencies, provider call or actual user DB. CI pending; #10 authorization/native integration separate. |
 
 | 2026-12-10 | ChatGPT | Fixed lifecycle issue from initial actual MCP CI, verified exact PR/main 407 tests, merged #93, retained source and closed #9 | Real SDK subprocess tests; no user DB, live call, dependency or native agent change. |
+
+| 2026-12-10 | ChatGPT | Verified exact #94 documentation PR and main CI, merge settings, standard merge and retained source; created #10 feature branch, authored Phase 03.3 specification, native read-only adapter and opt-in supervisor construction with tests first | 407 baseline tests verified; first implementation CI pending; no actual user DB or provider call, no runtime/CLI save or continuation enabled; no dependency changes. |
+
+| 2026-12-10 | ChatGPT | #10 implemented bounded native project read, continuation gates, exact in-memory native acceptance receipt, explicit trusted create/save, linked journal operations, no-replay reconciliation and CLI; tests first; ADR-055 and live validation guide | Exact first and second slice CI passed 411 and 417 tests. Third slice CI pending. No actual provider/user DB access, no dependency change, draft PR #95. |
+
+| 2026-12-10 | ChatGPT | Verified full selected-project implementation CI, documented native memory trust boundaries and live handover; added combined current-source/Critic/metadata policy and restart authorization test | 424 tests passed on implementation head; final follow-up CI pending, no actual provider or user database. |
+
+| 2026-12-10 | ChatGPT | Analyzed actual user-supplied partial live outputs and detailed save journal, compared exact MCP arguments/response and stored revision, diagnosed missing specialist baseline propagation; tests-first repair, early preservation validation and bounded current-digest review correction | 425-test original CI passed. User revision 1 verified; live continuation rejected without save. Updated CI and revision 2 acceptance pending. No user DB access or provider call; no raw exports committed. |

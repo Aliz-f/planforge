@@ -43,6 +43,7 @@ class SyntheticGateway:
         self.faults = {}
         self.advisory = False
         self.rag_queries = []
+        self.memory_calls = []
         self.rag_cite = False
         self.rag_tool_schemas = []
         self.advisory_status_calls = 1
@@ -112,6 +113,11 @@ class SyntheticGateway:
         c = self.candidate
         call = None
         text = None
+        if role == "supervisor" and self.memory_calls:
+            if n <= len(self.memory_calls):
+                call = self.memory_calls[n-1]
+            else:
+                n -= len(self.memory_calls)
         if role == "architect" and self.rag_queries:
             if self.rag_cite:
                 for message in messages:
@@ -196,7 +202,7 @@ class SyntheticGateway:
         elif role == "critic":
             review = {"verdict":"approve","summary":"The proposed scope is suitable for human review.","findings":[]}
             if ((self.scenario in ("critic_revise","critic_changed","critic_downgrade","critic_major",
-                                  "critic_same_revise_empty") and n == 1)
+                                  "critic_same_revise_empty","critic_memory_rereview") and n == 1)
                     or (self.scenario == "critic_empty_after_repair" and n == 2)):
                 review = {"verdict":"revise","summary":"One material acceptance gap.","findings":[{
                     "severity":"major","issue":"Access checks not explicit",
@@ -356,6 +362,7 @@ class SyntheticGateway:
                 "critic_same_revise_empty":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,CRITIC_TOOL],
                 "critic_stale_approved":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,PLANNER_TOOL],
                 "critic_changed":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,PLANNER_TOOL],
+                "critic_memory_rereview":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,PLANNER_TOOL],
                 "critic_downgrade":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL,PLANNER_TOOL,CRITIC_TOOL],
                 "critic_major":[ARCHITECT_TOOL,PLANNER_TOOL,CRITIC_TOOL],
                 "critic_skip":[ARCHITECT_TOOL,PLANNER_TOOL],
@@ -378,7 +385,8 @@ class SyntheticGateway:
                    for scenario in ("critic_argument_recovery","critic_argument_missing","critic_argument_type")},
             }
             order = orders[self.scenario]
-            if self.scenario in ("critic_recover","critic_fixed_recover") and n == 4:
+            if (self.scenario in ("critic_recover","critic_fixed_recover") and n == 4
+                    or self.scenario == "critic_memory_rereview" and n == 6):
                 call = (CRITIC_TOOL,{"task":"Review the published candidate."})
             elif self.scenario == "critic_recover_forged" and n >= 3:
                 text = json.dumps({"candidate_ref":"CAND-invented"})

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from planforge.journal import JournalError
 from planforge.clarification import MAX_ROUNDS
@@ -10,6 +10,8 @@ from planforge.journal_capture import ExecutionCapture
 from planforge.journal_store import JournalStore
 from planforge.orchestration import _result, run_plan
 from planforge.schemas import PlanResult
+from planforge.project_actions import AcceptedProjectPlan
+from planforge.runtime import RunState
 from planforge.validation import validate_plan
 
 
@@ -18,6 +20,7 @@ class ObservedRun:
     result: PlanResult
     run: dict
     recovery_code: str | None = None
+    memory_acceptance: AcceptedProjectPlan | None = field(default=None,repr=False)
 
 
 def _safe_snapshot(settings, capacity, critic_enabled, history, mode):
@@ -106,6 +109,17 @@ async def run_observed_plan(request, project_id, allow_save, settings, *,
             result = await runner(request, project_id, allow_save, settings, **kwargs)
         capture.check_cancelled()
         capture.guard()
+        memory_acceptance = None
+        if project_id is not None and result["status"]=="complete":
+            receipt = (getattr(capture.runtime,"memory_acceptance",None)
+                       if isinstance(capture.runtime,RunState) else None)
+            if (not isinstance(receipt,AcceptedProjectPlan) or receipt.run_id!=record["run_id"]
+                    or receipt.project_id!=project_id or not receipt.matches_result(result)):
+                result = _result("incomplete",capacity,"Missing actual native project acceptance.",
+                    "Retry the selected project without bypassing the native workflow.",
+                    critic_requested=critic_enabled is True)
+            else:
+                memory_acceptance = receipt
         capture.close_open()
         if result["clarification_questions"]:
             capture.emit("clarification", actor="RequirementsEngineer",
@@ -139,7 +153,8 @@ async def run_observed_plan(request, project_id, allow_save, settings, *,
                                   "metrics": metrics, "validation_valid": result["validation"]["valid"]})
         if final['state'] == 'cancelled':
             raise asyncio.CancelledError
-        return ObservedRun(result, final, code)
+        return ObservedRun(result, final, code, memory_acceptance if final['state']=='completed'
+                           and final['journal_status']!='failed' else None)
     except asyncio.CancelledError:
         # CLI Ctrl-C and external cancellation preserve a truthful terminal row
         # where storage is healthy. In-flight upstream processing may continue.
