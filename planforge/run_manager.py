@@ -419,7 +419,8 @@ class RunManager:
             elif job.started is not None:
                 elapsed = max(0,int((monotonic()-job.started)*1000))
         return deepcopy({"run":current["run"],"control":current["control"],
-                         "result":result,"elapsed_ms":elapsed})
+                         "result":result,"elapsed_ms":elapsed,
+                         "live_pending":job is not None and not job.future.done()})
 
     async def wait(self,run_id):
         self._owner()

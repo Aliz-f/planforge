@@ -8,7 +8,7 @@ from planforge.run_manager import RunOptions
 from planforge.clarification import MAX_ANSWER_CHARS, valid_answer
 from planforge.ui.workspace import get_process_workspace, WorkspaceError
 
-ACTIVE = frozenset(("queued","running","cancelling"))
+ACTIVE = frozenset(("queued","running","cancelling","finalizing"))
 UNSUCCESSFUL = frozenset(("incomplete","failed","timed_out","cancelled","interrupted"))
 
 
@@ -21,6 +21,8 @@ def _phase(snapshot):
         return "unavailable"
     state = snapshot["run"]["state"]
     control = (snapshot["control"] or {}).get("session_state")
+    if snapshot.get("live_pending") and state not in ACTIVE:
+        return "finalizing"
     if control=="waiting_for_input":
         return "waiting_for_input"
     if control=="recovering":
@@ -124,7 +126,7 @@ def _status_panel(workspace):
     pending = st.session_state.pf_pending is not None
     if state in ACTIVE or state=="waiting_for_input":
         if st.button("Cancel run" if state!="waiting_for_input" else "Cancel clarification",
-                     key="pf_cancel",disabled=pending or state=="cancelling"):
+                     key="pf_cancel",disabled=pending or state in ("cancelling","finalizing")):
             _command(workspace,"cancel",row["run_id"])
     if state in ACTIVE:
         st.info("Execution is managed by the shared runtime. Status refreshes automatically.")
