@@ -49,3 +49,11 @@ WEB.0 changes no dependencies. WEB.1 added pinned FastAPI/Uvicorn via uv with ge
 `uv sync --locked` then `uv run --locked python -m planforge.api`. The local API binds the existing configured port at 127.0.0.1. Close the legacy UI first; do not share the journal with another owner. OpenAPI JSON is `/api/v1/openapi.json`; run `uv run --locked --offline python -m unittest discover -s tests -p test_web_api.py -v` for targeted HTTP tests. No new environment variable, no public bind or frontend asset serving yet.
 
 Pre-WEB.2: see [audit](PRE_WEB2_AUDIT.md). Run full locked offline tests, compile checks and `uv run --locked --offline python -m scripts.export_web_openapi --check`; regenerate via the script when changing the API. Dev proxy must validate original browser Host/Origin before controlled upstream rewrite; forward CSRF unchanged, no wildcard CORS or remote target.
+
+### WEB.2D local developer transport
+
+See [frontend README](../frontend/README.md) and [transport handover](WEB2_TRANSPORT.md). Node 22.16.0/npm 10.9.2, npm ci, generated frontend API snapshot equality (`npm run verify:api`), tests and separate production/preview builds. Vite is loopback-only strict port 5173; forward allowlisted local API requests after validating original Host/Origin; use the existing PLANFORGE_UI_PORT setting in both shells (default 8501), not a new target URL or public bind. `uv run --locked --offline python -m scripts.test_web_frontend_transport` exercises actual Vite and Uvicorn using temporary stores and an offline runner. Do not run simultaneously with an existing dev server on port 5173. No new dependency; production static/CSP and browser acceptance remain WEB.5.
+
+### WEB.2E Workspace regression
+
+The existing `uv run --locked --offline python -m scripts.test_web_frontend_transport` now also exercises actual headless Chromium after the HTTP test, using Chrome DevTools Protocol and temporary profile/stores. Requires installed `google-chrome` (or `CHROME_BIN` for a compatible executable in local tests); CI verifies Chrome version. Only temporary local service/port 5173, no production data, provider or browser storage. Node tests use the locked environment; no additional package. See [workspace handover](WEB2_WORKSPACE.md).

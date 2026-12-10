@@ -1,0 +1,59 @@
+name: Frontend checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Verify Node and npm versions
+        run: |
+          test "$(node --version)" = "v22.16.0"
+          test "$(npm --version)" = "10.9.2"
+      - name: Locked npm install
+        run: npm ci --no-audit --no-fund
+      - run: npm run verify:api
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run verify:production
+      - name: Bundle isolated design preview
+        run: node scripts/verify-preview.mjs
+      - name: Verify lock unchanged
+        run: git diff --exit-code -- package.json package-lock.json
+  real-http:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: "0.13.9"
+          require-checksums: true
+          enable-cache: true
+      - run: uv python install 3.12
+      - run: uv sync --locked
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - name: Verify installed Chromium browser
+        run: google-chrome --version
+      - name: Real FastAPI and Chromium Workspace via Vite (temporary stores)
+        run: uv run --locked --offline python -m scripts.test_web_frontend_transport

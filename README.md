@@ -113,3 +113,5 @@ Open http://127.0.0.1:8501 (or the configured PLANFORGE_UI_PORT). The launcher b
 ### Custom web API (WEB.1)
 
 The approved local web transport is integrated. Run `uv sync --locked` and `uv run --locked python -m planforge.api` (close Streamlit first; loopback configured port). `/health` and `/api/v1/openapi.json` expose readiness and the versioned schema. See [WEB_API](docs/WEB_API.md) for trusted local write protocol. React and final browser acceptance remain future stages.
+
+**WEB.2 frontend foundation:** #110 / PR #111, [Workspace handover](docs/WEB2_WORKSPACE.md). Real project library, creation, history, settings and explicit planning admission now consume the typed local API. Offline Chromium exercised actual local Vite/FastAPI and temporary stores; full Execution Studio and Project Roadmap remain WEB.3/4, owner live/browser and cutover WEB.5. The dev-only preview is synthetic. See PR CI for exact-head and integration evidence.

@@ -46,3 +46,9 @@ Core must work if optional integrations delayed. No teammate claims another's wo
 | ID | Deliverable | Owner | Dependencies | Acceptance |
 |---|---|---|---|---|
 | [P04-WEB-AUDIT](https://github.com/Aliz-f/planforge/issues/108) | Repository consistency, backend contract hardening, Figma copy and documentation | Alireza | Accepted WEB.1 | PR #109, full tests and generated schema equality on exact PR/main, preserved source history; then WEB.2 |
+
+## WEB.2 frontend foundation
+
+| Issue | Scope | Owner | Dependency | Gate |
+|---|---|---|---|---|
+| [#110](https://github.com/Aliz-f/planforge/issues/110) | Owner-generated Figma Make export import, clean preview isolation, locked build, generated API client, secure proxy and functional Workspace | Alireza | Accepted #108/#109 | WEB.2A/B static, C/D/E implemented; code and offline browser checks passed; exact final PR/main integration gate remains |
