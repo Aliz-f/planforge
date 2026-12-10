@@ -22,6 +22,10 @@ class WorkspaceError(RuntimeError):
     """Fixed local UI diagnostic; never exposes raw exception text."""
 
 
+class WorkspaceNotFound(WorkspaceError):
+    """A requested project revision does not exist."""
+
+
 def validate_submission(settings, request, capacity, *, project_id=None, interactive=False):
     if not isinstance(request,str) or not request.strip() or len(request)>settings.max_input_chars:
         raise WorkspaceError("Enter a nonempty request within the configured input limit.")
@@ -89,6 +93,14 @@ class Workspace:
                 if contains_configured_secret(args[1],self.settings.api_key):
                     raise WorkspaceError("Do not include credentials in clarification answers.")
                 return manager.answer(*args)
+            if action=="cancel_exact":
+                current = manager.inspect_live(args[0])
+                if current is None:
+                    raise WorkspaceNotFound("Run unavailable.")
+                if current["run"]["run_id"] != args[0]:
+                    raise WorkspaceError("Select the current successor before cancelling.")
+                manager.cancel(args[0])
+                return None
             if action=="cancel":
                 manager.cancel(*args)
                 return None
@@ -111,7 +123,9 @@ class Workspace:
                 try:
                     repo = ProjectRepository.from_settings(self.settings,read_only=True)
                     value = repo.get(args[0]) if args[1] is None else repo.get_revision(args[0],args[1])
-                except ProjectError:
+                except ProjectError as exc:
+                    if exc.code=="not_found":
+                        raise WorkspaceNotFound("Project revision unavailable.") from None
                     raise WorkspaceError("Project revision unavailable.") from None
                 if contains_configured_secret(value,self.settings.api_key):
                     raise WorkspaceError("Project revision contains sensitive data.")
@@ -145,6 +159,16 @@ class Workspace:
                         raise WorkspaceError("Wait until the selected run is terminal before exporting.")
                 if value is not None and contains_configured_secret(value,self.settings.api_key):
                     raise WorkspaceError("Journal contains sensitive data and cannot be displayed or exported.")
+                return value
+            if action=="submission_exists":
+                return manager.store.lookup_submission(args[0]) is not None
+            if action=="api_runs":
+                rows = manager.store.list_runs(limit=100)
+                value = [{**{k: row[k] for k in ("run_id", "state", "project_id",
+                    "parent_run_id", "created_at", "capture_mode")},
+                    "operation": row["settings_snapshot"].get("operation")} for row in rows]
+                if contains_configured_secret(value,self.settings.api_key):
+                    raise WorkspaceError("Journal list contains sensitive data.")
                 return value
             if action=="journal_runs":
                 rows = manager.store.list_runs(limit=100)
@@ -192,7 +216,7 @@ class Workspace:
                 raise WorkspaceError("Local workspace is closed.") from None
 
     def query(self,action,*args):
-        if action not in ("snapshot","projects","runs","inspection","journal_export","journal_runs","idle","journal_health","project_revision","compare_run"):
+        if action not in ("snapshot","projects","runs","inspection","journal_export","journal_runs","idle","journal_health","project_revision","compare_run","submission_exists","api_runs"):
             raise WorkspaceError("Only read commands may be polled.")
         try:
             return self.submit(action,*args).result(timeout=5)
