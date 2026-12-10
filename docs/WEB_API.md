@@ -66,3 +66,7 @@ Read-only SSE via fetch and explicit parser: validate SSE id equals page cursor,
 ## WEB.2E UI consumption
 
 Production Workspace uses typed client for actual keyset pages, exact project detail/revisions, read-only settings, explicit create/start. The UI uses a single in-memory command coordinator, stable submission ID, no automatic retry, explicit same-intent reconciliation after reads and no creation replay. Exact standalone run paths have null project identity; selected project run reads check matching project ID. Saved revision routes are immutable and never authorize saving. No backend API changes. See WEB2_WORKSPACE.md and ADR-066.
+
+## WEB.3 Execution Studio consumption (ADR-067)
+
+The existing endpoints now feed exact run-scoped observation, actual captured event/role/tool/knowledge/artifact references and recorded summary/partial metrics. No new endpoint or schema. Live controls re-read exact target before explicit answer/retry/cancel; stable submission IDs for answer/retry, literal true cancel consent, no automatic replay. Unknown outcome stays unresolved across client navigation; inspect actual target/history then explicit same-intent reconciliation or acknowledgement, never cancel replay. Terminal export bytes come from the backend. No diagnostic-to-save authority. See WEB3_EXECUTION.md.

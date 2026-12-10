@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from types import SimpleNamespace
 
 import uvicorn
 
@@ -33,7 +34,32 @@ def main():
 
         async def runner(request, *args, **kwargs):
             calls.append(request)
+            if request == "Synthetic browser standalone":
+                # Explicit test-only observable fixture; this is not a native LLM invocation.
+                capture = kwargs["run_context"]
+                agent = capture.begin_agent("RequirementsEngineer", [{"role": "user", "contents": [{"type": "text", "text": "Test input"}]}])
+                model = capture.begin_model([{"role": "user", "contents": [{"type": "text", "text": "Test input"}]}], stream=False)
+                capture.end_model(model, SimpleNamespace(messages=[{"role": "assistant", "contents": [{"type": "text", "text": "Test output"}]}],
+                    model="offline-test", finish_reason="stop", usage_details={"input_token_count": 10, "output_token_count": 5, "total_token_count": 15}))
+                tool = capture.begin_tool("search_knowledge", "RequirementsEngineer", {"query": "test"})
+                token = capture.current_tool.set(tool)
+                try:
+                    capture.admit_tool(True, {"charged_tool_calls": 1})
+                    capture.mark_dispatched(tool)
+                    capture.raw_tool_result({"ok": True, "chunks": [{"id": "test-chunk", "score": .75, "source": "test-source", "text": "Test excerpt"}], "error_code": None})
+                    capture.mark_tool(True)
+                    capture.end_tool(tool, {"ok": True})
+                finally:
+                    capture.current_tool.reset(token)
+                capture.end_agent(agent)
+                first = capture.artifact("candidate", "draft", {"stage": "test", "candidate": {"tasks": ["A"]}})
+                capture.artifact("candidate", "rejected", {"stage": "test", "candidate": {"tasks": ["B"]}})
+                capture.artifact("review", "draft", {"reviewed_candidate_ref": first["artifact_id"], "response": {"verdict": "revise"}})
+            if request == "Synthetic browser cancellation":
+                await asyncio.sleep(20)
             await asyncio.sleep(.05)
+            if request == "Synthetic browser clarification" and not kwargs.get("clarification_history"):
+                return _result("incomplete", 10, "Clarification needed", "Answer question", clarification_questions=["Which database?"])
             return _result("incomplete", 10, "Cannot finish", "Review scope")
 
         app = create_app(settings, workspace_factory=lambda s: Workspace(
@@ -59,13 +85,15 @@ def main():
             for i in range(12):
                 repo.create(f"seed-{i:02d}", f"Seed project {i:02d}")
             subprocess.run(["node", "--experimental-strip-types", "tests/browser-workspace.mjs", str(port)],
-                           cwd=frontend, check=True, timeout=180)
-            expected = ["Synthetic transport run", "Synthetic browser continuation", "Synthetic browser standalone"]
+                           cwd=frontend, check=True, timeout=240)
+            expected = ["Synthetic transport run", "Synthetic browser continuation", "Synthetic browser standalone",
+                        "Synthetic browser linked retry", "Synthetic browser clarification",
+                        "Synthetic browser clarification", "Synthetic browser cancellation"]
             if calls != expected:
-                raise AssertionError(f"Expected exactly three managed runner dispatches, observed {len(calls)}")
+                raise AssertionError(f"Expected exactly seven managed runner dispatches, observed {len(calls)}")
             if repo.get("browser-project")["revision"] != 0:
                 raise AssertionError("Planning or navigation unexpectedly modified saved revision")
-            print("Browser acceptance: one actual create, two explicit planning submissions, no implicit reruns or saves.")
+            print("Browser acceptance: one actual create, explicit planning/control lifecycle, exact dispatch count, no implicit reruns or saves.")
         finally:
             server.should_exit = True
             thread.join(20)

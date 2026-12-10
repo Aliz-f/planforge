@@ -1,19 +1,39 @@
 import {ApiFailure,newSubmissionId,PlanForgeApi} from "../../api/client.ts";
-import type {CreateProject,Start,Accepted,ProjectOperation,ProjectDetails,RunSummary,RunDetails,WorkspaceLimits} from "../../api/generated.ts";
+import type {CreateProject,Start,Accepted,ProjectOperation,ProjectDetails,RunSummary,RunDetails,WorkspaceLimits,Answer} from "../../api/generated.ts";
 import type {WorkspaceInfo} from "../../api/client.ts";
 import {conforms} from "../../api/validation.ts";
 import {schemas} from "../../api/generated.ts";
 
 export type PlanningDraft=Omit<Start,"submission_id">;
-type Intent={kind:"start";body:Start}|{kind:"create";body:CreateProject};
-type Reconciliation={idle:boolean;project:ProjectDetails|null;runs:RunSummary[];journal:RunDetails|null;observed:boolean};
+type Target={runId:string;projectId:string|null};
+type Intent={kind:"start";body:Start}|{kind:"create";body:CreateProject}|{kind:"answer";target:Target;body:Answer;questions:string[]}|{kind:"retry";target:Target;body:Start}|{kind:"cancel";target:Target};
+const unsuccessful=new Set(["incomplete","failed","timed_out","cancelled","interrupted"]);
+export function clarificationQuestions(detail:RunDetails):string[] {
+  const questions=detail.result?.clarification_questions;
+  return detail.control?.session_state==="waiting_for_input"&&!detail.live_pending&&!detail.successor_run_id&&detail.run.project_id===null&&detail.run.settings_snapshot.operation==null&&questions&&questions.length>0&&questions.length<=3?questions.slice():[];
+}
+export function canCancel(detail:RunDetails):boolean {
+  return !detail.successor_run_id&&detail.run.settings_snapshot.operation==null&&!!detail.control&&
+    ((detail.live_pending&&["queued","running"].includes(detail.run.state))||detail.control.session_state==="waiting_for_input");
+}
+export function canRetry(detail:RunDetails):boolean {
+  return !detail.successor_run_id&&detail.run.settings_snapshot.operation==null&&!!detail.control&&!detail.live_pending&&!detail.operation_settlement_unknown&&
+    detail.control.session_state!=="waiting_for_input"&&unsuccessful.has(detail.run.state);
+}
+export function answerBody(answers:string[],questions:string[],max=1000):boolean {
+  return questions.length>0&&questions.length<=3&&answers.length===questions.length&&answers.every(v=>!!v.trim()&&Array.from(v).length<=Math.min(max,1000)&&!/[\p{C}\p{Zl}\p{Zp}]/u.test(v))&&conforms(schemas.Answer,{answers,submission_id:"0".repeat(32)});
+}
+function targetOf(intent:Intent):Target|null{return "target" in intent?intent.target:null;}
+function projectOf(intent:Intent):string|null{return "target" in intent?intent.target.projectId:intent.body.project_id??null;}
+type Reconciliation={idle:boolean;project:ProjectDetails|null;runs:RunSummary[];journal:RunDetails|null;target:RunDetails|null;observed:boolean};
 export type CommandState=
   |{phase:"idle"}
   |{phase:"pending";kind:Intent["kind"]}
   |{phase:"accepted";run:Accepted;projectId:string|null}
   |{phase:"operation";operation:ProjectOperation}
+  |{phase:"control";run:RunDetails}
   |{phase:"rejected";message:string}
-  |{phase:"unknown";kind:Intent["kind"];message:string;operation?:ProjectOperation;reconciliation:Reconciliation|null;checking:boolean};
+  |{phase:"unknown";kind:Intent["kind"];message:string;operation?:ProjectOperation;target?:Target;reconciliation:Reconciliation|null;checking:boolean};
 
 export function planningBody(input:{request:string;hours:string;critic:boolean;interactive:boolean;capture:"detailed"|"metadata";projectId:string|null},limits:WorkspaceLimits):PlanningDraft|null {
   const request=input.request,capacity_hours=Number(input.hours);
@@ -51,17 +71,46 @@ export class WorkspaceCommands {
     if(blocked(this.#state)||this.#state.phase==="operation")return Promise.resolve();
     return this.#execute({kind:"create",body:{...body}},false);
   }
+  answer(target:Target,questions:string[],answers:string[]):Promise<void>{
+    if(blocked(this.#state)||this.#state.phase==="accepted"||!answerBody(answers,questions))return Promise.resolve();
+    return this.#execute({kind:"answer",target:{...target},questions:questions.slice(),body:{answers:answers.slice(),submission_id:this.#id()}},false);
+  }
+  retry(target:Target,draft:PlanningDraft):Promise<void>{
+    if(blocked(this.#state)||this.#state.phase==="accepted"||(draft.project_id??null)!==target.projectId)return Promise.resolve();
+    return this.#execute({kind:"retry",target:{...target},body:{...draft,submission_id:this.#id()}},false);
+  }
+  cancel(target:Target):Promise<void>{
+    if(blocked(this.#state)||this.#state.phase==="control")return Promise.resolve();
+    return this.#execute({kind:"cancel",target:{...target}},false);
+  }
+  async #exact(target:Target):Promise<RunDetails>{
+    const detail=await this.api.run(target.runId);
+    if(detail.run.run_id!==target.runId||detail.run.project_id!==target.projectId)throw new ApiFailure(0,"identity_mismatch","Exact run context mismatch.");
+    return detail;
+  }
   async #execute(intent:Intent,replay:boolean):Promise<void> {
     this.#intent=intent;this.#set({phase:"pending",kind:intent.kind});
     let dispatched=false;
     try {
       const info=await this.api.workspace();
-      if(intent.kind==="start"&&!info.provider_ready)throw new ApiFailure(0,"provider_unavailable","Configure the supported local provider before starting.");
+      if(["start","retry","answer"].includes(intent.kind)&&!info.provider_ready)throw new ApiFailure(0,"provider_unavailable","Configure the supported local provider before starting.");
       if(intent.kind==="create"&&!info.idle)throw new ApiFailure(0,"busy","Project creation requires an idle workspace.");
+      if("target" in intent){
+        const detail=await this.#exact(intent.target);
+        if(!replay){
+          if(intent.kind==="cancel"&&!canCancel(detail))throw new ApiFailure(0,"not_cancellable","Exact run is not currently cancellable. Inspect its actual state.");
+          if(intent.kind==="retry"&&(!canRetry(detail)||(intent.body.project_id??null)!==detail.run.project_id))throw new ApiFailure(0,"not_retryable","Exact run is not a finished unsuccessful planning session.");
+          if(intent.kind==="answer"&&(JSON.stringify(clarificationQuestions(detail))!==JSON.stringify(intent.questions)||!answerBody(intent.body.answers,intent.questions,info.limits.max_clarification_answer_chars)))throw new ApiFailure(0,"stale_clarification","Clarification questions changed or are no longer available.");
+        }
+      }
       dispatched=true;
-      if(intent.kind==="start"){
-        const run=await this.api.start(intent.body);
-        this.#intent=null;this.#set({phase:"accepted",run,projectId:intent.body.project_id??null});
+      if(intent.kind==="start"||intent.kind==="answer"||intent.kind==="retry"){
+        const run=intent.kind==="start"?await this.api.start(intent.body):intent.kind==="answer"?await this.api.answer(intent.target.runId,intent.body):await this.api.retry(intent.target.runId,intent.body);
+        this.#intent=null;this.#set({phase:"accepted",run,projectId:projectOf(intent)});
+      }else if(intent.kind==="cancel"){
+        const result=await this.api.cancel(intent.target.runId,{approved:true});
+        if(result.run.project_id!==intent.target.projectId)throw new ApiFailure(0,"identity_mismatch","Cancellation result identity mismatch.",true);
+        this.#intent=null;this.#set({phase:"control",run:result});
       }else{
         const operation=await this.api.createProject(intent.body);
         if(operation.status==="unknown"){this.#set({phase:"unknown",kind:"create",operation,message:"Project creation outcome is unknown. Inspect the exact project and journal before another command.",reconciliation:null,checking:false});return;}
@@ -69,7 +118,7 @@ export class WorkspaceCommands {
       }
     }catch(error){
       if(replay||(dispatched&&(!(error instanceof ApiFailure)||error.outcomeUnknown))){
-        this.#set({phase:"unknown",kind:intent.kind,message:"Command outcome may be unknown. Inspect retained records before another action.",reconciliation:null,checking:false});
+        this.#set({phase:"unknown",kind:intent.kind,...(targetOf(intent)?{target:targetOf(intent)!}:{}),message:"Command outcome may be unknown. Inspect retained records before another action.",reconciliation:null,checking:false});
       }else{this.#intent=null;this.#set({phase:"rejected",message:errorMessage(error)});}
     }
   }
@@ -79,9 +128,10 @@ export class WorkspaceCommands {
     this.#set({...state,checking:true,reconciliation:null});
     try{
       const info:WorkspaceInfo=await this.api.workspace();
-      const id=intent.body.project_id??null;
+      const id=projectOf(intent);
       const runs=await this.api.runs({limit:20,...(id?{project_id:id}:{})});
-      let project:ProjectDetails|null=null,journal:RunDetails|null=null;
+      let project:ProjectDetails|null=null,journal:RunDetails|null=null,target:RunDetails|null=null;
+      const exact=targetOf(intent);if(exact)target=await this.#exact(exact);
       if(intent.kind==="create"){
         try{project=await this.api.project(intent.body.project_id);}catch(error){if(!(error instanceof ApiFailure)||error.status!==404)throw error;}
       }
@@ -91,12 +141,12 @@ export class WorkspaceCommands {
           if(journal.run.project_id!==state.operation.project_id)throw new ApiFailure(0,"identity_mismatch","Operation journal identity mismatch.");
         }catch(error){if(!(error instanceof ApiFailure)||error.status!==404)throw error;}
       }
-      this.#set({...state,checking:false,reconciliation:{idle:info.idle,project,runs,journal,observed:true}});
+      this.#set({...state,checking:false,reconciliation:{idle:info.idle,project,runs,journal,target,observed:true}});
     }catch(error){this.#set({...state,checking:false,reconciliation:null,message:"Reconciliation unavailable. "+errorMessage(error)});}
   }
   retrySameStart():Promise<void>{
     const state=this.#state,intent=this.#intent;
-    if(state.phase!=="unknown"||state.checking||!state.reconciliation?.observed||!intent||intent.kind!=="start")return Promise.resolve();
+    if(state.phase!=="unknown"||state.checking||!state.reconciliation?.observed||!intent||!["start","answer","retry"].includes(intent.kind))return Promise.resolve();
     return this.#execute(intent,true);
   }
   acknowledgeUnknown():void{
