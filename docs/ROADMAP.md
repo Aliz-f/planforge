@@ -61,6 +61,8 @@ See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 - [x] #9: actual MCP stdio discovery/invocation with scoped project tools; PR #93 merged, 407 tests on exact PR/main CI, source retained.
 - [x] #10: authorized supervisor memory integration, journal linkage and actual restart continuation. PR #95 merged; exact PR/main CI 428 tests, actual live revision 1 → 2 and immutable history verified; retained source. #11 next.
 - [ ] Save and retrieve plan/decisions after restart.
+- Pre-UI gate #97 / PR #98: 439 tests passed on corrected code head; final PR/main CI and merge are required (see PRE_PHASE_04_AUDIT.md and live issue).
+
 ## Phase 04
 See [PHASE_04.md](PHASE_04.md).
 - [ ] 04.1 #11 interactive app shell and shared run controls.
