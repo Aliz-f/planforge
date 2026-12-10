@@ -1,3 +1,4 @@
+import {displayDuration} from "../../components/ui/format.ts";
 import type {Artifact,JournalEvent,RunRecord} from "../../api/generated.ts";
 import {isObject} from "../../api/validation.ts";
 
@@ -142,7 +143,7 @@ export function mcpDiscovery(events:readonly JournalEvent[]){
 
 // Readable projections only; never decode an arbitrary JSON string or infer a role.
 export function durationLabel(value:unknown):string{
-  return typeof value==="number"&&Number.isFinite(value)&&value>=0?(value>=1000?(value/1000).toFixed(2)+" s":value+" ms"):"Unavailable";
+  return displayDuration(value);
 }
 export function messageExcerpt(value:unknown):string{
   if(typeof value==="string")return value;

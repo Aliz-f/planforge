@@ -200,3 +200,5 @@ Exact pre-remediation head d85560d529c8813c8af27e47625880ce2bd93a4a passed front
 - 2026-12-10 — ChatGPT verified combined corrective CI and visually inspected the 21 offline compiled captures; added direct browser assertions for completed banner, retained exact navigation without writes, and no raw JSON display in roadmap views. No new application behavior changes; final exact CI pending.
 
 - 2026-12-10 — ChatGPT inspected owner screenshots 21–24 and implemented layered exact dependency graph and compact source excerpt rendering; graph unit/browser assertions. No private source text copied to repository. Candidate CI pending.
+
+- 2026-12-10 — ChatGPT reviewed frontend identity/timestamp/score displays and owner screenshots, implemented shared human-readable formatting with exact-value disclosure, compact source cards in both workspaces and clearer planning selection; tests updated for exact ID reveal, timezone, duration and inert source text. No local repository execution or real provider use; exact CI pending.
