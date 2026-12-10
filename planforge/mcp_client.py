@@ -1,7 +1,7 @@
 """Trusted host-side MCP stdio lifecycle; not registered with agents yet."""
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass
 import os
 from pathlib import Path
@@ -79,11 +79,12 @@ async def open_project_client(settings,selected_project,*,create_name=None,save_
     data = canonical(scope).encode("utf-8")
     if len(data)>MAX_SCOPE_BYTES:
         raise MCPBoundaryError("invalid_scope")
-    try:
-        # SDK merges its own OS allowlist even when env={}; reject a configured
-        # credential embedded in an inherited value instead of leaking it.
-        _safe(get_default_environment(),settings.api_key)
-        with tempfile.TemporaryDirectory(prefix="planforge-mcp-") as directory:
+    async with AsyncExitStack() as stack:
+        try:
+            # SDK merges its own OS allowlist even when env={}; reject a configured
+            # credential embedded in an inherited value instead of leaking it.
+            _safe(get_default_environment(),settings.api_key)
+            directory = stack.enter_context(tempfile.TemporaryDirectory(prefix="planforge-mcp-"))
             path = Path(directory).resolve()/"scope.json"
             fd = os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
             with os.fdopen(fd,"wb") as stream:
@@ -91,9 +92,10 @@ async def open_project_client(settings,selected_project,*,create_name=None,save_
             params = StdioServerParameters(command=sys.executable,
                 args=["-E","-s","-m","planforge.mcp_server","--scope",str(path)],
                 cwd=ROOT,env={})
-            async with Client(params,read_timeout_seconds=8) as client:
-                yield ProjectMCPClient(client,selected_project,settings.api_key,path)
-    except (ProjectError,MCPBoundaryError):
-        raise
-    except Exception:
-        raise MCPBoundaryError("protocol_error") from None
+            client = await stack.enter_async_context(Client(params,read_timeout_seconds=8))
+        except (ProjectError,MCPBoundaryError):
+            raise
+        except Exception:
+            raise MCPBoundaryError("protocol_error") from None
+        # Do not translate exceptions raised by the trusted caller's body.
+        yield ProjectMCPClient(client,selected_project,settings.api_key,path)

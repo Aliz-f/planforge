@@ -120,3 +120,5 @@ Each student adds their own factual record. The report requires an accurate AI d
 | 2026-12-10 | ChatGPT | P03-01 #8 specification/tests first, implemented separate SQLite project repository, immutable accepted snapshots, run/source linkage, bounded validation/transaction/conflict checks and updated contracts | No new dependency or provider call; exact CI pending. No MCP, agent/CLI persistence integration or actual user DB inspected. |
 
 | 2026-12-10 | ChatGPT | Fixed escaped credential guard and subprocess fixture after actual CI failures; verified 395-test exact PR/main CI, merged #91, retained source and closed #8 | Actual temporary SQLite persistence across processes; no live provider, user DB, dependency or agent integration. |
+
+| 2026-12-10 | ChatGPT | #9 scope and tests first; verified locked MCP 2.3.0 and upstream exact tag APIs; authored actual scoped stdio server, host grant adapter, strict schemas and process regressions; updated docs | No dependencies, provider call or actual user DB. CI pending; #10 authorization/native integration separate. |

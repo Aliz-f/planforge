@@ -108,3 +108,12 @@ Phase 02.3 import, benchmark and targeted live acceptance already passed; no rep
     uv run --locked --offline python -m unittest discover -s tests -v
 
 Tests use temporary SQLite files and synthetic accepted candidate/evidence fixtures. No actual project database, journal, campus key, imported corpus or network needed; no actual native save/load workflow until #10. Test exact PR/main CI before acceptance.
+
+## Phase 03.2 actual MCP stdio tests (#9)
+
+    uv lock --check
+    uv sync --locked
+    uv run --locked --offline python -m unittest discover -s tests -p test_mcp_stdio.py -v
+    uv run --locked --offline python -m unittest discover -s tests -v
+
+Actual SDK subprocesses, temporary synthetic DBs and grants, no network or campus credentials. Do not start the server with a real key or untrusted scope; ordinary CLI remains unchanged until #10.

@@ -2,7 +2,7 @@
 
 A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current milestone:** Phases 00–02 (including 01.6, 01.7 and 02.3) functionally accepted; normal provider smoke and broader semantic/operational evaluation remain Phase 06 work. Local native RAG has 748 documents / 11,942 chunks after the explicit import; the owner measured 90% document-anchor Hit@5 and a complete native run with three exact imported citations and Critic approval. The Phase 02 runtime passed 357 offline tests; pre-Phase 03 audit #88 passed 368 tests and is merged. Phase 03.1 standalone versioned SQLite project repository is accepted (#8, PR #91, 395 tests); MCP/supervisor integration follows; Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
+**Current milestone:** Phases 00–02 (including 01.6, 01.7 and 02.3) functionally accepted; normal provider smoke and broader semantic/operational evaluation remain Phase 06 work. Local native RAG has 748 documents / 11,942 chunks after the explicit import; the owner measured 90% document-anchor Hit@5 and a complete native run with three exact imported citations and Critic approval. The Phase 02 runtime passed 357 offline tests; pre-Phase 03 audit #88 passed 368 tests and is merged. Phase 03.1 standalone versioned SQLite project repository is accepted (#8, PR #91, 395 tests); scoped MCP stdio implementation is pending CI acceptance; supervisor integration follows; Streamlit and Docker are not yet integrated. See [current status](docs/STATUS.md) and [verification/evidence](docs/VERIFICATION.md).
 
 ## Implemented capabilities
 
@@ -81,4 +81,7 @@ The explicit importer uses public HTTPS; normal retrieval is local and offline (
 
 ## Persistent project repository (Phase 03.1)
 
-The standalone trusted Python repository stores accepted candidate snapshots and their revision/run linkage in `data/planforge.sqlite3`, separate from `data/execution.sqlite3`. No new provider or dependency; no CLI or agent save/load access until subsequent phases. See [repository contract and tests](docs/PHASE_03.md). Do not use the diagnostic journal as accepted project memory.
+The standalone trusted Python repository stores accepted candidate snapshots and their revision/run linkage in `data/planforge.sqlite3`, separate from `data/execution.sqlite3`. No new provider or dependency; no CLI or agent save/load access until Phase 03.3. See [repository contract and tests](docs/PHASE_03.md). Do not use the diagnostic journal as accepted project memory.
+
+## Scoped MCP stdio (Phase 03.2)
+The existing locked MCP SDK 2.3.0 provides actual subprocess discovery and invocation. A trusted host selects one project and optionally grants the exact create or accepted save operation; no authorization from tool arguments, no provider key in the server. See [Phase 03](docs/PHASE_03.md). The server is not registered with agents until #10.

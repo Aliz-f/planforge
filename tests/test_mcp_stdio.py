@@ -133,3 +133,36 @@ class MCPStdioTests(unittest.IsolatedAsyncioTestCase):
         async with open_project_client(self.settings,"p1") as client:
             self.fail(await client.call("get_project",{"project_id":"p1"}),"unsafe_project_data")
             self.fail(await client.call("list_projects"),"unsafe_project_data")
+
+    async def test_server_enforces_scope_independent_of_host_adapter(self):
+        self.repo.create("p1","One")
+        async with open_project_client(self.settings,"p1",save_grant=self.grant()) as client:
+            await client.list_tools()
+            session = client._client.session
+            raw = await session.call_tool("get_project",{"project_id":"other"})
+            self.assertTrue(raw.is_error)
+            self.fail(raw.structured_content,"project_scope_denied")
+            raw = await session.call_tool("save_project_plan",{"project_id":"p1",
+                "expected_revision":0,"plan":{**sample(),"decisions":["Different"]}})
+            self.assertTrue(raw.is_error)
+            self.fail(raw.structured_content,"write_not_authorized")
+            raw = await session.call_tool("save_project_plan",{"project_id":"p1",
+                "expected_revision":0,"plan":sample()})
+            self.assertFalse(raw.is_error)
+            self.assertEqual(raw.structured_content["data"]["revision"],1)
+
+    async def test_reopened_grant_cannot_replay_same_run(self):
+        self.repo.create("p1","One")
+        args={"project_id":"p1","expected_revision":0,"plan":sample()}
+        async with open_project_client(self.settings,"p1",save_grant=self.grant()) as client:
+            self.assertTrue((await client.call("save_project_plan",args))["ok"])
+        async with open_project_client(self.settings,"p1",save_grant=self.grant(expected_revision=1)) as client:
+            self.fail(await client.call("save_project_plan",{**args,"expected_revision":1}),"run_conflict")
+        self.assertEqual(self.repo.get("p1")["revision"],1)
+
+    async def test_caller_exception_not_rewritten_and_scope_cleaned(self):
+        with self.assertRaisesRegex(RuntimeError,"caller exception"):
+            async with open_project_client(self.settings,"p1") as client:
+                scope = client.scope_path
+                raise RuntimeError("caller exception")
+        self.assertFalse(scope.exists())
