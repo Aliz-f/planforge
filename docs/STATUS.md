@@ -4,7 +4,7 @@ This is the current handover, not a chronological development diary. For complet
 
 ## Current gate before Phase 04
 
-Pre-UI audit #97 closed after PR #98 standard merge 539511753c1606dc49b2b45744ef39a2136bb52f. Exact PR CI 48521151520 and main CI 48521502363 passed 439 tests (main 60.542s); source retained, tested tree identical. Gate satisfied. Phase 04.1 #11 / draft PR #99 is the current implementation work; no acceptance claim until offline and actual local UI validation. See PHASE_04_1.md.
+Pre-UI audit #97 closed after PR #98 standard merge 539511753c1606dc49b2b45744ef39a2136bb52f. Exact PR CI 48521151520 and main CI 48521502363 passed 439 tests (main 60.542s); source retained, tested tree identical. Gate satisfied. Phase 04.1 #11 closed, PR #99 merged at 98898191e493931cf8c31a302ae2fb557facb85a; exact PR CI 48527219526 (451 tests) and main CI 48528793079 (451 tests, 53.925s) passed; branch retained. Actual owner browser execution, native RAG and exact Critic evidence accepted. Manual post-fix timing, responsive layout and keyboard checks carried forward per owner direction, not claimed verified. Phase 04.2 #55 / draft PR #100 is current; see PHASE_04_2.md.
 
 ## Accepted foundation
 
@@ -19,7 +19,7 @@ Pre-UI audit #97 closed after PR #98 standard merge 539511753c1606dc49b2b45744ef
 |---|---|---|
 | 02 | Accepted (02.1–02.3) | [#6](https://github.com/Aliz-f/planforge/issues/6) closed, PR #81, 328 tests; [#7](https://github.com/Aliz-f/planforge/issues/7) native RAG (A), PR #83 merged, 343 tests, targeted live passed; #85 / PR #86 closed, 357 tests, 748 docs / 11,942 chunks, benchmark and native live gate passed |
 | 03 | Accepted (03.1–03.3; PR #95, 428 tests, live continuation) | [#8](https://github.com/Aliz-f/planforge/issues/8), [#9](https://github.com/Aliz-f/planforge/issues/9), [#10](https://github.com/Aliz-f/planforge/issues/10) memory/MCP (C/A) |
-| 04 | Next: #11 | #11, #55, #56 shared interactive workspace (B/A/C) |
+| 04 | #11 accepted; #55 implemented on draft PR #100, acceptance pending | #11, #55, #56 shared interactive workspace (B/A/C) |
 | 05 | Planned | #12 Docker and persistence (C) |
 | 06 | Open evaluation | #3 selected-mode smoke, #13 operational/security/semantic evaluation (all) |
 | 07 | Planned | #14, #15 report, agent table and clean submission (all) |

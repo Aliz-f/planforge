@@ -97,6 +97,23 @@ class Workspace:
                 if value is not None and contains_configured_secret(value,self.settings.api_key):
                     raise WorkspaceError("Result contains sensitive data and cannot be displayed.")
                 return value
+            if action in ("inspection","journal_export"):
+                if action=="inspection":
+                    value = manager.store.inspection_page(args[0],after_seq=args[1])
+                else:
+                    value = manager.store.export_run(args[0])
+                    if value["run"]["state"] in ("queued","running","cancelling"):
+                        raise WorkspaceError("Wait until the selected run is terminal before exporting.")
+                if value is not None and contains_configured_secret(value,self.settings.api_key):
+                    raise WorkspaceError("Journal contains sensitive data and cannot be displayed or exported.")
+                return value
+            if action=="journal_runs":
+                rows = manager.store.list_runs(limit=100)
+                value = [{k:row[k] for k in ("run_id","state","project_id","parent_run_id",
+                                             "created_at","capture_mode")} for row in rows]
+                if contains_configured_secret(value,self.settings.api_key):
+                    raise WorkspaceError("Journal list contains sensitive data.")
+                return value
             if action=="runs":
                 # Minimal status-only selection/reconnection, not journal replay.
                 rows = manager.store.list_runs(limit=100)
@@ -136,7 +153,7 @@ class Workspace:
                 raise WorkspaceError("Local workspace is closed.") from None
 
     def query(self,action,*args):
-        if action not in ("snapshot","projects","runs"):
+        if action not in ("snapshot","projects","runs","inspection","journal_export","journal_runs"):
             raise WorkspaceError("Only read commands may be polled.")
         try:
             return self.submit(action,*args).result(timeout=5)

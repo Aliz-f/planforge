@@ -496,6 +496,28 @@ class JournalStore:
             return [_row(row) for row in db.execute("SELECT * FROM events WHERE run_id=? "
                      "AND seq>? ORDER BY seq LIMIT ?", (run_id, after_seq, limit))]
 
+    def inspection_page(self, run_id, *, after_seq=0, limit=100):
+        """One consistent bounded cursor read of a retained run, never a write."""
+        check_id(run_id)
+        check_int(after_seq, 0, MAX_EVENTS)
+        check_int(limit, 1, 100)
+        with self._transaction(write=False) as db:
+            run = _run(db.execute("SELECT * FROM runs WHERE run_id=?",(run_id,)).fetchone())
+            if run is None:
+                return None
+            control = db.execute("SELECT session_state,updated_at FROM managed_runs WHERE run_id=?",
+                                 (run_id,)).fetchone()
+            rows = db.execute("SELECT * FROM events WHERE run_id=? AND seq>? ORDER BY seq LIMIT ?",
+                              (run_id,after_seq,limit+1)).fetchall()
+            more = len(rows)>limit
+            events = [_row(row) for row in rows[:limit]]
+            cursor = events[-1]["seq"] if events else after_seq
+            artifacts = [_row(row) for row in db.execute(
+                "SELECT * FROM artifacts WHERE run_id=? AND seq>? AND seq<=? ORDER BY seq",
+                (run_id,after_seq,cursor))]
+            return {"run":run,"control":dict(control) if control is not None else None,
+                    "events":events,"artifacts":artifacts,"cursor":cursor,"more":more}
+
     def terminal_elapsed_ms(self, run_id) -> int | None:
         """Read the actual persisted terminal event duration, not a wall-clock estimate."""
         with self._transaction(write=False) as db:

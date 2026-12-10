@@ -72,3 +72,7 @@ Owner-run actual Lehmus CLI: initial sample incomplete (missing approval of revi
 ## Phase 03 documentation integration
 
 PR #96 merged with standard merge `9abdf15def827160d7c7c6fb0feee3d033ba835b`; second parent `4f26bedddb78e289e2c026339100ddbefcf2e1a2` and remote `docs/p03-03-acceptance` retained. PR CI 48518003116 and main CI 48518429217 passed 428 tests. No branch deletion. Pre-UI audit #97 is separate; see PR #98 and PRE_PHASE_04_AUDIT.md for evidence.
+
+## Phase 04.1 integration
+
+PR #99 standard merge 98898191e493931cf8c31a302ae2fb557facb85a; exact retained source feat/p04-01-streamlit-shell at aa20bfeef988b90f3fd558a027cd48b378b38979 is the second parent. PR CI 48527219526 and main CI 48528793079 passed 451 tests. #11 closed. No branch deletion. Phase 04.2 #55 starts on feat/p04-02-execution-inspector from that exact main.

@@ -7,6 +7,7 @@ from planforge.journal import new_id
 from planforge.run_manager import RunOptions
 from planforge.clarification import MAX_ANSWER_CHARS, valid_answer
 from planforge.ui.workspace import get_process_workspace, WorkspaceError
+from planforge.ui.inspector import render_inspector, replay_page
 
 ACTIVE = frozenset(("queued","running","cancelling","finalizing"))
 UNSUCCESSFUL = frozenset(("incomplete","failed","timed_out","cancelled","interrupted"))
@@ -128,13 +129,14 @@ def _status_panel(workspace):
             st.caption("Remaining native tool budget: "+str(max(0,limits["max_tool_calls"]-tools))+
                        " · Model turn budget: "+str(max(0,limits["max_model_turns"]-turns)))
     elif state in ACTIVE:
-        st.caption("Live budget consumption and event inspection: Phase 04.2.")
+        st.caption("Live observed counters and recorded limits are available in the inspector below.")
     result = data["result"]
     pending = st.session_state.pf_pending is not None
     if state in ACTIVE or state=="waiting_for_input":
         if st.button("Cancel run" if state!="waiting_for_input" else "Cancel clarification",
                      key="pf_cancel",disabled=pending or state in ("cancelling","finalizing")):
             _command(workspace,"cancel",row["run_id"])
+    render_inspector(workspace,row["run_id"],namespace="live")
     if state in ACTIVE:
         st.info("Execution is managed by the shared runtime. Status refreshes automatically.")
         return
@@ -158,7 +160,7 @@ def _status_panel(workspace):
                 _command(workspace,"answer",row["run_id"],answers,new_id())
         return
     if result is None:
-        st.warning("Live result is unavailable. Historical replay is planned for Phase 04.2.")
+        st.warning("Live result is unavailable. Inspect the recorded result in the execution inspector; it is not a live acceptance receipt.")
         return
     st.subheader("Planning result")
     if row["journal_status"]=="failed":
@@ -202,11 +204,11 @@ def main():
     locked = pending or phase in ACTIVE or phase=="waiting_for_input"
     with st.sidebar:
         st.header("Workspace")
-        page = st.radio("Navigation",["Planner","Help & settings"],key="pf_page")
+        page = st.radio("Navigation",["Planner","Execution inspector","Help & settings"],key="pf_page")
         st.caption("Single local user · localhost")
         st.caption("Provider credential configured" if settings.api_key else "Provider credential not configured")
         st.caption("Project management and history: Phase 04.3")
-        st.caption("Execution inspector: Phase 04.2")
+        st.caption("Execution inspector · live and retained journal")
         if page=="Planner" and not locked:
             try:
                 recent = workspace.query("runs")
@@ -224,6 +226,9 @@ def main():
                     st.session_state.pf_notice = None
                     st.session_state.pf_error = None
                     st.rerun()
+    if page=="Execution inspector":
+        replay_page(workspace)
+        return
     if page=="Help & settings":
         st.header("Help & settings")
         st.write("The planner uses the shared native Supervisor, Architect, Planner and optional Critic. The UI never grants model write access.")

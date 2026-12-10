@@ -168,3 +168,17 @@ uv run --locked python -m planforge.ui.launch
 ```
 
 Before the live run, optionally export fresh synthetic PLANFORGE_DB_PATH and PLANFORGE_JOURNAL_DB_PATH inside data/ (do not overwrite the accepted demo). Close any CLI manager using this journal. Open the configured loopback port. In Planner, choose New plan, enter a synthetic task manager with mandatory auth, CRUD, tests and 40h capacity; enable Critic, detailed capture, no interactive clarification. Start once; observe real state transitions, then inspect completed result and exact review. If incomplete, record actual diagnostic rather than claim success. Cancel/clarification/retry are tested offline; no deliberate live faults required. Reopen the retained run in another tab to verify no duplicate start. After stopping the app, export the actual redacted journal via CLI --journal-show RUN_ID; share synthetic evidence and exact HEAD, not .env or private data. Manual browser layout and keyboard access verification remain owner tasks. Full event replay and project writes are later phases. No additional Phase 03 live run required.
+
+## Phase 04.2 inspector validation (#55)
+
+After exact branch CI passes:
+```bash
+git fetch origin
+git switch feat/p04-02-execution-inspector
+git pull --ff-only origin feat/p04-02-execution-inspector
+uv sync --locked
+uv run --locked --offline python -m unittest discover -s tests -p 'test_ui*.py' -v
+uv run --locked python -m planforge.ui.launch
+```
+
+Use the same synthetic UI journal from #11 for offline replay first. Navigate to Execution inspector and select fd235f3601c14dfb89b38cac3fe0ee7d. Verify actual 80 events, six artifacts, nine model turns, five successful tools, two cited retrieved chunks, 33,909 tokens, 36.146s measured wall duration, exact recorded Critic approval, and 38/40h recorded result. In Planner reopen retained run to verify elapsed ~36.1s. Activity search/filter, Conversations, Tools, Feedback & revisions, RAG evidence, Metrics, Recorded result, Export; explicitly prepare and download JSON, compare parsed object to CLI --journal-show for the same ID. Restart app and verify exact same retained data without a model call. Check resizing, Tab navigation and meaningful control labels. For actual live update evidence, start one fresh synthetic request with Critic and detailed capture; observe live graph/timeline grow during execution, then final summary and replay. If no provider or run fails, keep actual failure evidence, do not claim live acceptance. Share synthetic screenshots and journal only, not credentials or private data. No project write or plan export in #55.
