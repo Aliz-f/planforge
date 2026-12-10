@@ -115,3 +115,5 @@ WEB.0 accepted via PR #105 standard merge `f95d7021657de5fd973c1239c15b82a6d968a
 
 ## WEB.1 candidate verification
 Initial code/locked dependency CI 48563872274 passed 468 tests (83.014s); expanded exact-head CI 48564333237 passed 470 (95.705s), native HTTP-to-framework and MCP save/restart, clarification and cancellation. SSE framing and strict JSON correction 48564877636 passed. Real Uvicorn loopback and lost-response regression CI 48565220152 passed. Final snapshot/acceptance CI pending. No local clone (DNS unavailable), no real provider call, private DB access or browser claim.
+
+Final WEB.1 code CI 48565946671 passed 472 tests, including metadata-only 205-event multi-page replay, exact exports, omission boundaries, real loopback and native save. Generated OpenAPI from the same locked job; added deterministic check before final integration. Final head and merged-main evidence to be recorded on PR #106.
