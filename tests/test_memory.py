@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 from planforge.config import Settings
 from planforge.journal_store import JournalStore
+from planforge.journal import JournalError
 from planforge.memory import ProjectRepository, ProjectError, APPLICATION_ID, VERSION
 from test_schemas import sample
 
@@ -230,6 +231,7 @@ class MemoryTests(unittest.TestCase):
     def test_changed_schema_and_missing_current_revision_fail_closed(self):
         self.repo.create("p1","One")
         with sqlite3.connect(self.path) as db:
+            db.execute("PRAGMA foreign_keys=OFF")
             db.execute("UPDATE projects SET current_revision=1 WHERE id='p1'")
         self.error("corrupt_project_data",self.repo.get,"p1")
         self.error("corrupt_project_data",self.repo.list)
@@ -257,7 +259,7 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(journal.list_runs(),before)
         self.error("incompatible_schema",ProjectRepository,settings.journal_db_path)
         self.error("invalid_database_path",ProjectRepository.from_settings,replace(settings,db_path=settings.journal_db_path))
-        with self.assertRaises(Exception):
+        with self.assertRaises(JournalError):
             JournalStore(self.path)
         self.assertEqual(repo.get("p1")["run_id"],RUN1)
 

@@ -91,7 +91,7 @@ class Settings:
         api_mode = e.get("LEHMUS_API_MODE", "chat_completions")
         if api_mode not in {"responses", "chat_completions"}:
             raise ValueError("LEHMUS_API_MODE must be responses or chat_completions")
-        db = _path(e, "PLANFORGE_DB_PATH", "data/planforge.sqlite3", "data")
+        db = _path(e, "PLANFORGE_DB_PATH", "data/planforge.sqlite3", "data", reject_redirect=True)
         if db.suffix not in {".db", ".sqlite3"}:
             raise ValueError("PLANFORGE_DB_PATH must end in .db or .sqlite3")
         level = e.get("PLANFORGE_LOG_LEVEL", "INFO")
