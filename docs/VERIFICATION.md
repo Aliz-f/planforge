@@ -109,3 +109,11 @@ PR #100 exact head 83bf989b2885877ffc624ed00dc001630fa8130b CI 48530336138 passe
 ## Phase 04 legacy integration and approved web migration
 
 PR #101 exact PR CI 48533905346 passed 463 tests; standard merge 8f60b0ab595ab52000fa3e92d48adb193ab40a80, second parent a3971bcd1b107482a8958dea3b9aa63dc8ef6890. Main CI 48534278164 failed one save/navigation AppTest; preserve failure. Rejected UX draft #103 exact head 476abd5da3cd30ecabe70952cb8316f9bfe16ecc CI 48554564438 completed success, logs: 472 tests in 77.228s, OK. Not merged or accepted visually. Owner approved new 17-screen Figma prototype; not runtime evidence. WEB.0 #104 neutral adapter/projection extraction and readiness correction, no dependency/schema/model changes or assistant live calls. Exact new PR CI and merged-main CI pending. #55/#56 live/browser functional acceptance transfers to WEB.5. See PHASE_04_WEB.md.
+
+## WEB.0 acceptance — 2026-12-10
+WEB.0 accepted via PR #105 standard merge `f95d7021657de5fd973c1239c15b82a6d968a61b`; retained exact source `f7af5a0f4bd4b6a8c2562ca182ee491b05f01b00` is second parent and tree identical (`6af9c0d66a850ff10ee6f01fea91a4b52aa33292`). [PR CI](https://github.com/Aliz-f/planforge/actions/runs/48560857608) 465 tests in 84.134s; [main CI](https://github.com/Aliz-f/planforge/actions/runs/48562510492) 465 tests in 89.048s, compilation, SDK and unchanged lock passed. No live/browser claim.
+
+## WEB.1 candidate verification
+Initial code/locked dependency CI 48563872274 passed 468 tests (83.014s); expanded exact-head CI 48564333237 passed 470 (95.705s), native HTTP-to-framework and MCP save/restart, clarification and cancellation. SSE framing and strict JSON correction 48564877636 passed. Real Uvicorn loopback and lost-response regression CI 48565220152 passed. Final snapshot/acceptance CI pending. No local clone (DNS unavailable), no real provider call, private DB access or browser claim.
+
+Final WEB.1 code CI 48565946671 passed 472 tests, including metadata-only 205-event multi-page replay, exact exports, omission boundaries, real loopback and native save. Generated OpenAPI from the same locked job; added deterministic check before final integration. Final head and merged-main evidence to be recorded on PR #106.

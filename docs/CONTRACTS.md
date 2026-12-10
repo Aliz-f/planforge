@@ -188,4 +188,8 @@ RunManager.inspect_live adds save_available bool: true only for the existing idl
 
 ## ADR-061 — presentation-independent boundary and proposed HTTP v1
 
-Workspace/WorkspaceError/validate_submission and read-only inspection projections are shared modules; legacy imports re-export the same objects. No signature/schema/manager changes. The planned HTTP contract is in [WEB_API.md](WEB_API.md); not yet implemented. Distinguish exact retained record, live successor and saved revision, and never reconstruct write receipt from browser/recorded data.
+Workspace/WorkspaceError/validate_submission and read-only inspection projections are shared modules; legacy imports re-export the same objects. No signature/schema/manager changes. The HTTP contract and WEB.1 candidate behavior are in [WEB_API.md](WEB_API.md). Distinguish exact retained record, live successor and saved revision, and never reconstruct write receipt from browser/recorded data.
+
+## WEB.1 exact transport boundary (ADR-062)
+
+The local API owns exactly one Workspace per lifespan. Additional read-only actions api_exact(run_id), api_page(run_id,cursor), api_runs(), submission_exists(id) expose exact ID, bounded page/control and operation distinctions without mutating the manager; cancel_exact rejects stale recovery IDs. Existing core contracts unchanged. HTTP submission registry binds IDs to request digests in process, rejects retained prior-process IDs and changed intents, and shields admitted futures from HTTP timeouts/disconnect. Local same-origin capability and strict JSON guard authorize explicit user commands only; trusted receipt and revision remain server-owned. See WEB_API.md and generated OpenAPI.
