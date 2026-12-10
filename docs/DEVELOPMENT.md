@@ -67,3 +67,8 @@ The existing `uv run --locked --offline python -m scripts.test_web_frontend_tran
 `uv run --locked --offline python -m scripts.test_web_frontend_transport` now runs the existing offline runner transport/browser suite and then two real Chromium sessions against actual native SDK agents and MCP stdio with the existing synthetic loopback gateway from tests/test_orchestration.py. Uses fresh temporary stores; first native plan with Critic/save revision 1, server restart, read-only historical result, additive fresh plan/save revision 2 and prior full snapshot equality. JSON download equals exact live PlanResult, CSV/Markdown explicit download, all seven views; no real provider/private DB. Existing Chrome requirement, no new dependency. Full owner live acceptance remains WEB.5.
 
 WEB.5C candidate: use the explicit `--serve-ui` launcher flag after `npm ci`, `npm run build`, `npm run verify:production` in frontend/. No new settings; the existing port and single-owner restrictions apply. Targeted HTTP tests: `uv run --locked --offline python -m unittest discover -s tests -p test_web_frontend.py -v`. Full compiled browser tests: `uv run --locked --offline python -m scripts.test_web_frontend_transport --compiled`. Default API-only + Vite workflow unchanged. ADR-070 describes CSP and snapshot limits.
+
+
+### Real demo seed for future Docker initialization
+
+See [DEMO_SAMPLES.md](DEMO_SAMPLES.md) for the owner-authorized fixed five-project generation command, isolated review exports, and offline seed installer. Phase 05 must initialize only a fresh demo volume from a reviewed seed; this script does not change application startup or build a container.

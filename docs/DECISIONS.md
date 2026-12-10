@@ -233,3 +233,8 @@ Standard run 87836a0a48e2488490e911d3ad8af295 completed; targeted 8109f1d3407c46
 ## ADR-078 — Pre-Docker review and local boundary
 
 2026-12-10, #116 candidate. Correct trailing route selection and retain exact read-only comparisons; reconcile phase documentation without rewriting historical evidence. Add defensive build-context exclusions; no container implementation or runtime listener change until Phase 05. Preserve one local owner, both databases, scoped MCP, credential isolation and exact acceptance. See [audit](PRE_DOCKER_AUDIT.md).
+
+
+## ADR-079 — Owner-authorized real demo seed generation
+
+2026-12-10, #116 / Phase 05 handoff. Owner requested five final Docker examples with latest revisions 0, 2, 3, 4 and 5. Separate from synthetic UI previews: fixed synthetic requests run through the actual native Lehmus planner, optional review enabled for all, then explicitly batch-authorized saves via existing RunManager and exact native MCP receipts. Only newly allocated isolated demo databases are writable. No model-selected inputs/paths, imported private knowledge, raw database insert, authority restoration, automatic write replay or production data import. One bounded fresh attempt for settled incomplete planning, no retry of uncertain writes. Review exports omit raw stores and full diagnostic journals; a complete verified database backup pair and checksum manifest is reusable via explicit offline installation to a fresh directory. Phase 05 may initialize a fresh demo volume once from a reviewed real seed, never overwrite existing volumes or regenerate on every start. No application runtime/API/schema/dependency changes. Browser consent acceptance remains a separate gate; no Docker implementation in this commit. See DEMO_SAMPLES.md.

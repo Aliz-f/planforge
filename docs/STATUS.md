@@ -78,3 +78,8 @@ Owner-run actual Lehmus CLI: initial sample incomplete (missing approval of revi
 ### WEB.5 owner save-notification follow-up
 
 Owner supplied a real completed Lehmus selected-project run summary (valid final validation, 5 agent invocations, 12 model turns); revision 0 remained unsaved in the screenshot. Corrected exact-run admission notice save lock without changing backend authority. See WEB5_ACCEPTANCE.md and PR #117. Prior helper head df66189 passed all three CI workflows; new exact candidate CI pending. Actual MCP save, restart, additive revision 2, immutable history and CLI parity still require owner acceptance. Keep the existing live server running to save via dismissal on the older build; rebuild only when no unsaved live receipt is needed. No Phase 05 or legacy retirement yet.
+
+
+### Owner demo seed generation (WEB.5 / Phase 05 handoff)
+
+Added fixed synthetic sample generator with explicit batch consent, actual native Lehmus planning/Critic and MCP save, 5 projects at revisions 0/2/3/4/5, private isolated stores, review ZIP, and checksum-validated portable seed install. See DEMO_SAMPLES.md and ADR-079. Candidate CI and owner live generation pending; no browser acceptance or Phase 05 container work claimed. Prior save-fix exact CI: frontend 48649287584 and advisory 48649287603 passed; Python 48649287570 ran 486 tests with one timeout in existing test_auto_recovery.AutomaticRecoveryTests.test_cancel_through_original_id. New exact CI must pass; no waived failure.

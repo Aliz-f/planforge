@@ -1,0 +1,404 @@
+"""Owner-authorized, isolated real-provider demo generation and offline seed installation.
+
+No production data, fake traces, direct project writes, or replay of a save.
+Run from the repository root; the existing manager and native MCP own every write.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+from dataclasses import dataclass, replace
+import hashlib
+import json
+import os
+from pathlib import Path
+import shlex
+import shutil
+import sqlite3
+import tempfile
+from zipfile import ZipFile, ZIP_DEFLATED
+
+from planforge.config import ROOT, Settings, load_settings
+from planforge.journal import new_id
+from planforge.journal_store import JournalStore
+from planforge.memory import ProjectRepository
+from planforge.run_manager import RunManager, RunOptions
+from planforge.safety import contains_configured_secret
+from scripts.web5_owner_acceptance import (
+    AcceptanceError, check_journal, digest, require, successful_tool, verify_saved,
+)
+
+
+@dataclass(frozen=True)
+class Sample:
+    id: str
+    name: str
+    initial: str
+    additions: tuple[str, ...]
+    first_hours: int = 35
+
+    @property
+    def revisions(self):
+        return 0 if not self.initial else 1 + len(self.additions)
+
+
+SAMPLES = (
+    Sample("demo-01-empty", "Demo 01 · Empty project", "", ()),
+    Sample("demo-02-tasks", "Demo 02 · Task manager",
+           "Plan a small Python Flask and SQLite task manager. Must create and list tasks.",
+           ("Add mandatory keyword search of tasks with tests.",)),
+    Sample("demo-03-library", "Demo 03 · Library catalog",
+           "Plan a small Python Flask and SQLite library catalog. Must add and list books.",
+           ("Add mandatory book search by title.", "Add mandatory book lending and return status.")),
+    Sample("demo-04-inventory", "Demo 04 · Inventory tracker",
+           "Plan a small Python Flask and SQLite inventory tracker. Must register and list items.",
+           ("Add mandatory stock adjustment with validation.",
+            "Add mandatory low-stock alerts displayed in the application.",
+            "Add mandatory CSV inventory export.")),
+    Sample("demo-05-support", "Demo 05 · Support desk",
+           "Plan a small Python Flask and SQLite support desk. Must create and list support tickets.",
+           ("Add mandatory ticket priority and status management.",
+            "Add mandatory ticket assignment to a support worker.",
+            "Add mandatory search and filtering of tickets.",
+            "Add mandatory summary of open and resolved tickets.")),
+)
+SEED_FILES = ("project.sqlite3", "execution.sqlite3")
+MAX_ATTEMPTS = 2
+
+
+def request_for(sample, revision):
+    if revision == 1:
+        return (sample.initial + " Keep the design a small modular monolith, "
+                "with stable requirement and task IDs, concise architecture and estimates, "
+                "local development, validation and tests. Retrieve relevant local SQLite "
+                "guidance and cite only sources actually returned. Use synthetic data only.")
+    return ("Continue the selected saved project additively. Preserve every existing "
+            "requirement ID, description and priority, decisions, architecture pattern, "
+            "existing stack and covered tasks. Do not remove or renumber records. "
+            + sample.additions[revision - 2] +
+            " Create a new stable mandatory requirement and mapped implementation and "
+            "test tasks, keeping the previous scope and estimates. Use synthetic data only.")
+
+
+def verify_extension(before, after):
+    require(before["id"] == after["id"] and after["revision"] == before["revision"] + 1,
+            "Revision sequence mismatch")
+    old = {r["id"]: r for r in before["requirements"]}
+    new = {r["id"]: r for r in after["requirements"]}
+    added = set(new) - set(old)
+    require(all(new.get(k) == v for k, v in old.items())
+            and bool(added)
+            and added.issubset({r for t in after["tasks"] for r in t["requirement_ids"]}),
+            "Continuation lost requirements or new coverage")
+    require(set(before["decisions"]).issubset(after["decisions"])
+            and before["architecture"]["pattern"] == after["architecture"]["pattern"]
+            and set(before["architecture"]["stack"]).issubset(after["architecture"]["stack"]),
+            "Continuation changed existing architecture or decisions")
+
+
+def fresh_directory():
+    data = ROOT / "data"
+    require(not data.is_symlink() and data.resolve() == data, "Unsafe data root")
+    data.mkdir(mode=0o700, exist_ok=True)
+    return Path(tempfile.mkdtemp(prefix="demo-samples-", dir=data))
+
+
+def private_json(path, value, secret=""):
+    require(not contains_configured_secret(value, secret), "Configured credential detected; export blocked")
+    with path.open("x", encoding="utf-8") as handle:
+        json.dump(value, handle, ensure_ascii=True, indent=2, allow_nan=False)
+        handle.write("\n")
+
+
+def sha256_file(path):
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def export_journal(manager, folder, run_id, secret):
+    journal = manager.store.export_run(run_id)
+    private_json(folder / (run_id + ".json"), journal, secret)
+    return journal
+
+
+def plan_artifact(journal):
+    summary = journal["run"]["summary"]
+    ref = summary.get("metadata", summary).get("result_artifact_id")
+    matches = [a for a in journal["artifacts"] if a["artifact_id"] == ref
+               and a["kind"] == "plan_result"]
+    require(len(matches) == 1 and matches[0]["omissions"] == 0,
+            "Exact historical plan unavailable or omitted")
+    return matches[0]
+
+
+def verify_project_set(settings, report):
+    repo = ProjectRepository.from_settings(settings, read_only=True)
+    expected = {s.id: s.revisions for s in SAMPLES}
+    actual = {row["id"]: row["revision"] for row in repo.list()}
+    require(actual == expected, "Demo project/revision totals differ")
+    require({p["id"] for p in report["projects"]} == set(expected)
+            and len(report["projects"]) == len(expected), "Manifest project identities differ")
+    store = JournalStore.from_settings(settings)
+    for project in report["projects"]:
+        pid = project["id"]
+        revisions = project["snapshots"]
+        require([r["revision"] for r in revisions] == list(range(expected[pid] + 1)),
+                "Missing or unexpected manifest revision")
+        require(len(project["accepted"]) == expected[pid], "Missing accepted-run evidence")
+        require(repo.get(pid) == repo.get_revision(pid, expected[pid]), "Current snapshot mismatch")
+        creation = store.export_run(project["creation_run_id"])
+        check_journal(creation, project["creation_run_id"], pid)
+        require(successful_tool(creation, "create_project"), "Missing native creation evidence")
+        for record in revisions:
+            snap = repo.get_revision(pid, record["revision"])
+            require(digest(snap) == record["sha256"], "Immutable snapshot digest mismatch")
+            if record["revision"] == 0:
+                require(snap["run_id"] is None and not snap["requirements"] and not snap["tasks"],
+                        "Initial revision must be empty")
+                continue
+            evidence = project["accepted"][record["revision"] - 1]
+            require(evidence["revision"] == record["revision"]
+                    and evidence["planning_run_id"] == snap["run_id"], "Wrong revision linkage")
+            plan = store.export_run(snap["run_id"])
+            save = store.export_run(evidence["save_run_id"])
+            check_journal(plan, snap["run_id"], pid)
+            check_journal(save, evidence["save_run_id"], pid)
+            plan_artifact(plan)
+            require(save["run"]["parent_run_id"] == snap["run_id"]
+                    and successful_tool(save, "save_project_plan"), "Missing linked native save")
+    require(store.health()["runs"] >= 33, "Missing retained demo journal records")
+
+
+def local_settings(folder, *, live):
+    settings = load_settings() if live else Settings.from_env({})
+    # Only the existing tracked database guidance is used; imported or private
+    # documents must not enter a portable demo seed.
+    knowledge = ROOT / "knowledge_base" / "databases"
+    if live:
+        require(settings.api_key and settings.base_url == "https://api.lehmus-ai.oulu.fi/v1"
+                and settings.api_mode == "chat_completions", "Configure official Lehmus locally")
+        require(settings.journal_mode == "detailed", "Detailed capture is required for demo evidence")
+        require(not knowledge.is_symlink() and knowledge.resolve() == knowledge
+                and {p.name for p in knowledge.iterdir()} == {"sqlite.md", "postgresql.md"}
+                and all(p.is_file() and not p.is_symlink() for p in knowledge.iterdir()),
+                "Bundled database guidance is not the expected isolated corpus")
+    # Dedicated demo workspace only: reserve enough bounded journal capacity
+    # for 5 creates, up to 28 planning attempts, and 14 native saves.
+    return replace(settings, db_path=folder / SEED_FILES[0],
+                   journal_db_path=folder / SEED_FILES[1],
+                   knowledge_dir=knowledge, auto_retry_run=False,
+                   journal_max_runs=max(100, settings.journal_max_runs),
+                   journal_max_mib=max(1024, settings.journal_max_mib))
+
+
+async def generate(settings, folder, report):
+    review, journals = folder / "review", folder / "private-journals"
+    review.mkdir(mode=0o700)
+    journals.mkdir(mode=0o700)
+    secret = settings.api_key
+    async with RunManager(settings) as manager:
+        require(not manager.list_projects() and not manager.recovered, "Demo workspace is not empty")
+        for sample in SAMPLES:
+            report["stage"] = sample.id + ":create"
+            print(f"{sample.name}: creating revision 0", flush=True)
+            operation = await manager.create_project(sample.id, sample.name, capture_mode="detailed")
+            require(operation["status"] == "committed" and operation["revision"] == 0,
+                    "Project creation not verified; no retry")
+            creation = export_journal(manager, journals, operation["journal_run_id"], secret)
+            check_journal(creation, operation["journal_run_id"], sample.id)
+            require(successful_tool(creation, "create_project"), "Native create evidence missing")
+            project = {"id": sample.id, "name": sample.name, "target_revision": sample.revisions,
+                       "creation_run_id": operation["journal_run_id"],
+                       "snapshots": [], "accepted": [], "attempts": []}
+            report["projects"].append(project)
+            out = review / sample.id
+            out.mkdir(mode=0o700)
+            baseline = manager.get_project(sample.id, 0)
+            private_json(out / "revision-0.json", baseline, secret)
+            project["snapshots"].append({"revision": 0, "sha256": digest(baseline)})
+            for revision in range(1, sample.revisions + 1):
+                report["stage"] = f"{sample.id}:revision-{revision}:planning"
+                print(f"{sample.id}: generating revision {revision}/{sample.revisions}", flush=True)
+                for attempt in range(1, MAX_ATTEMPTS + 1):
+                    rid = manager.start(request_for(sample, revision),
+                                        RunOptions(sample.first_hours + (revision - 1) * 20,
+                                                   critic_enabled=True, capture_mode="detailed",
+                                                   project_id=sample.id), new_id())
+                    observed = await manager.wait(rid)
+                    require(observed.run["run_id"] == rid, "Unexpected recovery successor")
+                    journal = export_journal(manager, journals, rid, secret)
+                    project["attempts"].append({"revision": revision, "attempt": attempt,
+                                                "run_id": rid, "state": journal["run"]["state"],
+                                                "summary": journal["run"]["summary"]})
+                    live = observed.result
+                    if live["status"] == "complete":
+                        require(manager.save_available(rid), "Native live save receipt unavailable")
+                        break
+                    # Only a settled incomplete plan may be tried again; never
+                    # repeat transport failures, saves, uncertain writes, or a stale baseline.
+                    require(live["status"] == "incomplete"
+                            and journal["run"]["state"] == "incomplete"
+                            and not journal["run"]["summary"].get("metrics", {}).get("provider_failure_code")
+                            and manager.workspace_idle()
+                            and manager.get_project(sample.id) == baseline
+                            and attempt < MAX_ATTEMPTS,
+                            "Planning did not complete; partial evidence retained")
+                    print("  Incomplete plan; one authorized fresh planning attempt.", flush=True)
+                require(live["project_id"] == sample.id and live["base_revision"] == revision - 1
+                        and manager.get_project(sample.id) == baseline
+                        and live["validation"]["valid"] is True
+                        and (live.get("critic_review") or {}).get("verdict") == "approve",
+                        "Accepted candidate or base revision mismatch")
+                artifact = plan_artifact(journal)
+                private_json(out / f"revision-{revision}-recorded-plan.json", artifact, secret)
+                if revision > 1:
+                    verify_extension(baseline, {**live, "id": sample.id, "revision": revision})
+                report["stage"] = f"{sample.id}:revision-{revision}:save"
+                # Explicit invocation flag authorizes only this isolated, fixed
+                # synthetic batch; manager still checks the exact native receipt.
+                saved = await manager.save_project_plan(rid, approved=True)
+                require(saved["status"] == "committed" and saved["revision"] == revision,
+                        "Native save not verified; never replay")
+                saving = export_journal(manager, journals, saved["journal_run_id"], secret)
+                current = manager.get_project(sample.id)
+                evidence = verify_saved(current, live, journal, saving, critic=True, rag=False)
+                evidence["native_rag_observed"] = bool(live.get("knowledge_sources")) and successful_tool(journal, "search_knowledge")
+                if revision > 1:
+                    verify_extension(baseline, current)
+                for previous in project["snapshots"]:
+                    require(digest(manager.get_project(sample.id, previous["revision"])) == previous["sha256"],
+                            "Prior immutable revision changed")
+                private_json(out / f"revision-{revision}.json", current, secret)
+                project["snapshots"].append({"revision": revision, "sha256": digest(current)})
+                project["accepted"].append(evidence)
+                baseline = current
+                print(f"  Committed revision {revision} · run {rid}", flush=True)
+    report["stage"] = "restart-verification"
+    verify_project_set(settings, report)
+    require(any(e["native_rag_observed"] for p in report["projects"] for e in p["accepted"]),
+            "No accepted native RAG evidence in the demo batch")
+    report["restart_read_verified"] = True
+
+
+def sqlite_backup(source, target):
+    require(source.is_file() and not source.is_symlink() and not target.exists(),
+            "Invalid seed database source or destination")
+    with sqlite3.connect(source.as_uri() + "?mode=ro", uri=True) as src:
+        with sqlite3.connect(target) as dst:
+            src.backup(dst)
+            require(dst.execute("PRAGMA quick_check").fetchall() == [("ok",)],
+                    "Seed SQLite integrity check failed")
+
+
+def make_seed(settings, folder, report):
+    seed = folder / "seed"
+    seed.mkdir(mode=0o700)
+    for name in SEED_FILES:
+        sqlite_backup(folder / name, seed / name)
+    # Verify the actual backup copies, not just the original live workspace.
+    copied = replace(settings, db_path=seed / SEED_FILES[0],
+                     journal_db_path=seed / SEED_FILES[1])
+    verify_project_set(copied, report)
+    manifest = {"version": 1, "status": "complete", "report": report,
+                "sha256": {name: sha256_file(seed / name) for name in SEED_FILES}}
+    private_json(seed / "manifest.json", manifest, settings.api_key)
+
+
+def install_seed(source, folder):
+    # Trusted owner-reviewed local seed only. Never accept arbitrary uploads or
+    # restore into a pre-existing store; the destination is a fresh directory.
+    source = source.absolute()
+    require(source.is_dir() and source.resolve() == source, "Unsafe seed path")
+    manifest_path = source / "manifest.json"
+    require(manifest_path.is_file() and not manifest_path.is_symlink()
+            and manifest_path.stat().st_size <= 16 * 1024 * 1024, "Invalid seed manifest")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    require(manifest["version"] == 1 and manifest["status"] == "complete"
+            and manifest["report"]["status"] == "complete"
+            and manifest["report"]["restart_read_verified"] is True
+            and set(manifest["sha256"]) == set(SEED_FILES), "Incomplete seed manifest")
+    for name in SEED_FILES:
+        src = source / name
+        require(src.is_file() and not src.is_symlink()
+                and sha256_file(src) == manifest["sha256"][name], "Seed checksum mismatch")
+    for name in SEED_FILES:
+        dest = folder / name
+        require(not dest.exists(), "Seed destination already exists")
+        shutil.copyfile(source / name, dest)
+        require(sha256_file(dest) == manifest["sha256"][name], "Copied seed checksum mismatch")
+    verify_project_set(local_settings(folder, live=False), manifest["report"])
+    private_json(folder / "installed-manifest.json", manifest)
+
+
+def make_review(folder, report, secret):
+    review = folder / "review"
+    review.mkdir(mode=0o700, exist_ok=True)
+    private_json(review / "summary.json", report, secret)
+    # Exclude SQLite databases, private diagnostic journals and service logs.
+    with ZipFile(folder / "review.zip", "x", compression=ZIP_DEFLATED) as archive:
+        for path in sorted(review.rglob("*.json")):
+            archive.write(path, path.relative_to(review).as_posix())
+
+
+def print_launch(folder):
+    print("Inspect these samples in the compiled application (build frontend first):")
+    print("PLANFORGE_DB_PATH=" + shlex.quote(str(folder / SEED_FILES[0]))
+          + " PLANFORGE_JOURNAL_DB_PATH=" + shlex.quote(str(folder / SEED_FILES[1]))
+          + " uv run --locked python -m planforge.api --serve-ui")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--approve-demo-saves", action="store_true",
+                      help="Authorize real Lehmus inference and native saves only for the fixed demo batch")
+    mode.add_argument("--install-seed", type=Path,
+                      help="Install an owner-reviewed seed directory into a fresh isolated workspace, no model calls")
+    args = parser.parse_args(argv)
+    os.umask(0o077)
+    folder = None
+    report = {"version": 1, "status": "partial", "stage": "preflight",
+              "provenance": "real Lehmus native planning on fixed synthetic demo inputs",
+              "batch_approval": "explicit --approve-demo-saves", "projects": [],
+              "target_revisions": {s.id: s.revisions for s in SAMPLES}}
+    secret = ""
+    try:
+        folder = fresh_directory()
+        print("Isolated workspace:", folder, flush=True)
+        if args.install_seed:
+            install_seed(args.install_seed, folder)
+            print("Verified offline seed installation complete.")
+            print_launch(folder)
+            return 0
+        settings = local_settings(folder, live=True)
+        secret = settings.api_key
+        report["model"] = settings.model
+        asyncio.run(generate(settings, folder, report))
+        report["stage"] = "complete"
+        report["status"] = "complete"
+        make_seed(settings, folder, report)
+    except (Exception, KeyboardInterrupt) as exc:
+        # Never echo provider error strings, model text or credentials.
+        report["status"] = "partial"
+        report["error"] = str(exc) if isinstance(exc, AcceptanceError) else type(exc).__name__
+        print("Incomplete:", report["stage"], report["error"])
+        if args.install_seed:
+            return 1
+    if folder is None:
+        return 1
+    try:
+        make_review(folder, report, secret)
+    except (Exception, KeyboardInterrupt):
+        print("Review archive unavailable; inspect the isolated folder locally.")
+        return 1
+    print("Review archive (inspect before sharing):", folder / "review.zip")
+    if report["status"] != "complete":
+        print("Partial evidence retained; do not install this seed or repeat an uncertain save.")
+        return 1
+    print("Verified seed directory (keep local):", folder / "seed")
+    print_launch(folder)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

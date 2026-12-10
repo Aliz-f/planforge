@@ -226,3 +226,6 @@ Exact pre-remediation head d85560d529c8813c8af27e47625880ce2bd93a4a passed front
 
 
 2026-12-10 — AI-assisted diagnosis of owner-reported disabled save controls, scoped exact-run notification transition, regression tests and handover. No backend, schema, dependencies, native receipt or authorization changes. No credentials or private logs used. Candidate CI pending; actual owner save and persistence unverified.
+
+
+2026-12-10 — AI-assisted fixed real-provider demo batch generator, isolated seed backup/installation, bounded review exports, negative offline tests and ADR-079 documentation. No real model execution, credentials, existing user data or Docker deployment by assistant; owner live generation and candidate CI pending.

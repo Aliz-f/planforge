@@ -1,0 +1,90 @@
+"""Offline checks for demo generation and shareable export boundaries."""
+import json
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+from zipfile import ZipFile
+
+from scripts.generate_demo_samples import (
+    SAMPLES, request_for, verify_extension, private_json, make_review,
+    sqlite_backup, sha256_file, install_seed,
+)
+from scripts.web5_owner_acceptance import AcceptanceError
+
+
+class DemoSamplesTests(unittest.TestCase):
+    def test_fixed_five_project_revision_counts(self):
+        self.assertEqual([s.revisions for s in SAMPLES], [0, 2, 3, 4, 5])
+        self.assertEqual(len({s.id for s in SAMPLES}), 5)
+        for sample in SAMPLES[1:]:
+            self.assertIn("SQLite", request_for(sample, 1))
+            for revision in range(2, sample.revisions + 1):
+                self.assertIn(sample.additions[revision - 2], request_for(sample, revision))
+                self.assertIn("Preserve every existing", request_for(sample, revision))
+
+    def test_additive_history_validation(self):
+        old = {"id": "p", "revision": 2, "requirements": [{"id": "R1", "description": "Original"}],
+               "decisions": ["Local"], "architecture": {"pattern": "mono", "stack": ["Python"]}}
+        new = {**old, "revision": 3,
+               "requirements": old["requirements"] + [{"id": "R2", "description": "Search"}],
+               "tasks": [{"requirement_ids": ["R1", "R2"]}]}
+        verify_extension(old, new)
+        for changed in ({"revision": 4}, {"requirements": new["requirements"][1:]},
+                        {"tasks": [{"requirement_ids": ["R1"]}]}, {"decisions": []}):
+            with self.assertRaises(AcceptanceError):
+                verify_extension(old, {**new, **changed})
+
+    def test_review_excludes_databases_and_journals_and_blocks_configured_secret(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "review").mkdir()
+            (root / "private-journals").mkdir()
+            (root / "private-journals" / "raw.json").write_text("{}")
+            (root / "project.sqlite3").write_bytes(b"database")
+            private_json(root / "review" / "revision.json", {"revision": 1}, "secret-key")
+            with self.assertRaises(AcceptanceError):
+                private_json(root / "review" / "bad.json", {"value": "secret-key"}, "secret-key")
+            make_review(root, {"status": "partial"}, "secret-key")
+            with ZipFile(root / "review.zip") as archive:
+                self.assertEqual(set(archive.namelist()), {"revision.json", "summary.json"})
+                self.assertEqual(json.loads(archive.read("summary.json"))["status"], "partial")
+
+    def test_backup_copies_committed_sqlite_data(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source, dest = Path(temp) / "source.db", Path(temp) / "dest.db"
+            with sqlite3.connect(source) as db:
+                db.execute("CREATE TABLE sample (value TEXT)")
+                db.execute("INSERT INTO sample VALUES ('demo')")
+            sqlite_backup(source, dest)
+            with sqlite3.connect(dest) as db:
+                self.assertEqual(db.execute("SELECT value FROM sample").fetchall(), [("demo",)])
+            self.assertEqual(len(sha256_file(dest)), 64)
+            with self.assertRaises(AcceptanceError):
+                sqlite_backup(source, dest)
+
+    def test_incomplete_or_tampered_seed_cannot_install(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            seed, target = root / "seed", root / "target"
+            seed.mkdir()
+            target.mkdir()
+            manifest = {"version": 1, "status": "partial", "report": {}, "sha256": {}}
+            private_json(seed / "manifest.json", manifest)
+            with self.assertRaises(AcceptanceError):
+                install_seed(seed, target)
+            self.assertEqual(list(target.iterdir()), [])
+            (seed / "manifest.json").unlink()
+            manifest = {"version": 1, "status": "complete",
+                        "report": {"status": "complete", "restart_read_verified": True},
+                        "sha256": {"project.sqlite3": "0"*64, "execution.sqlite3": "0"*64}}
+            private_json(seed / "manifest.json", manifest)
+            (seed / "project.sqlite3").write_bytes(b"tampered")
+            (seed / "execution.sqlite3").write_bytes(b"tampered")
+            with self.assertRaises(AcceptanceError):
+                install_seed(seed, target)
+            self.assertEqual(list(target.iterdir()), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
