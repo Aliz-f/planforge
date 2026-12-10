@@ -10,7 +10,8 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from planforge.cli import main
-from planforge.config import Settings
+from planforge.config import ROOT, Settings
+from planforge.rag import KnowledgeRetriever
 from planforge.journal import new_id
 from planforge.journal_store import JournalStore
 from planforge.mcp_client import open_project_client
@@ -79,6 +80,37 @@ class ProjectSaveTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(reopened.get("p1")["requirements"][:2],first_record["requirements"])
         self.assertEqual(reopened.get("p1")["requirements"][2]["id"],"R3")
         self.assertEqual(reopened.get("other")["revision"],0)
+
+    async def test_critic_and_current_cited_rows_saved_under_metadata_policy(self):
+        self.repo.create("p1","Selected")
+        settings = replace(self.settings,journal_mode="metadata")
+        index = KnowledgeRetriever.from_directory(ROOT/"knowledge_base",include_imported=False)
+        async with RunManager(settings) as manager:
+            with local_gateway("critic_fixed") as (gateway,client):
+                gateway.memory_calls = [("get_project",{})]
+                gateway.rag_queries = [{"query":"SQLite concurrent writes","top_k":2}]
+                gateway.rag_cite = True
+                with patch("planforge.agents.create_client",return_value=client), \
+                     patch("planforge.rag.KnowledgeRetriever.from_settings",return_value=index):
+                    rid = manager.start("Private synthetic request",RunOptions(10,critic_enabled=True,project_id="p1"),new_id())
+                    observed = await manager.wait(rid)
+                self.assertIsNone(gateway.failure)
+                self.assertEqual(observed.result["status"],"complete",observed.result)
+                self.assertEqual(observed.result["critic_review"]["verdict"],"approve")
+                self.assertTrue(observed.result["knowledge_sources"])
+            saved = await manager.save_project_plan(rid,approved=True)
+            self.assertEqual(saved["status"],"committed",saved)
+            record = self.repo.get("p1")
+            self.assertEqual(record["knowledge_sources"],observed.result["knowledge_sources"])
+            self.assertEqual(record["architecture"]["source_ids"],[x["id"] for x in record["knowledge_sources"]])
+            journal = manager.store.export_run(saved["journal_run_id"])
+            self.assertEqual(journal["run"]["journal_status"],"metadata")
+            self.assertNotIn(record["knowledge_sources"][0]["text"],json.dumps(journal))
+            self.assertNotIn("Private synthetic request",json.dumps(journal))
+        async with RunManager(settings) as manager:
+            with self.assertRaises(ManagerError):
+                await manager.save_project_plan(rid,approved=True)
+        self.assertEqual(self.repo.get("p1")["revision"],1)
 
     async def test_declined_consent_never_dispatches_write(self):
         self.repo.create("p1","Selected")
