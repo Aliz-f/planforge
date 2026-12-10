@@ -318,7 +318,7 @@ from planforge.memory import ProjectRepository
 repo = ProjectRepository(Path(sys.argv[1]))
 old = repo.get("p1")
 candidate = {k:old[k] for k in ("requirements","assumptions","architecture","tasks","deferred_requirements","decisions")}
-candidate["decisions"].append("Updated in separate process")
+candidate["decisions"] = [*old["decisions"], "Updated in separate process"]
 new = repo.save("p1",old["revision"],candidate,capacity_hours=12,run_id="2"*32)
 print(json.dumps({"old":old,"new":new}))
 """
