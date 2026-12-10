@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 from scripts.generate_demo_samples import (
     SAMPLES, request_for, verify_extension, private_json, make_review,
-    sqlite_backup, sha256_file, install_seed,
+    sqlite_backup, sha256_file, install_seed, check_context, DEMO_CONTEXT_CHARS, local_settings,
 )
 from scripts.web5_owner_acceptance import AcceptanceError
 
@@ -22,6 +22,17 @@ class DemoSamplesTests(unittest.TestCase):
             for revision in range(2, sample.revisions + 1):
                 self.assertIn(sample.additions[revision - 2], request_for(sample, revision))
                 self.assertIn("Preserve every existing", request_for(sample, revision))
+
+    def test_demo_context_matches_existing_projection_and_does_not_change_defaults(self):
+        record = {"architecture": None, "requirements": ["x" * 8981],
+                  "knowledge_sources": ["y" * 40000], "run_id": "r"}
+        with self.assertRaises(AcceptanceError):
+            check_context(record, "Continue", 8000)
+        check_context(record, "Continue", DEMO_CONTEXT_CHARS)
+        with self.assertRaises(AcceptanceError):
+            check_context(record, "x" * 32000, DEMO_CONTEXT_CHARS)
+        settings = local_settings(Path("/tmp/demo"), live=False)
+        self.assertEqual(settings.max_input_chars, 32000)
 
     def test_additive_history_validation(self):
         old = {"id": "p", "revision": 2, "requirements": [{"id": "R1", "description": "Original"}],

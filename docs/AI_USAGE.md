@@ -229,3 +229,6 @@ Exact pre-remediation head d85560d529c8813c8af27e47625880ce2bd93a4a passed front
 
 
 2026-12-10 — AI-assisted fixed real-provider demo batch generator, isolated seed backup/installation, bounded review exports, negative offline tests and ADR-079 documentation. No real model execution, credentials, existing user data or Docker deployment by assistant; owner live generation and candidate CI pending.
+
+
+2026-12-10 — AI-assisted inspection of owner-provided demo review.zip, diagnosed deterministic shared input/memory budget failure, implemented scoped existing-limit override and verified partial-batch resume. No private database or credential access. New CI and actual owner continuation pending.

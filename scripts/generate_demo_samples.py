@@ -22,7 +22,7 @@ from planforge.config import ROOT, Settings, load_settings
 from planforge.journal import new_id
 from planforge.journal_store import JournalStore
 from planforge.memory import ProjectRepository
-from planforge.run_manager import RunManager, RunOptions
+from planforge.run_manager import RunManager, RunOptions, WorkspaceLease
 from planforge.safety import contains_configured_secret
 from scripts.web5_owner_acceptance import (
     AcceptanceError, check_journal, digest, require, successful_tool, verify_saved,
@@ -64,20 +64,34 @@ SAMPLES = (
 )
 SEED_FILES = ("project.sqlite3", "execution.sqlite3")
 MAX_ATTEMPTS = 2
+DEMO_CONTEXT_CHARS = 32000
 
 
 def request_for(sample, revision):
     if revision == 1:
-        return (sample.initial + " Keep the design a small modular monolith, "
-                "with stable requirement and task IDs, concise architecture and estimates, "
-                "local development, validation and tests. Retrieve relevant local SQLite "
-                "guidance and cite only sources actually returned. Use synthetic data only.")
+        return (sample.initial + " Prefer a small modular monolith. Planning instructions "
+                "(not product requirements): use concise prose and stable IDs, group related "
+                "work into a few tasks, include validation/tests, retrieve relevant SQLite "
+                "guidance, and cite only observed sources. Do not design a retrieval feature.")
     return ("Continue the selected saved project additively. Preserve every existing "
             "requirement ID, description and priority, decisions, architecture pattern, "
             "existing stack and covered tasks. Do not remove or renumber records. "
             + sample.additions[revision - 2] +
             " Create a new stable mandatory requirement and mapped implementation and "
-            "test tasks, keeping the previous scope and estimates. Use synthetic data only.")
+            "test tasks, keeping previous scope and estimates. Keep new prose concise; "
+            "planning instructions are not additional product requirements.")
+
+
+def check_context(record, request, limit):
+    # Match the existing model-facing MCP projection and orchestration budget.
+    data = {k: v for k, v in record.items() if k not in ("knowledge_sources", "run_id")}
+    if data["architecture"] is not None:
+        data["architecture"] = {**data["architecture"], "source_ids": []}
+    projected = json.dumps({"ok": True, "data": data, "error_code": None},
+                           ensure_ascii=True, allow_nan=False, separators=(",", ":"))
+    remaining = limit - len(json.dumps({"request": request}, ensure_ascii=True))
+    require(len(projected) <= remaining,
+            f"Selected project memory needs {len(projected)} characters; only {remaining} available")
 
 
 def verify_extension(before, after):
@@ -131,14 +145,24 @@ def plan_artifact(journal):
     return matches[0]
 
 
-def verify_project_set(settings, report):
+def verify_project_set(settings, report, *, partial=False):
     repo = ProjectRepository.from_settings(settings, read_only=True)
     expected = {s.id: s.revisions for s in SAMPLES}
     actual = {row["id"]: row["revision"] for row in repo.list()}
+    if partial:
+        ordered = [s.id for s in SAMPLES]
+        ids = [p["id"] for p in report["projects"]]
+        require(bool(ids) and ids == ordered[:len(ids)], "Invalid partial demo sequence")
+        require(set(actual) == set(ids)
+                and all(0 <= actual[p] <= expected[p] for p in ids)
+                and all(actual[p] == expected[p] for p in ids[:-1]),
+                "Partial project revisions differ")
+        expected = actual
     require(actual == expected, "Demo project/revision totals differ")
     require({p["id"] for p in report["projects"]} == set(expected)
             and len(report["projects"]) == len(expected), "Manifest project identities differ")
     store = JournalStore.from_settings(settings)
+    known_runs = set()
     for project in report["projects"]:
         pid = project["id"]
         revisions = project["snapshots"]
@@ -146,9 +170,21 @@ def verify_project_set(settings, report):
                 "Missing or unexpected manifest revision")
         require(len(project["accepted"]) == expected[pid], "Missing accepted-run evidence")
         require(repo.get(pid) == repo.get_revision(pid, expected[pid]), "Current snapshot mismatch")
+        known_runs.add(project["creation_run_id"])
         creation = store.export_run(project["creation_run_id"])
         check_journal(creation, project["creation_run_id"], pid)
         require(successful_tool(creation, "create_project"), "Missing native creation evidence")
+        for attempt in project["attempts"]:
+            run_id = attempt["run_id"]
+            require(run_id not in known_runs, "Duplicate planning attempt")
+            known_runs.add(run_id)
+            row = store.get_run(run_id)
+            require(row is not None and row["project_id"] == pid
+                    and row["state"] == attempt["state"]
+                    and row["summary"] == attempt["summary"]
+                    and row["state"] in ("completed", "incomplete"),
+                    "Planning attempt differs or is unsettled")
+        previous = None
         for record in revisions:
             snap = repo.get_revision(pid, record["revision"])
             require(digest(snap) == record["sha256"], "Immutable snapshot digest mismatch")
@@ -159,14 +195,25 @@ def verify_project_set(settings, report):
             evidence = project["accepted"][record["revision"] - 1]
             require(evidence["revision"] == record["revision"]
                     and evidence["planning_run_id"] == snap["run_id"], "Wrong revision linkage")
+            require(snap["run_id"] in known_runs
+                    and evidence["save_run_id"] not in known_runs, "Invalid native run linkage")
+            known_runs.add(evidence["save_run_id"])
             plan = store.export_run(snap["run_id"])
             save = store.export_run(evidence["save_run_id"])
             check_journal(plan, snap["run_id"], pid)
             check_journal(save, evidence["save_run_id"], pid)
-            plan_artifact(plan)
+            artifact = plan_artifact(plan)
             require(save["run"]["parent_run_id"] == snap["run_id"]
                     and successful_tool(save, "save_project_plan"), "Missing linked native save")
-    require(store.health()["runs"] >= 33, "Missing retained demo journal records")
+            # Verify additive snapshots again, not just stored digest claims.
+            if previous is not None:
+                verify_extension(previous, snap)
+            previous = snap
+    require(store.health()["runs"] == len(known_runs), "Unexpected or missing journal records")
+    require({row["run_id"] for row in store.list_runs(limit=100)} == known_runs,
+            "Journal identities do not match manifest")
+    if not partial:
+        require(len(known_runs) >= 33, "Missing retained demo journal records")
 
 
 def local_settings(folder, *, live):
@@ -187,47 +234,62 @@ def local_settings(folder, *, live):
     return replace(settings, db_path=folder / SEED_FILES[0],
                    journal_db_path=folder / SEED_FILES[1],
                    knowledge_dir=knowledge, auto_retry_run=False,
+                   max_input_chars=DEMO_CONTEXT_CHARS,
                    journal_max_runs=max(100, settings.journal_max_runs),
                    journal_max_mib=max(1024, settings.journal_max_mib))
 
 
 async def generate(settings, folder, report):
     review, journals = folder / "review", folder / "private-journals"
-    review.mkdir(mode=0o700)
-    journals.mkdir(mode=0o700)
+    review.mkdir(mode=0o700, exist_ok=True)
+    journals.mkdir(mode=0o700, exist_ok=True)
     secret = settings.api_key
     async with RunManager(settings) as manager:
-        require(not manager.list_projects() and not manager.recovered, "Demo workspace is not empty")
+        require(not manager.recovered
+                and {p["id"]: p["revision"] for p in manager.list_projects()}
+                    == {p["id"]: p["snapshots"][-1]["revision"] for p in report["projects"]},
+                "Demo workspace does not match verified progress")
         for sample in SAMPLES:
-            report["stage"] = sample.id + ":create"
-            print(f"{sample.name}: creating revision 0", flush=True)
-            operation = await manager.create_project(sample.id, sample.name, capture_mode="detailed")
-            require(operation["status"] == "committed" and operation["revision"] == 0,
-                    "Project creation not verified; no retry")
-            creation = export_journal(manager, journals, operation["journal_run_id"], secret)
-            check_journal(creation, operation["journal_run_id"], sample.id)
-            require(successful_tool(creation, "create_project"), "Native create evidence missing")
-            project = {"id": sample.id, "name": sample.name, "target_revision": sample.revisions,
-                       "creation_run_id": operation["journal_run_id"],
-                       "snapshots": [], "accepted": [], "attempts": []}
-            report["projects"].append(project)
+            project = next((p for p in report["projects"] if p["id"] == sample.id), None)
             out = review / sample.id
-            out.mkdir(mode=0o700)
-            baseline = manager.get_project(sample.id, 0)
-            private_json(out / "revision-0.json", baseline, secret)
-            project["snapshots"].append({"revision": 0, "sha256": digest(baseline)})
-            for revision in range(1, sample.revisions + 1):
+            if project is None:
+                report["stage"] = sample.id + ":create"
+                print(f"{sample.name}: creating revision 0", flush=True)
+                operation = await manager.create_project(sample.id, sample.name, capture_mode="detailed")
+                require(operation["status"] == "committed" and operation["revision"] == 0,
+                        "Project creation not verified; no retry")
+                creation = export_journal(manager, journals, operation["journal_run_id"], secret)
+                check_journal(creation, operation["journal_run_id"], sample.id)
+                require(successful_tool(creation, "create_project"), "Native create evidence missing")
+                project = {"id": sample.id, "name": sample.name, "target_revision": sample.revisions,
+                           "creation_run_id": operation["journal_run_id"],
+                           "snapshots": [], "accepted": [], "attempts": []}
+                report["projects"].append(project)
+                out = review / sample.id
+                out.mkdir(mode=0o700)
+                baseline = manager.get_project(sample.id, 0)
+                private_json(out / "revision-0.json", baseline, secret)
+                project["snapshots"].append({"revision": 0, "sha256": digest(baseline)})
+            else:
+                baseline = manager.get_project(sample.id)
+                require(baseline["revision"] == project["snapshots"][-1]["revision"],
+                        "Resume baseline differs from verified snapshot")
+                print(f"{sample.id}: retained revision {baseline['revision']}", flush=True)
+            for revision in range(baseline["revision"] + 1, sample.revisions + 1):
                 report["stage"] = f"{sample.id}:revision-{revision}:planning"
                 print(f"{sample.id}: generating revision {revision}/{sample.revisions}", flush=True)
+                request = request_for(sample, revision)
+                check_context(baseline, request, settings.max_input_chars)
+                prior_attempts = sum(a["revision"] == revision for a in project["attempts"])
                 for attempt in range(1, MAX_ATTEMPTS + 1):
-                    rid = manager.start(request_for(sample, revision),
+                    rid = manager.start(request,
                                         RunOptions(sample.first_hours + (revision - 1) * 20,
                                                    critic_enabled=True, capture_mode="detailed",
                                                    project_id=sample.id), new_id())
                     observed = await manager.wait(rid)
                     require(observed.run["run_id"] == rid, "Unexpected recovery successor")
                     journal = export_journal(manager, journals, rid, secret)
-                    project["attempts"].append({"revision": revision, "attempt": attempt,
+                    project["attempts"].append({"revision": revision, "attempt": prior_attempts + attempt,
                                                 "run_id": rid, "state": journal["run"]["state"],
                                                 "summary": journal["run"]["summary"]})
                     live = observed.result
@@ -236,6 +298,8 @@ async def generate(settings, folder, report):
                         break
                     # Only a settled incomplete plan may be tried again; never
                     # repeat transport failures, saves, uncertain writes, or a stale baseline.
+                    require("memory_context_too_large" not in live.get("reason", ""),
+                            "Selected project exceeds configured demo memory budget")
                     require(live["status"] == "incomplete"
                             and journal["run"]["state"] == "incomplete"
                             and not journal["run"]["summary"].get("metrics", {}).get("provider_failure_code")
@@ -288,6 +352,63 @@ def sqlite_backup(source, target):
             src.backup(dst)
             require(dst.execute("PRAGMA quick_check").fetchall() == [("ok",)],
                     "Seed SQLite integrity check failed")
+
+
+def resume_demo(source, folder, settings):
+    """Fork a verified settled partial batch; never write into the original."""
+    source = source.absolute()
+    require(source.parent == ROOT / "data" and source.name.startswith("demo-samples-")
+            and source.is_dir() and source.resolve() == source,
+            "Resume requires an original isolated data/demo-samples-* directory")
+    summary = source / "review" / "summary.json"
+    require(summary.is_file() and not summary.is_symlink()
+            and summary.resolve() == summary and summary.stat().st_size <= 16 * 1024 * 1024,
+            "Partial summary unavailable")
+    report = json.loads(summary.read_text(encoding="utf-8"))
+    require(report["version"] == 1 and report["status"] == "partial"
+            and report["stage"].endswith(":planning")
+            and report["model"] == settings.model
+            and report["target_revisions"] == {s.id: s.revisions for s in SAMPLES},
+            "Resume requires the same model and a settled partial planning stage")
+    last = report["projects"][-1]
+    require(last["snapshots"] and last["attempts"]
+            and last["attempts"][-1]["state"] == "incomplete"
+            and last["attempts"][-1]["revision"] == last["snapshots"][-1]["revision"] + 1
+            and report["stage"] == f"{last['id']}:revision-{last['attempts'][-1]['revision']}:planning",
+            "No verified incomplete planning attempt to resume")
+    lease = WorkspaceLease(source / SEED_FILES[1])
+    lease.acquire()
+    try:
+        for name in SEED_FILES:
+            sqlite_backup(source / name, folder / name)
+    finally:
+        lease.release()
+    verify_project_set(settings, report, partial=True)
+    # Rebuild review exports from the actual copied stores, not arbitrary
+    # archived files. All original run IDs and historical snapshots survive.
+    review = folder / "review"
+    journals = folder / "private-journals"
+    review.mkdir(mode=0o700)
+    journals.mkdir(mode=0o700)
+    repo = ProjectRepository.from_settings(settings, read_only=True)
+    store = JournalStore.from_settings(settings)
+    for p in report["projects"]:
+        out = review / p["id"]
+        out.mkdir(mode=0o700)
+        for record in p["snapshots"]:
+            n = record["revision"]
+            snap = repo.get_revision(p["id"], n)
+            private_json(out / f"revision-{n}.json", snap, settings.api_key)
+            if n:
+                private_json(out / f"revision-{n}-recorded-plan.json",
+                             plan_artifact(store.export_run(snap["run_id"])), settings.api_key)
+    for row in store.list_runs(limit=100):
+        private_json(journals / (row["run_id"] + ".json"),
+                     store.export_run(row["run_id"]), settings.api_key)
+    report.pop("error", None)
+    report["resumed_from_verified_partial"] = True
+    report["stage"] = "resume-verified"
+    return report
 
 
 def make_seed(settings, folder, report):
@@ -344,6 +465,7 @@ def print_launch(folder):
     print("Inspect these samples in the compiled application (build frontend first):")
     print("PLANFORGE_DB_PATH=" + shlex.quote(str(folder / SEED_FILES[0]))
           + " PLANFORGE_JOURNAL_DB_PATH=" + shlex.quote(str(folder / SEED_FILES[1]))
+          + " PLANFORGE_MAX_INPUT_CHARS=" + str(DEMO_CONTEXT_CHARS)
           + " uv run --locked python -m planforge.api --serve-ui")
 
 
@@ -354,7 +476,11 @@ def main(argv=None):
                       help="Authorize real Lehmus inference and native saves only for the fixed demo batch")
     mode.add_argument("--install-seed", type=Path,
                       help="Install an owner-reviewed seed directory into a fresh isolated workspace, no model calls")
+    parser.add_argument("--resume", type=Path,
+                        help="Fork and continue a verified partial demo directory; requires --approve-demo-saves")
     args = parser.parse_args(argv)
+    if args.resume and not args.approve_demo_saves:
+        parser.error("--resume requires --approve-demo-saves")
     os.umask(0o077)
     folder = None
     report = {"version": 1, "status": "partial", "stage": "preflight",
@@ -373,6 +499,9 @@ def main(argv=None):
         settings = local_settings(folder, live=True)
         secret = settings.api_key
         report["model"] = settings.model
+        if args.resume:
+            report = resume_demo(args.resume, folder, settings)
+        report["context_limit_chars"] = settings.max_input_chars
         asyncio.run(generate(settings, folder, report))
         report["stage"] = "complete"
         report["status"] = "complete"

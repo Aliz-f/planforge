@@ -44,3 +44,16 @@ Phase 05 is not yet implemented. Its owner-reviewed demo startup should use thes
 ## Verification boundary
 
 Unit tests are offline and cover sample counts, additive validation, review exclusion, credential detection, SQLite backup and invalid seed rejection. Actual generation, installation of a complete real seed, live browser acceptance and Docker lifecycle must be verified by the owner/CI separately. Share only the reviewed `review.zip`.
+
+
+### Context-budget correction and resume
+
+The first owner batch saved revision 1 of demo-02-tasks with actual native Critic and RAG evidence, then failed twice at revision 2: memory_context_too_large. Its projected record alone occupies 8,981 characters, above the 8,000 default shared request/memory limit. Demo-only settings now use the existing supported 32,000-character ceiling, checked before each run; no global default change, truncation or retry of deterministic context errors. Concise planning instructions distinguish planning constraints from product features. A larger revision may still exceed the bound, in which case generation stops safely.
+
+To preserve the original successful run, close any application using that isolated demo directory, then run:
+
+```bash
+uv run --locked python -m scripts.generate_demo_samples --approve-demo-saves --resume data/demo-samples-XXXX
+```
+
+Use the original directory printed by the failed script, not the ZIP or seed. The new command acquires the old workspace lease, copies both SQLite stores into a new isolated directory, validates the manifest against exact immutable digests and complete known journal identities, rejects any unexplained write or unsettled operation, reconstructs review exports, and continues the missing revisions only. It never writes into the previous stores. The existing model must match. A partially verified save is not resumable by this path. Use the printed launch command (now includes the demo context override). Final CI/live continuation remain pending.

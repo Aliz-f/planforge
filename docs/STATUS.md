@@ -83,3 +83,8 @@ Owner supplied a real completed Lehmus selected-project run summary (valid final
 ### Owner demo seed generation (WEB.5 / Phase 05 handoff)
 
 Added fixed synthetic sample generator with explicit batch consent, actual native Lehmus planning/Critic and MCP save, 5 projects at revisions 0/2/3/4/5, private isolated stores, review ZIP, and checksum-validated portable seed install. See DEMO_SAMPLES.md and ADR-079. Candidate CI and owner live generation pending; no browser acceptance or Phase 05 container work claimed. Prior save-fix exact CI: frontend 48649287584 and advisory 48649287603 passed; Python 48649287570 ran 486 tests with one timeout in existing test_auto_recovery.AutomaticRecoveryTests.test_cancel_through_original_id. New exact CI must pass; no waived failure.
+
+
+### Demo continuation context correction
+
+Owner review.zip shows revision 1 completed (121.822s, 56,511 tokens, native Critic and 3 RAG sources, 12-event native save), revision 2 twice incomplete with memory_context_too_large. Exact projected record 8,981 characters before request vs default 8,000. Scoped generator override to existing 32,000 limit, deterministic preflight/no repeat of memory-size rejection, concise prompt, and explicit verified partial-batch fork/resume. Prior generator head 38ad6d4 all three CI workflows passed (48651615950/48651615897/48651615895). New candidate CI/live verification pending. No global setting, core API or schema change, no Docker implementation, no owner DB access.
