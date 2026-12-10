@@ -44,3 +44,6 @@ The only new direct dependency is Streamlit, pinned via uv add --no-sync --bound
 ## WEB migration toolchain
 
 WEB.0 changes no dependencies. WEB.1 add FastAPI/Uvicorn as direct pinned Python deps via uv and commit generated pyproject.toml + uv.lock together; preserve SDK versions. WEB.2 choose supported Node LTS and npm versions, commit frontend/package.json and generated package-lock.json together; npm ci, typecheck, unit tests and build. No hand-edited locks, duplicate Python requirements file or committed generated assets. Add frontend CI in WEB.2. WEB.5 remove legacy Streamlit with uv remove only after parity and replacement tests, update imports/compile checks. Existing Python CI and CLI remain throughout. Phase 05 build frontend in Node stage, copy built assets into locked Python runtime; localhost and both persisted DBs. See PHASE_04_WEB.md.
+
+## WEB.1 candidate launch
+`uv sync --locked` then `uv run --locked python -m planforge.api`. The local API binds the existing configured port at 127.0.0.1. Close the legacy UI first; do not share the journal with another owner. OpenAPI JSON is `/api/v1/openapi.json`; run `uv run --locked --offline python -m unittest discover -s tests -p test_web_api.py -v` for targeted HTTP tests. No new environment variable, no public bind or frontend asset serving yet.

@@ -66,7 +66,7 @@ See [PHASE_01_7.md](PHASE_01_7.md), ADR-033/034.
 ## Phase 04 — Custom frontend migration
 See [PHASE_04_WEB.md](PHASE_04_WEB.md) for active staged plan (#104); [PHASE_04.md](PHASE_04.md) is historical. Owner approved Figma. No merge of rejected #103 presentation branch.
 - [x] WEB.0 preparation: #105 merged, exact PR/main CI 465 tests, source retained and identical tree verified.
-- [ ] WEB.1 FastAPI single owner, local security, commands/queries and live cursor stream.
+- [ ] WEB.1 FastAPI single owner, local security, commands/queries and live cursor stream; implementation candidate in draft PR #106, final CI and acceptance pending.
 - [ ] WEB.2 React/TypeScript shell, routes, project/library/request flow and locked frontend.
 - [ ] WEB.3 Execution Studio, all evidence drill-downs and live/replay.
 - [ ] WEB.4 Project Roadmap, task/coverage/architecture/risk views, revisions and exports.

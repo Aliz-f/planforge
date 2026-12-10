@@ -1,6 +1,10 @@
 """HTTP regression tests using real Workspace/RunManager and temporary stores."""
 import asyncio
 import json
+import socket
+from threading import Thread
+import httpx
+import uvicorn
 from dataclasses import replace
 from pathlib import Path
 import tempfile
@@ -204,3 +208,52 @@ class NativeWebApiTests(unittest.TestCase):
                 until(lambda:read(retry)["run"]["state"]=="cancelled" and not read(retry)["live_pending"])
                 self.assertEqual(read(child)["run"]["parent_run_id"],rid)
                 self.assertEqual(read(retry)["run"]["parent_run_id"],child)
+
+
+class LoopbackHttpTests(unittest.TestCase):
+    def test_real_uvicorn_lost_response_and_same_intent_reconciliation(self):
+        with tempfile.TemporaryDirectory() as folder, socket.socket() as listener:
+            root = Path(folder)
+            listener.bind(("127.0.0.1", 0))
+            port = listener.getsockname()[1]
+            settings = replace(Settings.from_env({"LEHMUS_API_KEY":"synthetic-web-private"}),
+                journal_db_path=root/"journal.db", db_path=root/"project.db", ui_port=port)
+            calls = []
+            async def runner(request,*args,**kwargs):
+                calls.append(request)
+                return failure()
+
+            class SlowAdmission(Workspace):
+                async def _dispatch(self, action, args):
+                    if action == "start":
+                        await asyncio.sleep(.3)
+                    return await super()._dispatch(action, args)
+
+            app = create_app(settings, workspace_factory=lambda s: SlowAdmission(s,
+                manager_factory=lambda v: RunManager(v, runner=runner)))
+            server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port,
+                log_level="error", access_log=False, proxy_headers=False))
+            thread = Thread(target=server.run, kwargs={"sockets":[listener]}, daemon=True)
+            thread.start()
+            try:
+                until(lambda:server.started, timeout=10)
+                origin = f"http://127.0.0.1:{port}"
+                with httpx.Client(base_url=origin, trust_env=False, timeout=10) as client:
+                    self.assertEqual(client.get("/health").json(),{"ready":True})
+                    token = client.get("/api/v1/workspace").json()["csrf_token"]
+                    headers = {"Origin":origin,"X-PlanForge-CSRF":token}
+                    body = {"request":"Plan","capacity_hours":10,"submission_id":new_id()}
+                    # Request reaches the owner before the client read timeout;
+                    # the same explicit intent must reconcile to one run.
+                    with self.assertRaises(httpx.ReadTimeout):
+                        client.post("/api/v1/runs",json=body,headers=headers,timeout=.1)
+                    result = client.post("/api/v1/runs",json=body,headers=headers)
+                    self.assertEqual(result.status_code,202,result.text)
+                    rid = result.json()["run_id"]
+                    until(lambda:not client.get("/api/v1/runs/"+rid).json()["live_pending"])
+                    self.assertEqual(calls,["Plan"])
+                    self.assertEqual(len(client.get("/api/v1/runs").json()),1)
+            finally:
+                server.should_exit = True
+                thread.join(15)
+                self.assertFalse(thread.is_alive())
