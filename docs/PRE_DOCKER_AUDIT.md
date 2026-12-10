@@ -69,3 +69,18 @@ Exact corrected code `729dbc5277702b885c199ccdebe71e295f1a4f7a` passed all three
 Figma [Runs](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y?node-id=28-2744) now includes the collapsed page filters and diagnostic comparison. New [expanded comparison](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y?node-id=35-103) is an editable synthetic state; screenshot visually checked, 151 descendants, Inter and no raster fills. Original design history preserved. This is not a new all-screen visual acceptance or actual model evidence.
 
 For CLI parity after stopping the web owner, use `uv run --locked python -m planforge.cli --project-show ID --revision 1` and `--revision 2` with the same isolated environment. Compare revision 1 against its previously captured JSON; verify revision 2 additive changes. Keep exports in the ignored audit directory. Do not copy private inputs into an issue.
+
+
+## Guided owner acceptance
+
+Exact audit head `89bac6c653289ba815d88d7d86cf55c0ff28f7f4` all three CI workflows passed: [Python](https://github.com/Aliz-f/planforge/actions/runs/48635284717) 484/484 in 91.450s, [frontend](https://github.com/Aliz-f/planforge/actions/runs/48635284806) 66/66, Vite and compiled actual Chromium, native loopback MCP and retained comparison, 21 capture artifact verification; [advisories](https://github.com/Aliz-f/planforge/actions/runs/48635284731) both succeeded.
+
+With campus/VPN connected and the official local credential already configured, use a clean checkout of the current draft branch. Build the production assets, then run the guided owner-only helper:
+
+```bash
+uv sync --locked
+(cd frontend && npm ci && npm run verify:api && npm run build && npm run verify:production)
+uv run --locked python -m scripts.web5_owner_acceptance
+```
+
+The helper creates fresh private stores, chooses a local port, launches the real compiled service twice, and performs only read-only HTTP/CLI verification. The owner creates the synthetic project, generates both plans and explicitly approves each save in the browser. It validates exact saved plan fields, native tool/transport/consent evidence, additive continuation, immutable revision 1 and CLI parity. The final JSON is safe summary evidence only; keep raw stores/logs local. An incomplete run stops acceptance without automatically retrying or deleting any data. Visual/export checks are reported by the owner, not inferred from automated reads. CI exercises the verifier with the existing actual native loopback browser scenario; that does not verify the official Lehmus endpoint. No legacy retirement or merge before actual owner acceptance.

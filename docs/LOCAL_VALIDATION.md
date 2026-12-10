@@ -230,3 +230,18 @@ WEB.5C candidate offline: build frontend with locked npm, then run `uv run --loc
 ## Remaining WEB.5 owner acceptance
 
 Follow the isolated-store procedure in [pre-Docker audit](PRE_DOCKER_AUDIT.md). Do not run two managers on one journal or expose course credentials. Record observed native RAG/Critic, actual save, restart, additive revision 2, immutable revision 1 and CLI read/export parity. Do not mark the gate complete on offline browser evidence alone.
+
+
+## Guided owner acceptance
+
+Exact audit head `89bac6c653289ba815d88d7d86cf55c0ff28f7f4` all three CI workflows passed: [Python](https://github.com/Aliz-f/planforge/actions/runs/48635284717) 484/484 in 91.450s, [frontend](https://github.com/Aliz-f/planforge/actions/runs/48635284806) 66/66, Vite and compiled actual Chromium, native loopback MCP and retained comparison, 21 capture artifact verification; [advisories](https://github.com/Aliz-f/planforge/actions/runs/48635284731) both succeeded.
+
+With campus/VPN connected and the official local credential already configured, use a clean checkout of the current draft branch. Build the production assets, then run the guided owner-only helper:
+
+```bash
+uv sync --locked
+(cd frontend && npm ci && npm run verify:api && npm run build && npm run verify:production)
+uv run --locked python -m scripts.web5_owner_acceptance
+```
+
+The helper creates fresh private stores, chooses a local port, launches the real compiled service twice, and performs only read-only HTTP/CLI verification. The owner creates the synthetic project, generates both plans and explicitly approves each save in the browser. It validates exact saved plan fields, native tool/transport/consent evidence, additive continuation, immutable revision 1 and CLI parity. The final JSON is safe summary evidence only; keep raw stores/logs local. An incomplete run stops acceptance without automatically retrying or deleting any data. Visual/export checks are reported by the owner, not inferred from automated reads. CI exercises the verifier with the existing actual native loopback browser scenario; that does not verify the official Lehmus endpoint. No legacy retirement or merge before actual owner acceptance.

@@ -24,6 +24,7 @@ from planforge.memory import ProjectRepository
 from planforge.orchestration import _result
 from planforge.run_manager import RunManager
 from planforge.workspace import Workspace
+from scripts.web5_owner_acceptance import api as acceptance_read, saved_evidence, verify_additive
 
 
 def main(compiled=False):
@@ -154,11 +155,18 @@ def native_roadmap(compiled=False):
                         raise AssertionError("Native loopback gateway failure")
                     repo = ProjectRepository.from_settings(settings)
                     record = repo.get("native-browser")
+                    # Exercise the owner helper against real retained evidence, not a mock.
+                    # The gateway here remains synthetic; never count this as live Lehmus.
+                    detail = acceptance_read(port, "/runs/" + record["run_id"])
+                    verified = saved_evidence(port, record, detail["result"],
+                                              critic=mode == "first", rag=True)
+                    assert verified["revision"] == record["revision"]
                     if mode == "first":
                         assert record["revision"] == 1
                         previous = record
                     else:
                         assert record["revision"] == 2 and repo.get_revision("native-browser", 1) == previous
+                        verify_additive(previous, repo.get_revision("native-browser", 1), record)
                         assert any(t["id"] == "T2" for t in record["tasks"])
                 finally:
                     server.should_exit = True
