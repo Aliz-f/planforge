@@ -13,7 +13,9 @@ STYLE = """
 .stApp [data-testid="stMainBlockContainer"] {max-width: 1320px; padding-top: 1.5rem; padding-bottom: 3rem;}
 [data-testid="stSidebar"] [role="radiogroup"] {gap: .35rem;}
 [data-testid="stSidebar"] [role="radiogroup"] label {padding: .28rem .4rem; border-radius: .5rem;}
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {background: rgba(37,99,235,.10);}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {background: rgba(147,197,253,.16);}
+[data-testid="stSidebar"] [data-testid="stSidebarContent"] {padding-top: .75rem;}
+[data-testid="stSidebar"] [data-testid="stHeading"] h1 {color: #E8EFF8;}
 [data-testid="stMetric"] {border: 1px solid rgba(127,127,127,.23); border-radius: .8rem; padding: .8rem 1rem;}
 [data-testid="stMetricValue"] {font-variant-numeric: tabular-nums;}
 [data-testid="stText"] pre {white-space: pre-wrap; overflow-wrap: anywhere;}

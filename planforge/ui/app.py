@@ -241,7 +241,9 @@ def main():
     with st.sidebar:
         st.title("PlanForge",anchor=False)
         st.caption("Software planning studio")
-        page = st.radio("Navigation",["Planner","Overview","Projects","Run history","Execution inspector","Help & settings"],key="pf_page")
+        nav_labels={"Planner":"Plan a project","Overview":"Workspace overview","Projects":"Saved projects",
+                    "Run history":"Past runs","Execution inspector":"Execution details","Help & settings":"Help & settings"}
+        page = st.radio("Navigation",list(nav_labels),format_func=nav_labels.get,key="pf_page")
         st.divider()
         st.caption("YOUR WORKSPACE")
         st.caption("Current run: "+(st.session_state.pf_run[:12] if st.session_state.pf_run else "None"))
@@ -320,6 +322,13 @@ def main():
         if not locked and st.button("Create or choose a saved project",key="pf_go_projects"):
             st.session_state.pf_next_page="Projects"
             st.rerun()
+    if st.session_state.pf_run is not None and not locked:
+        if st.button("Start a fresh planning request",key="pf_fresh"):
+            # Navigation only: leave prior journal and manager receipt untouched.
+            st.session_state.pf_run=None
+            st.session_state.pf_phase="idle"
+            st.session_state.pf_next_request=""
+            st.rerun()
     if st.session_state.pf_run is None:
         journey("idle",selected_project=project is not None)
     if not settings.api_key:
@@ -330,14 +339,14 @@ def main():
     with request_panel:
         st.caption("Describe the outcome, mandatory requirements and constraints. Starting a run never saves a project.")
         if not locked and project is None:
-            with st.expander("Request templates"):
-                template = st.selectbox("Example request",list(TEMPLATES),key="pf_template")
-                st.caption("Loading a template replaces the draft and capacity; it does not start a run.")
-                if st.button("Load template",key="pf_load_template"):
-                    request_text,hours = TEMPLATES[template]
-                    st.session_state.pf_next_request=request_text[:settings.max_input_chars]
-                    st.session_state.pf_next_capacity=float(hours)
-                    st.rerun()
+            a,b=st.columns([3,1])
+            template = a.selectbox("Example request",list(TEMPLATES),key="pf_template")
+            if b.button("Load template",key="pf_load_template",width="stretch"):
+                request_text,hours = TEMPLATES[template]
+                st.session_state.pf_next_request=request_text[:settings.max_input_chars]
+                st.session_state.pf_next_capacity=float(hours)
+                st.rerun()
+            st.caption("Loading an example changes the draft and capacity only.")
         with st.form("pf_request"):
             request = st.text_area("Project goal, mandatory features and constraints",
                 max_chars=settings.max_input_chars,height=200,disabled=locked,key="pf_request_text",

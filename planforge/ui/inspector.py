@@ -300,7 +300,8 @@ def replay_page(workspace):
     if requested is not None and requested not in labels:
         st.warning("The linked execution is no longer in the retained list. Choose another execution explicitly.")
         st.session_state.pf_replay_run=None
-    selected = st.selectbox("Retained execution",list(labels),index=None if requested is not None and requested not in labels else 0,format_func=labels.get,key="pf_replay_run")
+    empty_selection="pf_replay_run" in st.session_state and st.session_state.pf_replay_run is None
+    selected = st.selectbox("Retained execution",list(labels),index=None if empty_selection else 0,format_func=labels.get,key="pf_replay_run")
     if selected is None:
         return
     row = next(r for r in rows if r["run_id"]==selected)

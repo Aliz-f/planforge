@@ -128,6 +128,8 @@ def projects_page(workspace,command,*,locked):
         st.session_state.pf_next_project = selected
         st.session_state.pf_next_page = "Planner"
         st.session_state.pf_next_request = ""
+        st.session_state.pf_run = None
+        st.session_state.pf_phase = "idle"
         st.rerun()
     st.caption("Continuation always loads the current revision through native MCP. Inspecting an older revision does not roll back or change it.")
     render_plan(record,namespace=f"saved-{selected}-{revision}",saved=True)

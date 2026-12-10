@@ -13,3 +13,9 @@ font = "sans serif"
 baseRadius = "0.65rem"
 showWidgetBorder = true
 showSidebarBorder = true
+
+[theme.sidebar]
+backgroundColor = "#142238"
+secondaryBackgroundColor = "#20314B"
+textColor = "#E8EFF8"
+primaryColor = "#93C5FD"

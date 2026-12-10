@@ -63,7 +63,9 @@ def render_roles(view):
             with st.container(border=True):
                 st.markdown("**"+row["title"]+"**")
                 st.caption(row["description"])
-                st.text(row["status"])
+                status=row["status"]
+                icon={"Returned":":material/check_circle:","In progress":":material/pending:","Error":":material/error:"}.get(status,":material/radio_button_unchecked:")
+                st.markdown(icon+" **"+status+"**")
                 st.caption(f"{row['invocations']} observed invocation(s)")
     latest=[e for e in view.events if e["kind"] in ("agent_start","agent_end","tool_requested","tool_end","tool_blocked","validation","feedback")]
     if latest:
