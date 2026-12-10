@@ -31,6 +31,20 @@ export function observedSpans(events:readonly JournalEvent[],terminal=false):Spa
   }
   return Array.from(spans.values());
 }
+// Exact matching observed timestamps, without estimating a missing end.
+export function observedIntervals(events:readonly JournalEvent[],spans:readonly Span[]){
+  const bySeq=new Map(events.map(e=>[e.seq,e]));
+  return spans.flatMap(span=>{
+    const start=bySeq.get(span.seq);
+    if(!start||start.span_id!==span.id)return [];
+    const startMs=observedNumber(start.elapsed_ms);
+    if(startMs===null)return [];
+    const end=span.endSeq===null?undefined:bySeq.get(span.endSeq);
+    const value=end&&end.span_id===span.id&&end.run_id===start.run_id?observedNumber(end.elapsed_ms):null;
+    const endMs=value!==null&&value>=startMs?value:null;
+    return [{span,startMs,endMs}];
+  });
+}
 const messageKinds=new Set(["request","clarification","agent_start","agent_end","model_request","model_response","model_error"]);
 export function messageEvents(events:readonly JournalEvent[]):JournalEvent[]{return events.filter(e=>messageKinds.has(e.kind));}
 const toolKinds=new Set(["tool_requested","tool_start","tool_result","tool_end","tool_blocked"]);

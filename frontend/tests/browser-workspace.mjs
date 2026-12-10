@@ -89,7 +89,7 @@ try{
   await fill("Goal, mandatory features and constraints","Synthetic browser standalone");await fill("Available effort (hours)","10");
   await twice("Generate plan");const standaloneRun=await inspectAdmitted(null);
   // Real retained evidence and exact navigation: every tab consumes the same verified run.
-  await go(standaloneRun+"/overview");await contains("Recorded state: incomplete");await contains("Retained settled record");await contains("Agent collaboration map");await contains("RequirementsEngineer");await capture("01-execution-overview",1440,1408);
+  await go(standaloneRun+"/overview");await contains("Recorded state: incomplete");await contains("Retained settled record");await contains("Agent collaboration map");await contains("RequirementsEngineer");await contains("Agent activity");
   await click("Event stream");await contains("matching loaded records");await until(async()=>await evaluate("document.querySelector('ol button')!==null"),"retained events");
   await evaluate("document.querySelector('ol button').click()");await contains("Captured payload (inert)");await capture("03-events");
   await click("Messages");await contains("Observable message records");await capture("04-messages");

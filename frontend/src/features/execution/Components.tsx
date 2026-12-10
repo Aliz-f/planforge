@@ -4,7 +4,7 @@ import {Button} from "../../components/ui/Button";
 import {StatePanel} from "../../components/ui/StatePanel";
 import type {JournalEvent} from "../../api/generated";
 import type {Span} from "./evidence";
-import {formatValue} from "./evidence";
+import {formatValue,observedIntervals} from "./evidence";
 
 export function Metric({label,value,note}:{label:string;value:unknown;note?:string}){
   return <Card className="p-4"><p className="text-xs text-slate">{label}</p><p className="mt-2 break-all text-xl font-semibold">{formatValue(value)}</p>{note&&<p className="mt-1 text-xs text-slate">{note}</p>}</Card>;
@@ -40,4 +40,14 @@ export function SpanGraph({spans,onSelect}:{spans:Span[];onSelect:(seq:number)=>
     <div className="my-3 flex flex-wrap items-center gap-2 text-xs"><Button variant="secondary" disabled={index===0} onClick={()=>setPage(index-1)}>Previous spans</Button><span>{index*size+1}–{index*size+visible.length} of {spans.length} observed</span><Button variant="secondary" disabled={(index+1)*size>=spans.length} onClick={()=>setPage(index+1)}>Next spans</Button></div>
     <ul className="max-h-56 space-y-2 overflow-auto text-xs">{visible.map(s=><li key={s.id} className="break-all rounded border border-line p-2"><button className="font-semibold text-brand underline" onClick={()=>onSelect(s.seq)}>#{s.seq} {s.label}</button> · {s.status} · parent {s.parent?(byId.has(s.parent)?s.parent+" (observed)":s.parent+" (start unavailable)"):"Not recorded"} · end {s.endSeq??"Unavailable"}</li>)}</ul>
     </>}</Card>;
+}
+
+export function AgentActivity({events,spans,selected,onSelect}:{events:readonly JournalEvent[];spans:Span[];selected?:number;onSelect:(seq:number)=>void}){
+  const intervals=observedIntervals(events,spans),[page,setPage]=useState(0),size=10;
+  const index=Math.min(page,Math.max(0,Math.ceil(intervals.length/size)-1));
+  const visible=intervals.slice(index*size,(index+1)*size);
+  const horizon=intervals.reduce((max,row)=>Math.max(max,row.startMs,row.endMs??0),1);
+  return <Card className="min-w-0 p-4"><h2 className="font-semibold">Agent activity</h2><p className="mt-1 text-xs text-slate">Exact observed elapsed-time intervals. Nested spans may overlap. Missing ends are points, not estimated durations.</p>
+    {!visible.length?<p className="mt-3 text-sm text-slate">No usable elapsed-time observations.</p>:<><div className="mt-3 overflow-x-auto" tabIndex={0} aria-label="Observed elapsed-time intervals"><div className="min-w-[420px]"><div className="grid grid-cols-[150px_1fr] gap-3 border-b border-line px-2 py-2 text-[10px] text-slate"><span>Observed span</span><div className="flex justify-between">{[0,.25,.5,.75,1].map(f=><span key={f}>{Number((horizon*f).toPrecision(4))} ms</span>)}</div></div>{visible.map(({span,startMs,endMs})=><button type="button" key={span.id} aria-pressed={selected===(endMs===null?span.seq:span.endSeq)} onClick={()=>onSelect(endMs===null?span.seq:span.endSeq!)} className="grid w-full grid-cols-[150px_1fr] items-center gap-3 border-b border-line px-2 py-2 text-left text-xs hover:bg-canvas focus-visible:ring-2 focus-visible:ring-focus"><span className="break-all font-semibold">#{span.seq} {span.label}</span><div><div className="relative h-4 rounded bg-canvas"><span aria-hidden="true" className={"absolute top-0 h-4 rounded "+(span.kind==="tool"?"bg-[#947bd0]":span.actor==="ProjectPlanner"?"bg-teal":span.actor==="PlanCritic"?"bg-critical":"bg-brand")} style={{left:Math.min(99,startMs/horizon*100)+"%",width:endMs===null||endMs===startMs?"4px":(endMs-startMs)/horizon*100+"%"}}/></div><p className="mt-1 text-[10px] text-slate">{startMs} ms → {endMs===null?"End unavailable":endMs+" ms"} · {span.status}</p></div></button>)}</div></div><div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><Button variant="secondary" disabled={index===0} onClick={()=>setPage(index-1)}>Previous intervals</Button><span>{index*size+1}–{index*size+visible.length} of {intervals.length}</span><Button variant="secondary" disabled={(index+1)*size>=intervals.length} onClick={()=>setPage(index+1)}>Next intervals</Button></div></>}
+  </Card>;
 }

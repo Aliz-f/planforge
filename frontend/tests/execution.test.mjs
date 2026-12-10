@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {observedSpans,toolEvidence,observedMetrics,comparableArtifacts,compareArtifacts,resultArtifact,reviewTarget,messageEvents,messageObservations,knowledgeEvidence,mcpDiscovery,metadata} from "../src/features/execution/evidence.ts";
+import {observedSpans,observedIntervals,toolEvidence,observedMetrics,comparableArtifacts,compareArtifacts,resultArtifact,reviewTarget,messageEvents,messageObservations,knowledgeEvidence,mcpDiscovery,metadata} from "../src/features/execution/evidence.ts";
 const run={run_id:"r",project_id:null,state:"running",summary:null};
 const e=(seq,kind,span_id=null,parent_span_id=null,payload={},status="info")=>({seq,kind,span_id,parent_span_id,payload,status,run_id:"r",actor:"ProjectPlanner",redactions:0,omissions:0});
 const a=(seq,kind,payload,extra={})=>({seq,kind,payload,artifact_id:"artifact_"+seq,run_id:"r",omissions:0,redactions:0,validation_status:"draft",...extra});
@@ -98,4 +98,11 @@ test("knowledge evidence is exact native return, not guessed from unrelated tool
   const events=[e(1,"tool_requested","t",null,{tool_name:"search_knowledge",arguments:{query:"q"}}),e(2,"tool_result","t",null,{result:JSON.stringify({ok:true,chunks:[chunk],error_code:null})}),e(3,"tool_end","t",null,{result:{ok:true,chunks:[{...chunk,id:"fake"}]}}),e(4,"feedback",null,null,{stage:"mcp_discovery",protocol:"mcp_stdio"})];
   assert.deepEqual(knowledgeEvidence(events),[{key:"2:0",seq:2,spanId:"t",id:"c",source:"s",text:"excerpt",score:.8,query:"q"}]);
   assert.deepEqual(mcpDiscovery(events),[events[3]]);
+});
+
+test("elapsed intervals use exact recorded endpoints and never extend unmatched spans",()=>{
+  const events=[{...e(1,"agent_start","a"),elapsed_ms:5},{...e(2,"tool_requested","b","a"),elapsed_ms:6},{...e(3,"tool_end","b","a",{},"ok"),elapsed_ms:9},{...e(4,"agent_start","c"),elapsed_ms:12},{...e(5,"agent_end","c",null,{},"ok"),elapsed_ms:3}];
+  const spans=observedSpans(events,true);
+  assert.deepEqual(observedIntervals(events,spans).map(x=>[x.span.id,x.startMs,x.endMs]),[["a",5,null],["b",6,9],["c",12,null]]);
+  assert.equal(observedIntervals([{...events[0],elapsed_ms:null}],spans).length,0);
 });

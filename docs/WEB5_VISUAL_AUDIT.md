@@ -27,3 +27,5 @@ Shared shell: sidebar/palette and mode navigation present, production header int
 ## Correction candidate
 
 First scoped correction commit addresses CTA contrast, obsolete help, amber critical path, stable stacked usage, actual artifact selection and selected-project capture, drawer transition. Exact observed interval, role activity, requirement matrix and risk matrix remain next. New CI and PNG inspection required. No contract, provider, agent, storage, dependency or save changes. Keep Streamlit until WEB.5E.
+
+Second scoped correction: exact elapsed-time timeline and observed-only live role cards. The timeline matches span IDs and timestamps; unknown/malformed end is not a measured duration. Native completed overview capture added. Exact CI required.

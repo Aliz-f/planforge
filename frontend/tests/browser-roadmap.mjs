@@ -83,6 +83,8 @@ try{
   }else throw Error("unknown mode");
   const rid=await plan(mode==="first");
   if(mode==="first"){
+    await go("/projects/native-browser/runs/"+rid+"/execution/overview");await contains("Recorded state: completed");await contains("Agent activity");await contains("RequirementsEngineer");await contains("ProjectPlanner");await capture("01-execution-overview",1440,1408);
+    await go("/projects/native-browser/runs/"+rid+"/roadmap");await contains("Live accepted result");await contains("Development roadmap");
     await until(async()=>await evaluate("!!document.querySelector('[data-critical=true]')"),"critical schedule bar");
     assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-critical=true]')).backgroundColor"),"rgb(209, 139, 49)");await capture("02-roadmap");
   }
