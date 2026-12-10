@@ -196,3 +196,5 @@ Exact pre-remediation head d85560d529c8813c8af27e47625880ce2bd93a4a passed front
 - 2026-12-10 — ChatGPT corrected execution evidence presentation and updated browser assertions; no changes to native runtime or captured evidence. CI pending.
 
 - 2026-12-10 — ChatGPT inspected exact native RAG and Critic contracts and screenshot-derived concerns; added recent selector, readable selected text, actual counter meters and scoped guidance for retrieval, conflicting requests and ownership. Added deterministic long-message fixture and pure display tests. No real-provider calls or private data, no contract or dependency change; candidate CI pending.
+
+- 2026-12-10 — ChatGPT verified combined corrective CI and visually inspected the 21 offline compiled captures; added direct browser assertions for completed banner, retained exact navigation without writes, and no raw JSON display in roadmap views. No new application behavior changes; final exact CI pending.

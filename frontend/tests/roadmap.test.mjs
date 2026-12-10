@@ -1,3 +1,4 @@
+import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {savedSchedule,savedRoadmap,liveRoadmap,recordedRoadmap,coverage,riskMatrix,compareRevisions,revisionNumber,taskCsv,csvCell,planJson,planMarkdown} from "../src/features/roadmap/model.ts";
@@ -82,4 +83,11 @@ test("risk matrix counts only recorded likelihood and impact, including empty ce
   const rows=riskMatrix([{likelihood:"medium",impact:"high"},{likelihood:"medium",impact:"high"},{likelihood:"low",impact:"medium"}]);
   assert.deepEqual(rows.map(x=>[x.likelihood,x.counts.map(c=>c.count)]),[["high",[0,0,0]],["medium",[0,0,2]],["low",[0,1,0]]]);
   assert.equal(riskMatrix([]).flatMap(r=>r.counts).reduce((a,c)=>a+c.count,0),0);
+});
+
+test("roadmap presentation does not import diagnostic raw payload or render preformatted JSON",()=>{
+  for(const name of ["Views.tsx","RoadmapWorkspace.tsx","SaveExport.tsx"]){
+    const c=readFileSync(new URL("../src/features/roadmap/"+name,import.meta.url),"utf8");
+    assert.doesNotMatch(c,/<Payload\b|<pre\b/,name);
+  }
 });

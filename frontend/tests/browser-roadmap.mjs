@@ -54,9 +54,22 @@ async function plan(critic){
   await contains("Native browser project · current revision");await fill("Goal, mandatory features and constraints",critic?"Plan a task manager project":"Add search tasks to the saved project");await fill("Available effort (hours)","10");
   await checked("Independent review",critic);
   await twice("Generate plan");await contains("Open execution");await click("Open execution");const path=await evaluate("location.pathname"),rid=path.split("/")[4];
-  await click("Dismiss");await until(async()=>{const r=await read("/runs/"+rid);return r.result?.status==="complete"&&!r.live_pending&&r.save_available;},"native accepted result",30000);
-  await go("/projects/native-browser/runs/"+rid+"/roadmap");
+  await until(async()=>{const r=await read("/runs/"+rid);return r.result?.status==="complete"&&!r.live_pending&&r.save_available;},"native accepted result",30000);
+  await contains("Plan generated successfully");
+  assert.ok(!(await text()).includes("Admission is not a completed plan."),"completed admission notice replaces stale text");
+  await click("Open roadmap");await contains("Live accepted result");await click("Dismiss");
+  const beforeNavigation=await read("/runs?limit=20"),projectBefore=await read("/projects/native-browser");
+  await evaluate("[...document.querySelectorAll('#workspace-navigation a')].find(a=>a.getAttribute('href')==='/').click()");
+  await contains("Workspace overview");await contains("Last selected run");
+  const exact="/projects/native-browser/runs/"+rid+"/roadmap";
+  assert.equal(await evaluate("[...document.querySelectorAll('#workspace-navigation a')].find(a=>a.textContent.includes('Project Roadmap')).getAttribute('href')"),exact);
+  await evaluate("[...document.querySelectorAll('#workspace-navigation a')].find(a=>a.getAttribute('href')==="+JSON.stringify(exact)+").click()");
   await contains("Live accepted result");await contains("Development roadmap");await contains("Critical path:");
+  assert.equal(await evaluate("location.pathname"),exact);
+  assert.deepEqual(await read("/runs?limit=20"),beforeNavigation,"navigation does not create runs");
+  assert.deepEqual(await read("/projects/native-browser"),projectBefore,"navigation does not save revisions");
+  assert.equal(await evaluate("document.querySelectorAll('main pre').length"),0,"overview has no raw JSON display");
+  console.log("Completed admission banner and exact last-selected navigation passed without new runs or saves.");
   return rid;
 }
 try{
@@ -92,7 +105,7 @@ try{
   }
   const current=await read("/projects/native-browser");const revision=current.revision;
   assert.equal(revision,mode==="first"?0:1);
-  await click("Task planner");await contains("Task details");await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.includes('T1')&&b.getAttribute('aria-pressed')!==null).click()");await contains("Acceptance criteria");if(mode==="first")await capture("09-tasks");await click("Task table");await contains("Start / finish");await click("Dependency graph");await contains("Exact prerequisite");await click("Dependency waves");
+  await click("Task planner");await contains("Task details");assert.equal(await evaluate("document.querySelectorAll('main pre').length"),0,"task planner has no raw JSON display");await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.includes('T1')&&b.getAttribute('aria-pressed')!==null).click()");await contains("Acceptance criteria");if(mode==="first")await capture("09-tasks");await click("Task table");await contains("Start / finish");await click("Dependency graph");await contains("Exact prerequisite");await click("Dependency waves");
   await click("Requirements");await contains("Requirement coverage matrix");await contains("Scheduled");assert.equal(await evaluate("document.querySelectorAll('main pre').length"),0,"requirements do not render raw JSON");if(mode==="first"){
     const observed=await read("/runs/"+rid),req=observed.result.requirements[0].id,task=observed.result.tasks.find(t=>t.requirement_ids.includes(req));
     assert.ok(task);
@@ -101,8 +114,8 @@ try{
     await capture("10-requirements");
   }
   await click("Architecture");await contains("Component responsibilities");assert.equal(await evaluate("document.querySelectorAll('main pre').length"),0,"roadmap does not render raw JSON");await contains("Alternatives considered");if(mode==="first")await capture("11-architecture");
-  await click("Risks & review");await contains("Validation and independent review");await contains("Risk register");if(mode==="first"){await contains("Critic verdict: approve");const observed=await read("/runs/"+rid);assert.equal(await evaluate("[...document.querySelectorAll('[data-risk-count]')].reduce((n,c)=>n+Number(c.dataset.riskCount),0)"),observed.result.risk_register.length);await capture("12-risks-review");}
-  await click("Save & export");await contains("Save accepted project plan");await contains("Current saved revision: "+revision);if(mode==="first")await capture("13-save-export");
+  await click("Risks & review");await contains("Validation and independent review");assert.equal(await evaluate("document.querySelectorAll('main pre').length"),0,"risk/review has no raw JSON display");await contains("Risk register");if(mode==="first"){await contains("Critic verdict: approve");const observed=await read("/runs/"+rid);assert.equal(await evaluate("[...document.querySelectorAll('[data-risk-count]')].reduce((n,c)=>n+Number(c.dataset.riskCount),0)"),observed.result.risk_register.length);await capture("12-risks-review");}
+  await click("Save & export");await contains("Save accepted project plan");assert.equal(await evaluate("document.querySelectorAll('main pre').length"),0,"save/export has no raw JSON display");await contains("Current saved revision: "+revision);if(mode==="first")await capture("13-save-export");
   assert.equal(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Save approved plan').disabled"),true);
   await click("Download plan JSON");const exported=JSON.parse(await until(async()=>await readFile(join(downloads,"planforge-"+rid+".json"),"utf8"),"plan JSON download"));
   const observed=await read("/runs/"+rid);assert.equal(exported.provenance,"live");assert.deepEqual(exported.plan,observed.result);
