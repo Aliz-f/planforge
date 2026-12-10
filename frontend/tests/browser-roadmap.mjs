@@ -82,7 +82,7 @@ try{
   const rid=await plan(mode==="first");
   const current=await read("/projects/native-browser");const revision=current.revision;
   assert.equal(revision,mode==="first"?0:1);
-  await click("Task planner");await contains("Task details");await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.includes('T1')&&b.getAttribute('aria-pressed')!==null).click()");await contains("Acceptance criteria");
+  await click("Task planner");await contains("Task details");await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.includes('T1')&&b.getAttribute('aria-pressed')!==null).click()");await contains("Acceptance criteria");await click("Task table");await contains("Start / finish");await click("Dependency graph");await contains("Exact prerequisite");await click("Dependency waves");
   await click("Requirements");await contains("Requirement coverage matrix");await contains("Scheduled");
   await click("Architecture");await contains("Component responsibilities");await contains("Alternatives considered");
   await click("Risks & review");await contains("Validation and independent review");await contains("Risk register");if(mode==="first")await contains("Critic verdict: approve");
