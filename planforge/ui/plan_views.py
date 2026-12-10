@@ -104,7 +104,7 @@ def render_plan(plan,*,namespace,saved=False):
                 st.caption("Ideal parallel schedule (hours, unlimited resources), not a calendar or delivery guarantee.")
                 st.text("Critical path: "+" → ".join(analysis["critical_path"]))
                 schedule = analysis["task_schedule"]
-                st.vega_lite_chart({"data":{"values":schedule},"mark":"bar",
+                st.vega_lite_chart(spec={"data":{"values":schedule},"mark":"bar",
                     "encoding":{"y":{"field":"task_id","type":"nominal","title":"Task"},
                     "x":{"field":"earliest_start_hours","type":"quantitative","title":"Hours"},
                     "x2":{"field":"earliest_finish_hours"},

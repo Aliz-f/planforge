@@ -102,9 +102,9 @@ def projects_page(workspace,command,*,locked):
     if record.get("run_id"):
         st.text("Accepted planning run: "+record["run_id"])
     if st.button("Continue current revision in Planner",disabled=not idle,key="continue-"+selected):
-        st.session_state.pf_project = selected
-        st.session_state.pf_page = "Planner"
-        st.session_state.pf_request_text = ""
+        st.session_state.pf_next_project = selected
+        st.session_state.pf_next_page = "Planner"
+        st.session_state.pf_next_request = ""
         st.rerun()
     st.caption("Continuation always loads the current revision through native MCP. Inspecting an older revision does not roll back or change it.")
     render_plan(record,namespace=f"saved-{selected}-{revision}",saved=True)
@@ -164,8 +164,8 @@ def history_page(workspace,command,*,locked):
     if rows:
         selected = st.selectbox("Inspect run",list(labels),format_func=labels.get,key="history-open")
         if st.button("Open execution inspector"):
-            st.session_state.pf_replay_run = selected
-            st.session_state.pf_page = "Execution inspector"
+            st.session_state.pf_next_replay = selected
+            st.session_state.pf_next_page = "Execution inspector"
             st.rerun()
     if terminal:
         st.subheader("Compare retained terminal runs")

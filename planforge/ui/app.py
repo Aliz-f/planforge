@@ -69,7 +69,7 @@ def _settle():
         elif action in ("create_project","save_project","journal_delete","journal_purge"):
             st.session_state.pf_operation = result
             if action=="create_project" and result.get("status")=="committed":
-                st.session_state.pf_project = result["project_id"]
+                st.session_state.pf_next_project = result["project_id"]
             if action=="journal_delete" and result.get("deleted") and result["run_id"]==st.session_state.pf_run:
                 st.session_state.pf_run = None
                 st.session_state.pf_phase = "idle"
@@ -203,6 +203,12 @@ def main():
         st.error("Cannot initialize PlanForge. Verify local configuration and close any other execution manager using this workspace.")
         return
     _settle()
+    # Apply navigation changes before widget creation; fragment reruns must
+    # not mutate an already instantiated widget's value.
+    for source,target in (("pf_next_project","pf_project"),("pf_next_page","pf_page"),
+                          ("pf_next_request","pf_request_text"),("pf_next_replay","pf_replay_run")):
+        if source in st.session_state:
+            st.session_state[target] = st.session_state.pop(source)
     if st.session_state.pf_error:
         st.error(st.session_state.pf_error)
     if st.session_state.pf_notice:
