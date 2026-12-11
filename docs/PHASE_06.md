@@ -59,3 +59,7 @@ Historical functional evidence is accepted, not a new test result. See VERIFICAT
 | FR22 | test_web_api.py, #117, #119 | Regression only; missed R2 pre-save observation remains unobserved |
 
 Targets: 100% reference mandatory coverage on feasible completed cases, structural validity/native participation/source membership for all complete runs, zero unauthorized writes or observed leaks, correct restart readback. Quality, latency, usage and Critic performance measured separately; no SLA. See EVALUATION.md for historical failures and scope caveats.
+
+## 06.1 case design
+
+[Evaluation cases v1](EVALUATION_CASES.md) defines E01–E12, proposed reference rubric, paired design, metrics and evidence worksheet. Owner independent reference confirmation and scoring remain pending; no generated outputs or demo data. Scope reduction and Critic revise/re-review are conditional observations, not guaranteed live outcomes.
