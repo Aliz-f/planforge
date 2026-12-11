@@ -92,5 +92,7 @@ class DemoPreparationTests(unittest.TestCase):
         with patch.dict(os.environ, {"PLANFORGE_DEMO_SEED": str(selected)}):
             self.assertEqual(self.run_prepare(), selected)
         (self.root / ".env").write_text('PLANFORGE_DEMO_SEED="existing seed"\n')
-        self.assertEqual(self.run_prepare(), selected)
+        with patch.dict(os.environ):
+            os.environ.pop("PLANFORGE_DEMO_SEED", None)
+            self.assertEqual(self.run_prepare(), selected)
         self.assertFalse(self.calls)
