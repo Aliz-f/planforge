@@ -2,7 +2,7 @@
 
 A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current milestone:** Phases 00–04 functionally accepted; WEB.0–5 are integrated on main through PR #117. WEB.5 (#116) adds compiled same-origin serving, browser/security checks, consolidated dashboard and pre-Docker integration corrections. Owner real-provider acceptance and React-only cutover are accepted in PR #117; exact PR and merged-main CI passed. Phase 05 (#12) is in development on draft PR #119; main remains at the accepted Phase 04 baseline. See [Phase 05 plan](docs/PHASE_05.md). Container launch, image and Compose acceptance are not complete. See [current status](docs/STATUS.md), [verification](docs/VERIFICATION.md), [pre-Docker audit](docs/PRE_DOCKER_AUDIT.md) and [WEB.5 acceptance](docs/WEB5_ACCEPTANCE.md).
+**Current milestone:** Phases 00–04 functionally accepted; WEB.0–5 are integrated on main through PR #117. WEB.5 (#116) adds compiled same-origin serving, browser/security checks, consolidated dashboard and pre-Docker integration corrections. Owner real-provider acceptance and React-only cutover are accepted in PR #117; exact PR and merged-main CI passed. Phase 05 (#12) is in development on draft PR #119; main remains at the accepted Phase 04 baseline. See [Phase 05 plan](docs/PHASE_05.md). Initial Docker image CI passed; pinned-image and Compose acceptance are pending on the feature branch. See [current status](docs/STATUS.md), [verification](docs/VERIFICATION.md), [pre-Docker audit](docs/PRE_DOCKER_AUDIT.md) and [WEB.5 acceptance](docs/WEB5_ACCEPTANCE.md).
 
 ## Implemented capabilities
 
@@ -126,3 +126,17 @@ uv run --locked python -m planforge.api --serve-ui
 Open http://127.0.0.1:8501 (or the configured PLANFORGE_UI_PORT). One local service serves both the compiled frontend and API; no Vite server required. Missing build fails before starting the owner. Restart after rebuilding. Without --serve-ui the launcher remains API-only for development. Do not run two managers on the same journal. See ADR-070, ADR-080 and WEB5_ACCEPTANCE.md for owner acceptance and the cutover evidence.
 
 To inspect the real five-project demo seed without new model calls, use the owner-reviewed local seed installer described in [DEMO_SAMPLES.md](docs/DEMO_SAMPLES.md). Generated seed files are not tracked or automatically distributed yet; Docker and release redistribution are Phase 05 tasks.
+
+### Docker Compose (Phase 05 candidate; branch only until accepted)
+
+Requires Docker Engine 28+ (older releases have localhost publication caveats) and Compose v2 with --wait support. Use a trusted local machine and a dedicated Compose project; do not attach untrusted containers to its network. From the Phase 05 feature branch:
+
+```bash
+docker compose up --build -d --wait
+# Open http://127.0.0.1:8501 (or the configured PLANFORGE_UI_PORT).
+docker compose stop
+# Or remove the containers/network while preserving the named data volume:
+docker compose down
+```
+
+No API key or VPN is needed for startup, project creation or historical inspection. For live planning, set the existing LEHMUS_API_KEY in your private local .env (or export it in your shell) and use campus/VPN with working container DNS/TLS. Compose reads only the allowlisted existing settings from shell/.env; both database paths and curated corpus path are fixed within the container. Host port and internal port are the same, only 127.0.0.1 is published. Do not share rendered Compose config, docker inspect output or environment: runtime keys may be visible to local Docker administrators. No public/multi-user service. The named data volume retains both databases and the stable manager lease; never use down --volumes for normal operation. Existing native data is not automatically imported. Demo bootstrap remains a later stage. Current acceptance evidence and limitations are in [Phase 05](docs/PHASE_05.md).

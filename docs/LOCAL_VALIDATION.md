@@ -255,3 +255,7 @@ Owner accepted at checkout 86904d761725f36ba0711933bd22fe9cd31fdf71 using record
 ## Phase 05.1 listener candidate (#12)
 
 Focused offline tests from repo root: `uv run --locked --offline python -m unittest discover -s tests -p test_container_launcher.py -v` and full suite (includes bridge-header security regression). Native launch remains `uv run --locked python -m planforge.api --serve-ui`. The new exact `--container` argument is reserved for the eventual Docker deployment with host-loopback publication; do not run it directly on the host. Actual bridge, host/adjacent-peer access and lifecycle tests are pending 05.6. No Lehmus or real seed access required for this slice.
+
+## Phase 05.2–05.3 image/Compose candidate
+
+Run from the feature checkout on Docker Engine 28+ and Compose v2. `docker compose up --build -d --wait`, open http://127.0.0.1:8501, `docker compose stop`, then `docker compose up -d --force-recreate --wait` to check retained data. `docker compose down` preserves named volumes; do not add --volumes for an actual workspace. The disposable CI script scripts/docker_compose_smoke.py uses random project name, port 18501, no API key and a dedicated temporary volume, which it removes after testing. No actual provider call. Do not run these commands against a live acceptance workspace or disclose rendered environment/config. The seed overlay is not implemented yet; no live provider/VPN test required for image and idle persistence checks. See [PHASE_05.md](PHASE_05.md).

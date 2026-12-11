@@ -79,8 +79,8 @@ Historical legacy milestones:
 - [x] 04.3 #56 project workspace, run history, plan views, comparisons, explicit save/continuation and safe exports. PR #101 historical; final React functional acceptance in WEB.5 / PR #117, closed (historical AppTest failure preserved in evidence).
 ## Phase 05
 - [ ] 05.0–05.1 written deployment specification and explicit secure container listener (exact PR CI passed; Docker and merge acceptance pending), see [PHASE_05.md](PHASE_05.md).
-- [ ] 05.2 multi-stage locked npm frontend build + uv Python runtime (image candidate; actual CI/digest pin pending).
-- [ ] 05.3 Compose, same-origin localhost port, both DBs and lease volume.
+- [ ] 05.2 multi-stage locked npm frontend build + uv Python runtime (actual image CI passed, observed base digests pinned; exact new CI and merge pending).
+- [ ] 05.3 Compose, same-origin localhost port, both DBs and lease volume (candidate; actual Compose CI pending).
 - [ ] Verified real demo seed and isolated fresh-volume initialization; no regeneration/overwrite; bounded retention and normal empty workspace.
 - [ ] Fresh build, VPN connectivity, restart/recreate persistence for both databases, interrupted-run reconciliation.
 ## Phase 06

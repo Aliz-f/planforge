@@ -1,6 +1,6 @@
 # Phase 05 — Dockerization and persistence (#12)
 
-Status: 05.2 actual image CI passed; observed base digests pinned on candidate; final pinned-image and Docker acceptance pending. Date: 2026-12-11. Owner: Aliz-f (unassigned work per CONTRIBUTING and STATUS). Scoped branch feat/p05-docker-persistence from main `ed8a0652043def166e723a20017e9b1034a6c205`. No code, lock, schema or runtime changes in this planning slice.
+Status: 05.2 actual image CI passed; observed base digests pinned; 05.3 Compose candidate, exact new CI and final acceptance pending. Date: 2026-12-11. Owner: Aliz-f (unassigned work per CONTRIBUTING and STATUS). Scoped branch feat/p05-docker-persistence from main `ed8a0652043def166e723a20017e9b1034a6c205`. No code, lock, schema or runtime changes in this planning slice.
 
 ## Verified baseline
 
@@ -71,3 +71,9 @@ Exact head `610db2b88b5d6dc5875c5486149bd2d12624ae80` all four workflows passed:
 - `ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d`
 
 Dockerfile and registry inspection workflow now use these immutable index references; repeat actual build on exact new PR head before accepting pin integration. Only Linux runner platform tested; no claim of byte-identical image across architectures or base-image vulnerability clearance. No actual user seed or provider tests. Compose is next.
+
+## Phase 05.3 Compose candidate — 2026-12-11
+
+Pin commit 7ed29be28b4d23646affb504495425e561ce00f0 uses observed base indexes. Compose implementation e91507edb50ad1640d32adcf4ac3ce4a746c3c37 adds one service, dedicated bridge and project-scoped local named volume at /app/data (default project/journal paths fixed). Host 127.0.0.1 only, same configurable port inside and outside, Engine 28+ required by deployment guidance due to older localhost publication caveats. Runtime env allowlist matches existing .env.example; credentials injected at runtime, no secret build inputs. User 10001:10001, read-only root, no capabilities, no-new-privileges, init, private bounded noexec tmpfs for /tmp and home, restart unless-stopped. Health probe uses configured local port and exact readiness result, not provider connectivity; 10s interval/5s timeout/5 retries/30s start period. Container Uvicorn graceful HTTP shutdown timeout 15s; existing Workspace join bound 15s; Compose stop grace 45s. Native launch defaults unchanged. No promise of lossless upstream cancellation or success of an interrupted write; current reconciliation contracts retained.
+
+New host-side disposable Compose smoke test (random project name, no real credentials) checks actual port publication, security configuration, health and no-key operation; hostile Host/Origin/CSRF denied; creates one explicitly authorized revision-zero project through actual native MCP, verifies both stored records, file modes and stable lease inode, denies competing manager, stops idle app and verifies shutdown/recreates container and compares exact snapshot and journal; checks new CSRF token. Uses only test-created volume and removes only that volume. Three new health probe unit tests; prior launcher regression updated for container-only graceful timeout. Exact new CI pending; no Compose acceptance claimed until actual results. Active planning SIGTERM/SIGKILL and ambiguity, full native planning/save with offline model gateway, external reachability and VPN DNS/TLS remain 05.6. No owner seed/LLM calls. Next after exact CI: 05.4 stronger seed verification and local manifest selection.
