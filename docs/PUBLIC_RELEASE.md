@@ -29,24 +29,13 @@ git ls-files
 uv run --locked --offline python -m scripts.audit_repository
 ~~~
 
-Run a reputable history-aware secret scanner locally as well; do not share raw results or credentials. Existing .gitignore and Docker allowlists deliberately exclude databases, archives, .env, private exports and imported knowledge. Do not override them with git add -f.
+Run a reputable history-aware secret scanner locally as well; do not share raw results or credentials. Existing .gitignore and Docker allowlists deliberately exclude databases, archives, .env, private exports and imported knowledge, except for the two exact pinned sample distribution files allowed in Git only. Do not override them with git add -f.
 
 ## 2. Distribution strategy for sample data
 
-~~~mermaid
-flowchart TD
-    A["Original private seed (never modify)"] --> B["Verify identity, hashes and recorded evidence"]
-    B --> C{"Human privacy, license and redistribution review passed?"}
-    C -->|No| D["Keep local; normal mode remains available"]
-    C -->|Yes| E["Package exact approved files outside tracked tree"]
-    E --> F["Draft GitHub Release asset + checksum"]
-    F --> G["Test download / verification / fresh demo volume"]
-    G --> H{"Explicit publication approval?"}
-    H -->|Yes| I["Publish release"]
-    H -->|No| D
-~~~
+The owner requested including the existing public sample archive and checksum in `data/` to simplify startup. This is a narrow exception to the previous release-only distribution decision. The two exact files are allowed by Git and verified by CI against their pinned release SHA-256 digests. The original sample release and tag remain unchanged. Extracted databases, caches, personal data and other archives remain ignored and excluded from the Docker image. Before committing the files to public Git history, complete the human privacy and rights review; public release availability and hashes alone do not establish clearance.
 
-GitHub Releases is preferable to committing SQLite blobs or Git LFS: the source history stays small, the sample asset is optional, and the reviewed version can match a specific code tag. Release assets become publicly accessible when published in a public repository. Do not upload unreviewed private data even as a draft. The current bootstrap accepts the exact original manifest SHA256 c22f9e40e109eca6fb83dc51dab262dbba9062df839b13cdb937b82106161b61. The two DB hashes are inside the manifest. A verifier pass is integrity/evidence consistency, not a privacy or licensing approval.
+The current bootstrap accepts the exact original manifest SHA256 c22f9e40e109eca6fb83dc51dab262dbba9062df839b13cdb937b82106161b61. The two DB hashes are inside the manifest. A verifier pass is integrity/evidence consistency, not a privacy or licensing approval.
 
 If review identifies sensitive data or restricted source text, restrict access to the affected public asset and remediate the exposure. Do not edit the existing original, simply recompute hashes or disable the pin. A separate public-safe sample set, versioned manifest/bootstrap compatibility and new verification/explicit approval would be required. Synthetic examples must be clearly labelled and must not impersonate historical live traces.
 
@@ -54,7 +43,7 @@ If review identifies sensitive data or restricted source text, restrict access t
 
 The existing archive has been checked against its attached checksum, original manifest pin and both database hashes. A SQLite integrity check found 5 projects, 19 revisions and 35 run rows. A limited high-confidence credential-pattern scan returned no matches. These checks do **not** establish privacy or license clearance.
 
-Automatic startup pins the exact compressed archive bytes, so do not regenerate the tarball (compression metadata can change its hash). Use the two supplied files after human review. Keep them outside Git.
+Automatic startup pins the exact compressed archive bytes, so do not regenerate the tarball (compression metadata can change its hash). Use only the two exact supplied files after human review. Commit only these allowlisted files, never the extracted databases.
 
 ~~~bash
 # Put both approved original files in the local data directory
@@ -77,7 +66,7 @@ The [application release v0.1.0](https://github.com/Aliz-f/planforge/releases/ta
 
 The default installation uses the latest main branch. For the existing application release, verify all four exact merged-main CI workflows before packaging a documentation update. The owner requested keeping the two existing releases and synchronizing the application release with the latest verified main commit. This is a specific exception to the usual published-version immutability convention; record the previous and new application commit and verify the actual tag/asset rather than relying on release target metadata. Do not change the sample tag. For future application versions, prefer a new version instead of moving a published tag.
 
-The custom source archive and GitHub-generated source archives must be distinguished. GitHub generates its source archives from the tag; a custom ZIP must be built from the intended verified commit, checked after download and identified by commit and checksum in release notes. Do not attach private files or duplicate demo databases.
+The custom source archive and GitHub-generated source archives must be distinguished. GitHub generates its source archives from the tag; a custom ZIP must be built from the intended verified commit, checked after download and identified by commit and checksum in release notes. Do not attach private files or extracted demo databases. The pinned sample archive is intentionally included in the source ZIP.
 
 ~~~bash
 git switch main
@@ -100,11 +89,11 @@ bash start.sh
 
 # Stop normal mode if it uses the same port
 docker compose -p planforge -f compose.yml stop
-# Demo mode: download/verify/cache/launch automatically
+# Demo mode: verify bundled archive and launch automatically
 LEHMUS_API_KEY= bash start.sh --demo
 ~~~
 
-The demo requires host Python 3.11+ and setfacl on Linux. The public release downloads over HTTPS without GitHub authentication. The exact cache is in ignored data/demo-auto-seed. If a reader has already downloaded the archive, placing it at data/planforge-demo-seed.tar.gz uses the same checksum and extraction checks without the network. The original verified manifest and database hashes are independently checked in the container. See [demo samples](DEMO_SAMPLES.md) for the manual seed override and UID mapping.
+The demo requires host Python 3.11+ and setfacl on Linux. The bundled archive in data/ is used without a network download. The public release remains a fallback for older checkouts. The exact cache is in ignored data/demo-auto-seed. The original verified manifest and database hashes are independently checked in the container. See [demo samples](DEMO_SAMPLES.md) for the manual seed override and UID mapping.
 
 A later launch reuses the demo volume; the original sample archive is not modified. To verify initial bootstrap, use a genuinely fresh isolated workspace rather than deleting the existing demo volume. No model key is needed for historical browsing. A new live plan requires authorized provider access.
 
