@@ -10,7 +10,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | 02 | Accepted | RAG knowledge and retrieval | #6/#7/#85 accepted; PR #86, 357 tests, 748 docs/11,942 chunks, 90% Hit@5, native live passed |
 | 03 | #88 consistency audit accepted | MCP + SQLite durable project memory | #8/#9/#10 accepted; PR #95, 428 tests and live revision history |
 | 04 | Accepted | Figma-approved React + FastAPI workspace | WEB.0–5 accepted; PR #117 exact PR/main CI, owner live/restart/save/export/CLI parity; Streamlit retired |
-| 05 | After 04 | Docker and both databases volume | Not started |
+| 05 | After 04 | Docker and both databases volume | In development on draft #119; not accepted |
 | 06 | After integration | Operational/security/semantic evaluation | Not started |
 | 07 | After 06 | Report, agent table, submission | Not started |
 
@@ -78,7 +78,9 @@ Historical legacy milestones:
 - [x] 04.2 #55 real-time agent activity, conversation/tool inspector, feedback/revisions, metrics and replay. PR #100 historical; combined React browser acceptance in WEB.5 / PR #117, closed.
 - [x] 04.3 #56 project workspace, run history, plan views, comparisons, explicit save/continuation and safe exports. PR #101 historical; final React functional acceptance in WEB.5 / PR #117, closed (historical AppTest failure preserved in evidence).
 ## Phase 05
+- [ ] 05.0–05.1 written deployment specification and explicit secure container listener (candidate; CI and Docker acceptance pending), see [PHASE_05.md](PHASE_05.md).
 - [ ] Multi-stage locked npm frontend build + uv Python runtime, Compose, same-origin localhost port, both DBs volume.
+- [ ] Verified real demo seed and isolated fresh-volume initialization; no regeneration/overwrite; bounded retention and normal empty workspace.
 - [ ] Fresh build, VPN connectivity, restart/recreate persistence for both databases, interrupted-run reconciliation.
 ## Phase 06
 - [ ] Offline/live functional, operational and safety tests; verify actual journal completeness, missing usage, redaction, cancellation, retries, limits, restart, UI and semantic Critic evaluation; record actual results.
