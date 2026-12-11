@@ -52,7 +52,9 @@ Versions come from `package.json` and the npm lock file.
 
 React supports interactive views and reusable components. TypeScript and generated OpenAPI types keep request/response shapes aligned with Python. XYFlow draws dependency graphs; Recharts renders observed metrics; Tailwind and shared CSS provide consistent styling. Vite supports fast local development and produces static production assets. Locked npm dependencies reproduce the approved build; no second Python dependency manifest.
 
-The compiled app is same-origin with FastAPI, avoiding separate production CORS or public frontend hosting. The development proxy permits only the known local API routes and preserves security semantics. The process-local CSRF capability is kept in memory, not browser storage. Pending intent is also in memory; closing/reloading can lose that context, so check actual records before another explicit submission.
+In production, FastAPI serves both the compiled frontend and API on the same origin (the same address and port). This removes the need for a separate frontend service or public CORS setup. The development proxy allows only the known local API routes.
+
+The anti-CSRF capability and pending request identity stay in browser memory, not persistent browser storage. Reloading can lose the pending context. Check the actual server records before submitting another command.
 
 ---
 
@@ -176,7 +178,7 @@ Roadmap shows accepted work, graph and schedule. Tasks exposes work packages and
 
 ![Save and export](../docs/images/save-plan.png)
 
-The save view reads current project and exact target before command submission. Server authority is final. A changed base revision, missing live receipt or historical result disables saving. A lost response is uncertain until actual records are checked. Downloading Markdown, JSON or CSV does not save a revision.
+Before saving, the UI reads the current project and exact candidate. The server decides whether saving is allowed. A changed base revision, missing live authorization or historical result prevents a save. If the response is lost, inspect the actual records before trying again. Downloading Markdown, JSON or CSV does not save a revision.
 
 ![Revision comparison](../docs/images/revision-comparison.png)
 

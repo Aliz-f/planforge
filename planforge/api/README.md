@@ -110,7 +110,7 @@ Start/answer/retry have explicit submission identity and bounded in-memory inten
 
 ## 5. Security and API contract checks
 
-Same-origin compiled serving avoids a public CORS setup and separate production server. The backend returns safe typed status and rejects unexpected inputs before dispatch. No credentials, raw provider exceptions or arbitrary paths are sent to the browser. Host and origin checks are not production authentication; the service is local-only. See [security](../../docs/SECURITY.md).
+FastAPI serves the compiled UI and API from the same origin, so production needs no separate frontend server or public CORS setup. The server checks input before sending a command to the Workspace. It returns safe typed status, never credentials, raw provider exceptions or arbitrary paths. Host and Origin checks protect the local browser boundary; they do not provide public-service authentication. See [security](../../docs/SECURITY.md).
 
 When changing an API contract, regenerate the OpenAPI snapshot and frontend generated types deliberately; run both contract checks:
 

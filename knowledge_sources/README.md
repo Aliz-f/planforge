@@ -10,6 +10,8 @@ This folder records where optional external technical documents come from. It co
 - [2. Technology and import architecture](#section-2)
   - [2.1. Import pipeline](#section-2-1)
 - [3. Install the optional corpus](#section-3)
+  - [3.1. What the importer does](#section-3-1)
+  - [3.2. Update an existing import](#section-3-2)
 - [4. Verify and benchmark the corpus](#section-4)
   - [4.1. Integrity checks](#section-4-1)
 - [5. Troubleshooting and redistribution](#section-5)
@@ -84,13 +86,41 @@ The operator controls source acquisition. The model cannot ask the importer to v
 
 ## 3. Install the optional corpus
 
-From the repository root, with the locked Python 3.12 environment synced:
+Run from the repository root, after syncing the locked Python 3.12 environment:
 
-    uv run --locked --offline python -m scripts.import_knowledge
+~~~bash
+uv run --locked --offline python -m scripts.import_knowledge
+~~~
 
-The uv flag applies to dependency resolution, **not** to the explicit importer: this command needs HTTPS access to raw.githubusercontent.com. It does not need university VPN, a Lehmus key, or any LLM. No automatic import on CLI/UI/agent execution. Bounded eight-worker downloads, no redirects/proxies/credentials, exact Git blob/size verification, UTF-8 normalization, all notices, whole-corpus index validation and atomic installation. Files end up in git-ignored knowledge_base/imported/<collection>/; attribution.json maps each local document to original author, pinned URL, license, Git blob and normalized SHA-256. Local source text is adapted for headings/chunking, not synthesized by a model. Referenced images, includes and external code examples are not fetched. This is not a full rendered documentation mirror. The sidecar records the inventory check date, not independent review of every document. All original upstream license notices retained; CC BY-SA adaptations remain under CC BY-SA. Do not redistribute generated files without checking attribution, share-alike and other upstream requirements and third-party material.
+Here `--offline` applies to uv dependency resolution. The importer itself needs HTTPS access to raw.githubusercontent.com. It does not need a Lehmus key, VPN or LLM.
 
-The importer refuses to overwrite an installed corpus. For an authorized update, stop active runs, move the existing imported directory **outside** knowledge_base to a private backup, then rerun the importer and validate. Never place the backup inside knowledge_base, since it is a recursive index. A failure leaves the old curated corpus intact; no partial import is published. A crashed import may leave an ignored staging directory/lock; inspect after ensuring no import process is active before removing a stale lock. No auto-pruning, remote fetch from model or dynamic source URLs.
+<a name="section-3-1"></a>
+
+### 3.1. What the importer does
+
+| Step | Implementation |
+|---|---|
+| Download | At most eight workers; no redirects, ambient proxies or credentials |
+| Verify | Check each pinned Git blob and byte size |
+| Normalize | Convert UTF-8 source to attributed Markdown with section headings |
+| Preserve rights | Copy original notices and record author, pinned URL, license and hashes in attribution.json |
+| Validate | Build the complete staged index before publishing |
+| Install | Atomically publish to ignored knowledge_base/imported/<collection>/ |
+
+The normalized source is adapted for headings and chunking, not synthesized by a model. Images, includes and external code examples are not fetched. This is not a full rendered documentation mirror. The recorded date describes the inventory check, not an independent review of every document. All original notices are retained; CC BY-SA adaptations remain under CC BY-SA.
+
+<a name="section-3-2"></a>
+
+### 3.2. Update an existing import
+
+The importer refuses to overwrite an installed corpus. For an authorized update:
+
+1. Stop active runs.
+2. Move the old imported directory to a private backup **outside** knowledge_base/.
+3. Run the importer and verify the new corpus.
+4. Start a new application process to build a fresh index.
+
+Do not put the backup inside knowledge_base/ because its index is recursive. Failure leaves the bundled corpus intact and does not publish a partial import. After a crash, inspect any ignored staging directory/lock only after confirming that no import process is active. There is no automatic pruning or model-controlled download.
 
 ---
 
@@ -99,12 +129,24 @@ The importer refuses to overwrite an installed corpus. For an authorized update,
 
 ## 4. Verify and benchmark the corpus
 
+~~~bash
 uv run --locked --offline python -m scripts.import_knowledge --check
-    uv run --locked --offline python -m scripts.evaluate_retrieval --top-k 5
+uv run --locked --offline python -m scripts.evaluate_retrieval --top-k 5
+~~~
 
-The evaluator verifies the installed inventory and local content digests first, then builds separate curated-only and combined indexes and records document/chunk/byte/vocabulary/posting counts, build time, query p50/p95, anchor Hit@K and MRR, actual returned IDs/URLs/scores for 40 topical queries and four negative probes. The curated-only benchmark excludes imported/; it intentionally contains topics absent from the demo corpus. Hand-selected expected document anchors are non-exhaustive and not a held-out human-labelled relevance dataset. Do not call them semantic precision or recall. The realistic unrelated negative probe may find incidental lexical overlap; investigate rather than forcing it to return empty. Compare results and inspect misses; choose ranking changes from evidence, not from volume alone. No provider calls for import/benchmark. Use a fresh process after importing, since indexes are immutable per run.
+The evaluator verifies the installed inventory and local hashes. It builds separate bundled-only and expanded indexes, using the fixed 40 topical queries and four negative probes.
 
-All retrieved content is untrusted data. The Architect's top_k, query and total tool/model/deadline limits are unchanged; local index limits increased with explicit bounds and sparse postings. Use actual native run evidence with imported IDs before accepting this expansion. No raw imported docs/journal files committed by default.
+| Measurement | What it tells you |
+|---|---|
+| Documents, chunks, bytes, vocabulary and postings | Index size and coverage |
+| Build time and query p50/p95 | Local indexing and retrieval cost |
+| Hit@K | Fraction of queries with at least one labelled document in the top K results |
+| MRR | Mean reciprocal rank of the first matching labelled document; misses count as zero |
+| Actual IDs, URLs and scores | Inspect matches, misses and irrelevant results |
+
+The bundled-only dataset includes topics absent from the bundled corpus. Its labelled document anchors are non-exhaustive, not independent human relevance labels. These metrics are not exhaustive semantic precision/recall. An unrelated query may match incidental terms; investigate rather than changing the benchmark to hide the result. Import and evaluation make no provider calls. Use a fresh process after importing.
+
+Retrieved text is always untrusted data. Query length, top_k, tool/model budgets and deadlines remain bounded. Sparse index limits permit the explicit expanded corpus, not arbitrary growth. Use actual native retrieved IDs before claiming live imported-source evidence. Raw imported documents and journals remain untracked.
 
 <a name="section-4-1"></a>
 <a name="import-integrity-checks"></a>

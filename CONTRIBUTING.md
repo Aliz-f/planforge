@@ -41,3 +41,7 @@ Use plain-language component guides and current product names. Record actual dec
 
 
 Before public visibility or sample asset publication, follow the [public release checklist](docs/PUBLIC_RELEASE.md). A clean tracked tree and passing CI do not establish that all Git history, issues, PRs or Actions logs are suitable for publication. Do not add a license without the authors' approval.
+
+## README writing conventions
+
+Use one H1 title, a short plain-language introduction and a linked contents list. Number main sections and nested subsections (1, 1.1, 1.1.1); separate main sections with horizontal rules. Explain the component's purpose before its internals. Use technology tables with design reasons, diagrams for architecture and concrete examples for usage. Keep exact tool names, input/output contracts, commands, measurements and safety limits accurate. Prefer short paragraphs, define unfamiliar terms, and link detailed reference material instead of repeating it. Preserve stable anchor aliases when changing existing headings; check relative links and section links before committing.

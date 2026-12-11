@@ -116,7 +116,7 @@ Read [demo samples](../docs/DEMO_SAMPLES.md) before using any seed. Do not redis
 
 ## 5. History-preserving Git maintenance
 
-prune_integrated_branches.py is an for the operator only dry-run tool for an explicitly recorded historical ref inventory. It validates expected remote, exact tips and merge ancestry before any separately authorized deletion. It is not a general branch cleanup command. See [branch history](../docs/BRANCH_HISTORY.md).
+`prune_integrated_branches.py` is a dry-run tool for the operator. It checks a fixed list of historical branches against the expected remote, exact commit tips and merge ancestry. Actual deletion requires separate approval. This is not a general branch cleanup command. See [branch history](../docs/BRANCH_HISTORY.md).
 
 ---
 
@@ -138,4 +138,4 @@ uv run --locked --offline python -m scripts.evaluate_retrieval --curated-only --
 
 ## 7. Release and privacy rules
 
-The public release workflow is intentionally manual: verify exact candidate, review historical content and sample privacy/licensing, package only approved files, attach to draft release and test download. See [public release](../docs/PUBLIC_RELEASE.md). The existing sample verifier does not approve redistribution or generate a new public-safe seed. Never upload raw diagnostic output in an issue. Keep all maintenance scripts for the operator only.
+Release is manual: verify the exact commit, review history and sample privacy/licensing, package approved files, attach them to a draft release and test the download. See [public release](../docs/PUBLIC_RELEASE.md). The existing sample verifier does not approve redistribution or generate a new public-safe seed. Never upload raw diagnostic output in an issue. Only the operator or CI may call maintenance scripts.

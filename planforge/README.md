@@ -204,9 +204,9 @@ Only the Architect searches through the native tool. The runtime records the exa
 
 ## 6. Storage and execution records
 
-The project repository stores immutable accepted snapshots. The scoped MCP process exposes only selected read functions to the model; trusted host actions grant exact creation/save rights after validation and human consent. A stale base revision conflicts. Historical readback never restores a save receipt.
+The project database stores accepted plans as immutable revisions. The model can read the selected project through scoped MCP tools, but cannot create or save revisions by itself. A host action authorizes creation or the exact validated plan save after human consent. If the base revision changed, the save conflicts. Opening a historical run never restores permission to save.
 
-The journal captures actual observable model messages, agent spans, native tool events, artifacts, validation and provider usage after redaction. Metadata capture omits payloads. Metrics distinguish actual missing usage from zero; overlapping nested spans cannot be summed as total duration. Journal completeness describes capture, not plan validity. See [data and recovery](../docs/DATA.md) and [security](../docs/SECURITY.md).
+The separate journal records visible model messages, agent activity, native tools, artifacts, validation and reported provider usage after redaction. Metadata-only mode omits payloads. Missing token usage remains unknown rather than zero. Nested agent durations can overlap, so adding them does not give total elapsed time. A complete journal can describe a failed plan. See [data and recovery](../docs/DATA.md) and [security](../docs/SECURITY.md).
 
 ---
 

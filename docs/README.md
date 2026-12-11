@@ -7,6 +7,7 @@ Start with the [main README](../README.md) to install and use PlanForge. These g
 **Contents**
 
 - [1. Documentation overview](#section-1)
+  - [1.1. Suggested reading paths](#section-1-1)
 - [2. User and deployment guides](#section-2)
 - [3. Architecture and developer guides](#section-3)
 - [4. Evaluation and release guides](#section-4)
@@ -31,6 +32,10 @@ flowchart TD
     S --> P
     E --> P
 ~~~
+
+<a name="section-1-1"></a>
+
+### 1.1. Suggested reading paths
 
 | Reader | Suggested path |
 |---|---|

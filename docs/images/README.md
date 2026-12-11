@@ -9,6 +9,7 @@ The PNG files are direct exports of the original PlanForge design frames, file k
 - [1. Technology and asset design](#section-1)
 - [2. Image inventory](#section-2)
 - [3. UI walkthrough and interpretation](#section-3)
+  - [3.1. What each image demonstrates](#section-3-1)
 - [4. Maintain the illustrations](#section-4)
 
 ---
@@ -62,6 +63,10 @@ flowchart LR
     S --> C["Compare revisions"]
     D --> X["Settings"]
 ~~~
+
+<a name="section-3-1"></a>
+
+### 3.1. What each image demonstrates
 
 | Illustration purpose | What to explain | What not to infer |
 |---|---|---|
