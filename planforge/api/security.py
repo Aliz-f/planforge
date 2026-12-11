@@ -29,7 +29,9 @@ class LocalSecurity:
             return await self.app(scope, receive, send)
 
         def values(name):
-            return [value.decode("latin1") for key, value in scope["headers"] if key == name]
+            # ASGI recommends lowercase field names but does not require them.
+            # HTTP field names are case-insensitive, including duplicate checks.
+            return [value.decode("latin1") for key, value in scope["headers"] if key.lower() == name]
 
         started = False
         finished = False

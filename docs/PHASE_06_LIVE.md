@@ -2,7 +2,7 @@
 
 Status: normal native smoke passed on three replacement models; exact replacement candidate CI passed. E02 attempted three times, all provider timeouts; semantic gate inconclusive. Do not execute E02 again without explicit review. See PHASE_06.md for actual evidence. Prior native Chat Completions diagnostics passed; Responses continuation failed HTTP 501. No fallback or mode change. Use existing private Lehmus key and university network/VPN. Do not copy .env, environment, raw provider errors or raw journals into chat/Git. Do not use the original demo or default data workspace.
 
-## 1. Checkout and normal smoke
+## 1. Checkout and normal smoke (historical reproduction only)
 
 From a clean checkout (preserve uncommitted changes; stop if branch checkout would overwrite them):
 ```bash
@@ -33,6 +33,9 @@ Historical reproducibility procedure only; E02 attempt budget exhausted. Before 
   export PLANFORGE_JOURNAL_DB_PATH="$work/execution.sqlite3"
   export LEHMUS_MODEL=jwwqblcgkizlhxjjbkcp
   export LEHMUS_API_MODE=chat_completions
+  export PLANFORGE_RUN_TIMEOUT_SECONDS=180
+  export PLANFORGE_PROVIDER_ATTEMPT_TIMEOUT_SECONDS=45
+  export PLANFORGE_MAX_PROVIDER_RETRIES=2
   export PLANFORGE_AUTO_RETRY_RUN=false
   export PLANFORGE_JOURNAL_MODE=detailed
   printf 'Private evaluation directory: %s\n' "$work"
@@ -89,7 +92,7 @@ No save flag, project creation, demo seed, original persistent data, public depl
 
 ## 3. Conditional advanced cases
 
-Use E01/E06/E07 matched runs as part of 06.4 (same exact commit/corpus/capacity/settings, separate fresh run per mode; one --critic flag difference; E06 optional scope). This simultaneously covers missing 06.3 mechanisms without duplicating live work. E03 clarification, architecture comparison, CPM, risks, RAG, MCP/UI/Docker already have historical functional evidence. E04 clear control only if needed. No intentional campus fault injection. Record actual scope optimization artifact, not just deferred requirements; record actual revise verdict, changed exact candidate, validation and approving re-review, not simply Critic approval. If absent, label unobserved, consider at most one owner-approved additional targeted run. No requirement to coerce stochastic behavior.
+The original E01/E06/E07 matched study was planned with identical settings and one --critic flag difference. E01 timed out; the stop rule is active. Do not run E01-on/E06/E07 or other new live scenarios under this gate. E03 clarification, architecture comparison, CPM, risks, RAG, MCP/UI/Docker already have historical functional evidence. E04 clear control only if needed. No intentional campus fault injection. Record actual scope optimization artifact, not just deferred requirements; record actual revise verdict, changed exact candidate, validation and approving re-review, not simply Critic approval. If absent, label unobserved; any later new run requires a separate reviewed justification after the provider condition changes. No requirement to coerce stochastic behavior.
 
 ## 4. Owner-safe report
 

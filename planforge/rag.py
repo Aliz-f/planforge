@@ -288,6 +288,11 @@ class KnowledgeRetriever:
         return None
 
     @property
+    def document_ids(self) -> frozenset[str]:
+        """Exact indexed document IDs for trusted offline evaluation."""
+        return frozenset(row.document_id for row in self._rows)
+
+    @property
     def statistics(self):
         return {"documents": self.document_count, "chunks": len(self._rows),
                 "indexed_bytes": self.indexed_bytes, "vocabulary": len(self._idf),

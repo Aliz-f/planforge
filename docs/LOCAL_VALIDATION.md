@@ -22,7 +22,7 @@ No VPN/LLM credentials are needed for offline tests; native SDK integration test
 
 ## Provider compatibility and real workflows
 
-Set LEHMUS_API_KEY locally in .env (never commit it), use Chat Completions, connect campus/VPN. Normal selected-mode smoke #3 passed on replacement jwwqblcgkizlhxjjbkcp (ADR-082); prior comparative diagnostic on historical model passed native Chat Completions but not Responses. Use Phase 06 live runbook for E02, do not repeat accepted smoke solely for evidence.
+Set LEHMUS_API_KEY locally in .env (never commit it), use Chat Completions, connect campus/VPN. Normal selected-mode smoke #3 passed on replacement jwwqblcgkizlhxjjbkcp (ADR-082); prior comparative diagnostic on historical model passed native Chat Completions but not Responses. Phase 06 E01/E02 managed attempts timed out; do not repeat them or accepted smoke solely for evidence. See PHASE_06_METRICS.md.
 
 ```bash
 uv run --locked python -m scripts.smoke_test
@@ -267,4 +267,4 @@ Use Docker Engine 28+ and Compose v2 with --wait. Normal `bash start.sh` and own
 
 ## Phase 06 live gates
 
-Use [PHASE_06_LIVE.md](PHASE_06_LIVE.md) for owner-local normal smoke and difficult scope on a disposable workspace. Do not repeat accepted demo generation or WEB.5.
+[PHASE_06_LIVE.md](PHASE_06_LIVE.md) is a historical reproducibility record, not an instruction to rerun. Normal smoke evidence recorded; E01/E02 stopped after four managed timeouts. Remaining live and independent human evaluation criteria are open in #13; see [metrics](PHASE_06_METRICS.md). No new live inference, sample generation or WEB.5 repeat under the current gate.

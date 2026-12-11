@@ -66,11 +66,11 @@ Targets: 100% reference mandatory coverage on feasible completed cases, structur
 
 ## 06.2 integration and security
 
-[Coverage review](PHASE_06_SECURITY.md) maps exact existing regressions and accepted CI to issue #13 and adds four direct ASGI admission tests. No runtime change or new dependencies. Candidate CI pending; no fresh local execution, actual penetration test or exhaustive audit claimed.
+[Coverage review](PHASE_06_SECURITY.md) maps exact existing regressions and accepted CI to issue #13 and adds four direct ASGI admission tests. No runtime change or new dependencies. Exact earlier candidate CI passed; no fresh local full test execution, actual penetration test or exhaustive audit claimed.
 
 ## 06.3 live acceptance preparation
 
-[Owner-local runbook](PHASE_06_LIVE.md) prepares exact #3 smoke and E02 difficult scope with disposable ignored stores and owner-only output. Live results remain pending. Reuse 06.4 matched cases for any conditional advanced mechanism; no duplicate inference. 06.0 documentation, 06.1 case design, 06.2 coverage and regression code, 06.3 runbook prepared; exact CI and human reference confirmation outstanding. #13/#3 stay open; no merge until final phase gate.
+[Owner-local runbook](PHASE_06_LIVE.md) prepares exact #3 smoke and E02 difficult scope with disposable ignored stores and owner-only output. See subsequent dated results; normal smoke passed, E01/E02 timed out, stop rule active. No duplicate inference. 06.0 documentation, 06.1 case design, 06.2 coverage and regression code, 06.3 runbook prepared; earlier exact CI passed, human reference confirmation outstanding. #13/#3 stay open until the applicable integration/acceptance gate.
 
 
 ## 06.3 provider replacement evidence (ADR-082)
@@ -119,3 +119,8 @@ Four current managed attempts (E02 three, E01 one), including one extended-timeo
 ## 06.5 metrics and remediation
 
 [PHASE_06_METRICS.md](PHASE_06_METRICS.md) consolidates measured denominators, C01–C09/FR01–FR22 evidence dispositions, prioritized remediation and explicit 06.6 integration decision. Exact 66a12a2 Python 530/530 (80.511s); current frontend/advisory success, Docker pending at check. No new confirmed runtime defect from limited review, no changes to production code/settings/corpus/seed. #13 partial, owner decision needed before any integration of incomplete acceptance; no closure or silent waiver.
+
+
+## 06.6 final audit candidate
+
+Owner requested the next integration step and correction of identified issues. See [final audit](PHASE_06_INTEGRATION.md): narrow mixed-case HTTP field admission hardening, benchmark input/anchor consistency and deterministic regression assertions, explicit rejected-Critic journal reason assertion, active-document stop-rule reconciliation. New exact CI required. Integrate only verified partial work, not a waiver of #13; no new model call or demo changes.

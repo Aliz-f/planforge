@@ -72,3 +72,22 @@ class Phase06HTTPBoundaryTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(header=name):
                 result = await self.exercise(self.headers() + [(name, value)], [])
                 self.assert_denied(*result, status, code)
+
+    async def test_mixed_case_http_field_names_and_duplicates(self):
+        headers = [(key.title(), value) for key, value in self.headers()]
+        dispatched, sent = await self.exercise(headers, [
+            {"type": "http.request", "body": b'{"a":1}', "more_body": False},
+        ])
+        self.assertEqual(len(dispatched), 1)
+        self.assertEqual(sent[0]["status"], 200)
+        for name, value, status, code in (
+            (b"Host", b"untrusted.example", 403, "host_denied"),
+            (b"Origin", b"http://untrusted.example", 403, "origin_denied"),
+            (b"X-Planforge-Csrf", b"wrong", 403, "csrf_denied"),
+            (b"Content-Type", b"text/plain", 415, "media_type"),
+            (b"Sec-Fetch-Site", b"cross-site", 403, "origin_denied"),
+        ):
+            with self.subTest(header=name):
+                base = self.headers() + [(b"sec-fetch-site", b"same-origin")]
+                result = await self.exercise(base + [(name, value)], [])
+                self.assert_denied(*result, status, code)

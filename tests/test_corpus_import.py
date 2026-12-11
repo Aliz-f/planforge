@@ -255,8 +255,17 @@ class CorpusImportTests(unittest.TestCase):
                 subset = report["curated_anchor_subset"]
                 self.assertEqual(baseline["statistics"]["documents"],15)
                 self.assertEqual(baseline["cases"],40)
+                # Freeze the observed baseline against accidental metric or
+                # ranking regressions; intentional dataset changes need review.
+                self.assertEqual(sum(row["hit"] for row in baseline["rows"]),15)
+                self.assertEqual(baseline["anchor_hit_rate"],.375)
+                self.assertAlmostEqual(baseline["anchor_mrr"],.3625)
                 self.assertEqual(len(baseline["negative_results"]),4)
-                self.assertEqual(subset["cases"],sum(bool(case["curated"]) for case in dataset["cases"]))
+                self.assertTrue(all(row["returned_count"]==0 for row in baseline["negative_results"]))
+                self.assertEqual(subset["cases"],17)
+                self.assertEqual(subset["anchor_hits"],15)
+                self.assertAlmostEqual(subset["anchor_hit_rate"],15/17)
+                self.assertAlmostEqual(subset["anchor_mrr"],14.5/17)
                 self.assertTrue(all(len(row["results"])<=k for row in baseline["rows"]))
                 print("PHASE06_CURATED " + json.dumps({
                     "dataset_sha256":hashlib.sha256(raw).hexdigest(),
@@ -269,3 +278,16 @@ class CorpusImportTests(unittest.TestCase):
                     "missed_ids":[row["id"] for row in baseline["rows"] if not row["hit"]],
                     "negative_results":baseline["negative_results"],
                 },sort_keys=True,allow_nan=False),flush=True)
+
+    def test_benchmark_rejects_empty_or_duplicate_case_ids(self):
+        index = KnowledgeRetriever.from_directory(self.root)
+        case = {"id":"q1","query":"sqlite transaction","curated":["alpha"],"upstream":[]}
+        for cases in ([], [case, case]):
+            with self.subTest(cases=len(cases)), self.assertRaisesRegex(ValueError,"unique case IDs"):
+                evaluate(index,{"cases":cases,"negative_queries":[]},5)
+
+    def test_curated_benchmark_refuses_missing_labelled_document(self):
+        dataset = {"cases":[{"id":"q1","query":"sqlite","curated":["missing"],"upstream":[]}],
+                   "negative_queries":[]}
+        with self.assertRaisesRegex(ValueError,"curated anchor missing"):
+            run_curated(self.root,dataset,5)
