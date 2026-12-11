@@ -121,8 +121,8 @@ def grant_read_access(path):
 
 def configured_seed(root):
     value = os.environ.get("PLANFORGE_DEMO_SEED")
-    if value:
-        return value
+    if value is not None:
+        return value or None
     # Support the old literal .env path without sourcing shell code or
     # exposing other settings. Complex dotenv expressions must be exported.
     dotenv = root / ".env"

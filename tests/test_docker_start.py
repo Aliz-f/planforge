@@ -75,6 +75,17 @@ class DockerStartTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertNotIn("http://", result.stdout)
 
+    def test_demo_preparation_failure_never_runs_docker(self):
+        result, calls = self.launch("--demo", PLANFORGE_DEMO_SEED="/nonexistent-planforge-seed")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(calls, [])
+        self.assertNotIn("PlanForge is ready", result.stdout)
+
+    def test_normal_ignores_invalid_demo_override(self):
+        result, calls = self.launch(PLANFORGE_DEMO_SEED="/nonexistent-planforge-seed")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(calls)
+
     def test_unknown_option_does_not_run_docker(self):
         result, calls = self.launch("--unexpected")
         self.assertEqual(result.returncode, 2)

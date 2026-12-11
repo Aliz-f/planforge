@@ -68,6 +68,8 @@ The launcher pins archive SHA-256 `856566a852b988a8043caf9d1c102de91bd948338331f
 
 For a nonstandard Docker user mapping, use the manual explicit prepared seed below. See [public release](PUBLIC_RELEASE.md) for packaging/upload requirements.
 
+<a name="owner-local-docker-demo"></a>
+
 ## Manual Docker demo override
 
 Use Docker Engine 28+, Compose v2 and the correct mapped container UID. Obtain an authorized copy of the three exact reviewed files before starting; this explicit override bypasses automatic download; no generation is performed. Verify the original first as above. Stop the normal deployment if it occupies the port. Create a private copy of the exact reviewed seed, not a chmod of the original:
