@@ -1,53 +1,41 @@
-# Operator and maintenance scripts
+# Scripts — operator and maintenance commands
 
-Run these utilities from the repository root with the locked uv environment. They are trusted local operator commands, not functions an AI agent can invoke. Some need Docker, npm or an explicitly configured provider; most are offline.
+The scripts in this folder are local maintenance tools. Run them from the repository root using the locked uv environment. They are not available to the AI agents. Most are offline; provider diagnostics and the explicit knowledge importer require network access.
 
-## Knowledge and provider
+[Home](../README.md) · [Tests](../tests/README.md) · [Deployment](../docs/DEPLOYMENT.md)
 
-| Script | Purpose | Network / write behavior |
-|---|---|---|
-| smoke_test.py | Native text, function and nested agent compatibility | Real provider; requires key/VPN |
-| provider_diagnostics.py | Safe classified provider probes | Real provider when invoked; sanitized summaries |
-| import_knowledge.py | Download and verify pinned upstream documents | Explicit public HTTPS; installs ignored corpus atomically; --check verifies existing |
-| evaluate_retrieval.py | Fixed document-anchor benchmark | Local only; --curated-only needs no import |
+**Contents**
 
-Do not repeat blocked live experiments to obtain a successful result. Current live limitations are in [evaluation](../docs/EVALUATION.md).
-
-## Build and verification
-
-| Script | Purpose |
-|---|---|
-| audit_repository.py | Tracked-path hygiene, package allowlist, compile and startup syntax |
-| export_web_openapi.py | Generate/check the machine-readable API contract |
-| test_web_frontend_transport.py | Actual isolated local HTTP transport and compiled UI boundary |
-| docker_image_smoke.py | Image and runtime allowlist checks |
-| docker_compose_smoke.py | Disposable Compose workspace/volume checks |
-| docker_lifecycle_smoke.py | Native execution, save and signal/recovery acceptance |
-| docker_native_fixture.py | Offline native test provider fixture used by container acceptance |
-
-The offline fixture tests exercise the real application against controlled responses, not a real Lehmus model. Do not run disposable cleanup against your normal workspace.
-
-## Private demo data
-
-generate_demo_samples.py creates real provider samples only with explicit operator approval. It also installs an existing reviewed seed in a fresh isolated workspace. verify_demo_seed.py validates a completed seed without generating plans. verify_demo_readback.py compares an existing local demo against the original reviewed seed using GET only. browser_acceptance.py guides a human through real UI actions and checks evidence; it never submits a write or model request itself. These are not required to start a new empty application.
-
-Read [demo samples](../docs/DEMO_SAMPLES.md) before using any seed. Do not redistribute raw databases or rerun successful generation merely for evidence.
-
-## Git maintenance
-
-prune_integrated_branches.py is an operator-only dry-run tool for an explicitly recorded historical ref inventory. It validates expected remote, exact tips and merge ancestry before any separately authorized deletion. It is not a general branch cleanup command. See [branch history](../docs/BRANCH_HISTORY.md).
-
-## Common commands
-
-~~~bash
-uv run --locked --offline python -m scripts.audit_repository
-uv run --locked --offline python -m scripts.export_web_openapi --check
-uv run --locked --offline python -m scripts.evaluate_retrieval --curated-only --top-k 3
-~~~
+- [1. Technology and execution model](#section-1)
+  - [1.1. Maintenance workflow and command map](#section-1-1)
+- [2. Knowledge and provider utilities](#section-2)
+- [3. Build and integration checks](#section-3)
+- [4. Demo seed tools](#section-4)
+- [5. History-preserving Git maintenance](#section-5)
+- [6. Common offline commands](#section-6)
+- [7. Release and privacy rules](#section-7)
 
 ---
 
-## Operator workflow map
+<a name="section-1"></a>
+
+## 1. Technology and execution model
+
+| Technology | Responsibility |
+|---|---|
+| Python 3.12 / uv | Run maintenance commands in the same locked environment as the application |
+| SQLite | Read and verify isolated demo copies |
+| Native SDK fixtures | Exercise real callbacks against controlled provider responses |
+| Git | Inspect tracked paths, history and exact integration references |
+| Docker / Compose | Verify images, containers, volumes and restart behavior |
+| npm / Chromium | Check the actual frontend and browser boundary |
+
+These tools run only when an operator or CI calls them. They do not give an agent arbitrary filesystem or network access.
+
+<a name="section-1-1"></a>
+<a name="operator-workflow-map"></a>
+
+### 1.1. Maintenance workflow and command map
 
 ~~~mermaid
 flowchart TD
@@ -75,7 +63,79 @@ flowchart TD
 
 Replace PATH with an actual authorized local seed. No real provider call is required for these checks. Do not confuse the CLI uv --offline dependency flag with an explicitly networked importer or smoke script.
 
-## Release and maintenance
+---
 
-The public release workflow is intentionally manual: verify exact candidate, review historical content and sample privacy/licensing, package only approved files, attach to draft release and test download. See [public release](../docs/PUBLIC_RELEASE.md). The existing sample verifier does not approve redistribution or generate a new public-safe seed. Never upload raw diagnostic output in an issue. Keep all maintenance scripts operator-only.
+<a name="section-2"></a>
+<a name="knowledge-and-provider"></a>
 
+## 2. Knowledge and provider utilities
+
+| Script | Purpose | Network / write behavior |
+|---|---|---|
+| smoke_test.py | Native text, function and nested agent compatibility | Real provider; requires key/VPN |
+| provider_diagnostics.py | Safe classified provider probes | Real provider when invoked; sanitized summaries |
+| import_knowledge.py | Download and verify pinned upstream documents | Explicit public HTTPS; installs ignored corpus atomically; --check verifies existing |
+| evaluate_retrieval.py | Fixed document-anchor benchmark | Local only; --curated-only needs no import |
+
+Do not repeat blocked live experiments to obtain a successful result. Current live limitations are in [evaluation](../docs/EVALUATION.md).
+
+---
+
+<a name="section-3"></a>
+<a name="build-and-verification"></a>
+
+## 3. Build and integration checks
+
+| Script | Purpose |
+|---|---|
+| audit_repository.py | Tracked-path hygiene, package allowlist, compile and startup syntax |
+| export_web_openapi.py | Generate/check the machine-readable API contract |
+| test_web_frontend_transport.py | Actual isolated local HTTP transport and compiled UI boundary |
+| docker_image_smoke.py | Image and runtime allowlist checks |
+| docker_compose_smoke.py | Disposable Compose workspace/volume checks |
+| docker_lifecycle_smoke.py | Native execution, save and signal/recovery acceptance |
+| docker_native_fixture.py | Offline native test provider fixture used by container acceptance |
+
+The offline fixture tests exercise the real application against controlled responses, not a real Lehmus model. Do not run disposable cleanup against your normal workspace.
+
+---
+
+<a name="section-4"></a>
+<a name="private-demo-data"></a>
+
+## 4. Demo seed tools
+
+generate_demo_samples.py creates real provider samples only with explicit operator approval. It also installs an existing reviewed seed in a fresh isolated workspace. verify_demo_seed.py validates a completed seed without generating plans. verify_demo_readback.py compares an existing local demo against the original reviewed seed using GET only. browser_acceptance.py guides a human through real UI actions and checks evidence; it never submits a write or model request itself. These are not required to start a new empty application.
+
+Read [demo samples](../docs/DEMO_SAMPLES.md) before using any seed. Do not redistribute raw databases or rerun successful generation merely for evidence.
+
+---
+
+<a name="section-5"></a>
+<a name="git-maintenance"></a>
+
+## 5. History-preserving Git maintenance
+
+prune_integrated_branches.py is an for the operator only dry-run tool for an explicitly recorded historical ref inventory. It validates expected remote, exact tips and merge ancestry before any separately authorized deletion. It is not a general branch cleanup command. See [branch history](../docs/BRANCH_HISTORY.md).
+
+---
+
+<a name="section-6"></a>
+<a name="common-commands"></a>
+
+## 6. Common offline commands
+
+~~~bash
+uv run --locked --offline python -m scripts.audit_repository
+uv run --locked --offline python -m scripts.export_web_openapi --check
+uv run --locked --offline python -m scripts.evaluate_retrieval --curated-only --top-k 3
+~~~
+
+---
+
+<a name="section-7"></a>
+<a name="release-and-maintenance"></a>
+
+## 7. Release and privacy rules
+
+The public release workflow is intentionally manual: verify exact candidate, review historical content and sample privacy/licensing, package only approved files, attach to draft release and test download. See [public release](../docs/PUBLIC_RELEASE.md). The existing sample verifier does not approve redistribution or generate a new public-safe seed. Never upload raw diagnostic output in an issue. Keep all maintenance scripts for the operator only.
