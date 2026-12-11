@@ -1,0 +1,30 @@
+# Owner-local demo only. Never distribute the private seed in the image.
+# Use a distinct Compose project: -p planforge-demo
+services:
+  planforge:
+    command: ["/opt/venv/bin/python", "-m", "planforge.demo_bootstrap"]
+    # Do not repeatedly restart a failed/ambiguous initialization.
+    restart: "no"
+    environment:
+      PLANFORGE_DB_PATH: "data/demo/project.sqlite3"
+      PLANFORGE_JOURNAL_DB_PATH: "data/demo/execution.sqlite3"
+      PLANFORGE_MAX_INPUT_CHARS: "32000"
+      PLANFORGE_PROVIDER_ATTEMPT_TIMEOUT_SECONDS: "120"
+      PLANFORGE_RUN_TIMEOUT_SECONDS: "420"
+      PLANFORGE_JOURNAL_RETENTION_DAYS: "365"
+      PLANFORGE_JOURNAL_MAX_RUNS: "250"
+      PLANFORGE_JOURNAL_MAX_MIB: "1024"
+      PLANFORGE_JOURNAL_RUN_MIB: "32"
+      PLANFORGE_AUTO_RETRY_RUN: "false"
+    volumes:
+      - demo_data:/app/data
+      - type: bind
+        source: "${PLANFORGE_DEMO_SEED:?Set PLANFORGE_DEMO_SEED to the verified read-only seed copy}"
+        target: /seed
+        read_only: true
+        bind:
+          create_host_path: false
+
+volumes:
+  demo_data:
+    driver: local
