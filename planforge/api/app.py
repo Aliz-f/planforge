@@ -396,4 +396,5 @@ def main():
     # container. Host publication must still be loopback-only; this is not
     # authentication or a safe public listener. Keep LocalSecurity unchanged.
     uvicorn.run(app, host="0.0.0.0" if args.container else "127.0.0.1", port=settings.ui_port,
-                workers=1, reload=False, proxy_headers=False, access_log=False)
+                workers=1, reload=False, proxy_headers=False, access_log=False,
+                **({"timeout_graceful_shutdown": 15} if args.container else {}))

@@ -20,7 +20,8 @@ class ContainerLauncherTests(unittest.TestCase):
         create.assert_called_once_with(settings, frontend_root=frontend_root)
         run.assert_called_once_with(sentinel.app, host=host, port=18501,
                                     workers=1, reload=False, proxy_headers=False,
-                                    access_log=False)
+                                    access_log=False,
+                                    **({"timeout_graceful_shutdown": 15} if "--container" in args else {}))
 
     def test_native_api_remains_loopback(self):
         self.assert_launch([], "127.0.0.1", None)

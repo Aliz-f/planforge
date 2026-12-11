@@ -63,3 +63,8 @@ jobs:
           print("Actual no-key compiled application and health passed inside isolated container.")
           PY
           docker stop --time 20 "$name"
+      - name: Actual Compose local workspace and persistent-volume acceptance
+        run: |
+          docker compose version
+          docker tag "$IMAGE" planforge:local
+          python3 scripts/docker_compose_smoke.py
