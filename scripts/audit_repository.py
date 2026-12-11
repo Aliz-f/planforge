@@ -42,6 +42,7 @@ def private(path):
         return False
     return (name == ".env" or name.startswith(".env.") or name in PRIVATE_NAMES
             or name.endswith(PRIVATE_SUFFIXES)
+            or name == "planforge-demo-seed.tar.gz.sha256"
             or re.search(r"\.(?:sqlite3?|db)-(?:wal|shm|journal)$", name)
             or path.parts[0] in {"data", "logs", "outputs"} and path.as_posix() != "data/.gitkeep"
             or path.parts[:2] in {("knowledge_base", "imported"), ("frontend", "node_modules"),
