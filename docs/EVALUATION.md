@@ -112,3 +112,10 @@ No actual live model quality or latency measurements from these synthetic fixtur
 
 ## Phase 02 follow-up evaluation cases (#13)
 Retain the fixed 40-query anchor dataset and original measured 90% Hit@5/.750833 MRR (748 docs/11,942 chunks). For future runs use exact document identity and record negative result IDs/URLs/scores (ADR-052). Investigate Q06/Q08/Q10/Q34 and the unrelated chocolate-cake hit without modifying labels to hide misses. Test independent topic queries versus combined queries, source entailment (token verification versus ownership; restart versus health check), and planning-only retrieval instructions not becoming deferred product requirements. Review health endpoint implementation and dependency ordering. Distinguish genuine retrieved source membership, relevance and semantic support; native functional acceptance is not semantic proof. The revised prompt guidance is unmeasured on campus; evaluate it with normal #13 scenarios instead of claiming a fix solely from prompts.
+
+
+## Phase 05 final reconciliation / Phase 06 baseline (2026-12-11)
+
+Phase 05 is complete: PR #119 merged at `0f88915f33fc4beebf31154147ac0f698adaf6e9`, source `5b3ca9f438b747643faf015750299d0695f055c0` retained, identical tree, exact PR and main CI passed, #12 closed completed. On 2026-12-11 the owner reported successful supplementary GET-only readback: 5 projects, 19 immutable snapshots, 35 journals, no historical save authority, zero provider calls, source unchanged, matching manifest pin. [PR evidence](https://github.com/Aliz-f/planforge/pull/119#issuecomment-7614220578), [issue evidence](https://github.com/Aliz-f/planforge/issues/12#issuecomment-7614221483). Earlier deferred statements are historical. No redistribution clearance.
+
+See [PHASE_06.md](PHASE_06.md) for current evaluation gates. No new provider execution or raw private data access.

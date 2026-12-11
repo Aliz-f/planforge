@@ -10,7 +10,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | 02 | Accepted | RAG knowledge and retrieval | #6/#7/#85 accepted; PR #86, 357 tests, 748 docs/11,942 chunks, 90% Hit@5, native live passed |
 | 03 | #88 consistency audit accepted | MCP + SQLite durable project memory | #8/#9/#10 accepted; PR #95, 428 tests and live revision history |
 | 04 | Accepted | Figma-approved React + FastAPI workspace | WEB.0–5 accepted; PR #117 exact PR/main CI, owner live/restart/save/export/CLI parity; Streamlit retired |
-| 05 | After 04 | Docker and both databases volume | Implementation and automated acceptance passed; PR #119 integration and deferred owner readback tracked separately |
+| 05 | After 04 | Docker and both databases volume | Completed; PR #119 merged and supplementary owner readback passed |
 | 06 | After integration | Operational/security/semantic evaluation | Not started |
 | 07 | After 06 | Report, agent table, submission | Not started |
 
@@ -85,8 +85,10 @@ Historical legacy milestones:
 - [x] 05.5 atomic fresh demo bootstrap: owner initialization and existing-workspace reopen passed; supplementary exact original history readback deferred by owner.
 - [x] 05.6 actual native Docker SDK/RAG/Critic/save, active SIGTERM/SIGKILL, committed-write crash, dotenv, launcher and VPN DNS/TLS passed.
 - [x] 05.7 final repository consistency audit and handover prepared; exact code CI passed. Standard merge/main CI/issue closure recorded in PR #119/#12, not presumed here. See [PHASE_05.md](PHASE_05.md).
-- [ ] Supplementary owner-local exact 19-snapshot/35-journal readback (deferred to owner's next local session; no new generation).
+- [x] Supplementary owner-local exact 19-snapshot/35-journal readback passed; no new generation.
 ## Phase 06
+
+See [PHASE_06.md](PHASE_06.md) for staged gates 06.0–06.6; current scoped work 06.0–06.3. Live provider and semantic outcomes remain pending.
 - [ ] Offline/live functional, operational and safety tests; verify actual journal completeness, missing usage, redaction, cancellation, retries, limits, restart, UI and semantic Critic evaluation; record actual results.
 - [ ] Record separate normal provider smoke (#3) and difficult-scope live check; verify advanced planning live scenarios and integrated features. Do not rerun successful core sample solely to record evidence.
 - [ ] Confirm requirements and evaluation plan; freeze features.

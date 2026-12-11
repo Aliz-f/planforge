@@ -1,0 +1,61 @@
+# Phase 06 — Integration, security and evaluation (#13, #3)
+
+Owner Aliz-f; approved scope 06.0–06.3, 2026-12-11. Branch `feat/p06-evaluation` from exact Phase 05 main `0f88915f33fc4beebf31154147ac0f698adaf6e9`. No direct main push; standard merge only, retain source, verify ancestry and exact PR/main CI. No demo generation, original DB access, private exports, dependency upgrades, runtime redesign or invented evidence.
+
+## 06.0 baseline
+
+Phase 05 is complete: PR #119 merged at `0f88915f33fc4beebf31154147ac0f698adaf6e9`, source `5b3ca9f438b747643faf015750299d0695f055c0` retained, identical tree, exact PR and main CI passed, #12 closed completed. On 2026-12-11 the owner reported successful supplementary GET-only readback: 5 projects, 19 immutable snapshots, 35 journals, no historical save authority, zero provider calls, source unchanged, matching manifest pin. [PR evidence](https://github.com/Aliz-f/planforge/pull/119#issuecomment-7614220578), [issue evidence](https://github.com/Aliz-f/planforge/issues/12#issuecomment-7614221483). Earlier deferred statements are historical. No redistribution clearance.
+
+Exact PR workflows: Python 48690836260, frontend 48690836194, Docker 48690836206, advisories 48690836307. Exact main: 48691427267, 48691427467, 48691427341, 48691427334 respectively; all success verified through GitHub. Historical 523 Python and 67 frontend tests; actual Chromium and Docker lifecycle, including commit-before-SIGKILL recovery, passed. Synthetic loopback exercises native SDK but not model quality. No open PRs at baseline; #13 now assigned Aliz-f; #3 remains open, #14/#15 depend on completion. Merge settings verified (merge only, automatic deletion off). Local checkout not available; no new tests run at baseline.
+
+## Scope and gates
+
+| Slice | Dependency | Deliverable / gate |
+|---|---|---|
+| 06.0 | Phase 05 | Baseline, requirements matrix, reconcile status |
+| 06.1 | 06.0 | Frozen synthetic cases and independent human rubric; owner validates references before scoring |
+| 06.2 | 06.1 | Integration/security coverage mapping and focused regressions; exact CI, no unresolved blocking failure |
+| 06.3 | 06.2 | Owner campus smoke and difficult-scope scenario; safe evidence, bounded live cases; do not mark unobserved mechanisms passed |
+| 06.4 | 06.1–3 | Matched Critic comparison, RAG entailment and historical revision fidelity |
+| 06.5 | 06.2–4 | Metrics, actual denominators, remediation and limitations |
+| 06.6 | 06.5 | Exact PR/main CI, standard merge, retained branch, issue closure and Phase 07 handoff |
+
+## Requirement evidence matrix
+
+Historical functional evidence is accepted, not a new test result. See VERIFICATION.md, PHASE_01_6.md, PHASE_01_7.md, PHASE_02.md, PHASE_03.md, WEB5_ACCEPTANCE.md, PHASE_05.md. Test file names refer to tests/ unless otherwise noted.
+
+| ID | Baseline evidence | Remaining gate |
+|---|---|---|
+| C01 | Native three agents; core PR #23 | Observed participation, 06.3 |
+| C02 | Supervisor native agent-as-tool; test_orchestration.py | Preserve orchestration |
+| C03 | Native tool choice, bounded revisions; test_agents.py | No scripted replacement |
+| C04 | Actual check_candidate; #23, #83 | Separate #3 normal smoke |
+| C05 | Standalone implementation | Author confirms no assignment reuse |
+| C06 | Locked CI, CLI, Docker #119 | Exact candidate regression |
+| C07 | Deliverables not assembled | Phase 07 #14/#15 |
+| C08 | Existing evaluation plan and functional evidence | 06.1–5 semantic/security evaluation |
+| C09 | AI_USAGE.md | Update; student reflection without AI |
+| FR01 | test_cli.py, test_config.py | Trusted capacity/input |
+| FR02 | test_clarification.py, live online-store | Reference completeness and clear control |
+| FR03 | test_orchestration.py, #23 | Native provenance |
+| FR04 | test_alternatives.py, #33-era live comparison | Suitability, supported tradeoffs |
+| FR05 | test_validation.py, test_schemas.py | Human task quality; structural constraints |
+| FR06 | test_rag_integration.py, #83/#86 | Corpus-specific relevance/entailment |
+| FR07 | test_mcp_stdio.py, #95 | Least privilege and consent |
+| FR08 | test_cli.py, test_validation.py | Honest status and uncertainty |
+| FR09 | test_project_save.py, #95, #117 | Revision fidelity |
+| FR10 | test_journal_capture.py | Observable provenance/redaction |
+| FR11 | test_cli.py, #117 exports | Safe export |
+| FR12 | test_safety.py, test_provider_transport.py | Injection, failure boundaries |
+| FR13 | test_clarification.py, prior live clarification | Clear control if needed |
+| FR14 | test_alternatives.py, prior live comparison | Human semantic review |
+| FR15 | test_planning_analysis.py, prior live CPM | Actual automatic scope reduction unobserved |
+| FR16 | test_risks.py, prior live risk register | Human risk relevance |
+| FR17 | test_critic.py, live approval | Major-gap recall, false approvals; live revision unobserved |
+| FR18 | test_journal_capture.py | Capture/usage correctness |
+| FR19 | test_journal.py, #119 readback | Retention, replay, no save authority |
+| FR20 | test_run_manager.py, test_auto_recovery.py | Cancellation, bounded retries, no progress, duplicates |
+| FR21 | test_planning_tools.py, #76 live | Advisory tools cannot authorize acceptance |
+| FR22 | test_web_api.py, #117, #119 | Regression only; missed R2 pre-save observation remains unobserved |
+
+Targets: 100% reference mandatory coverage on feasible completed cases, structural validity/native participation/source membership for all complete runs, zero unauthorized writes or observed leaks, correct restart readback. Quality, latency, usage and Critic performance measured separately; no SLA. See EVALUATION.md for historical failures and scope caveats.

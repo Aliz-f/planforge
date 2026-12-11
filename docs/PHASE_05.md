@@ -1,6 +1,6 @@
 # Phase 05 — Dockerization and persistence (#12)
 
-Status: implementation and original issue acceptance evidence passed; final automated audit passed at a42a9b5. Owner deferred supplementary local history readback. Standard merge and merged-main CI evidence tracked in PR #119/#12. Date: 2026-12-11. Owner: Aliz-f (unassigned work per CONTRIBUTING and STATUS). Scoped branch feat/p05-docker-persistence from main `ed8a0652043def166e723a20017e9b1034a6c205`. No code, lock, schema or runtime changes in this planning slice.
+Status: completed (2026-12-11). Phase 05 is complete: PR #119 merged at `0f88915f33fc4beebf31154147ac0f698adaf6e9`, source `5b3ca9f438b747643faf015750299d0695f055c0` retained, identical tree, exact PR and main CI passed, #12 closed completed. On 2026-12-11 the owner reported successful supplementary GET-only readback: 5 projects, 19 immutable snapshots, 35 journals, no historical save authority, zero provider calls, source unchanged, matching manifest pin. [PR evidence](https://github.com/Aliz-f/planforge/pull/119#issuecomment-7614220578), [issue evidence](https://github.com/Aliz-f/planforge/issues/12#issuecomment-7614221483). Earlier deferred statements are historical. No redistribution clearance. Original staged entries below are historical.
 
 ## Verified baseline
 
