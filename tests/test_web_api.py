@@ -74,6 +74,26 @@ class WebApiTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/v1/runs",content=b"x"*131073,headers=raw_headers).status_code,413)
         self.assertEqual(self.client.post("/api/v1/runs",content="x",headers=self.headers).status_code,415)
 
+    def test_bridge_headers_do_not_grant_local_authority(self):
+        port = self.settings.ui_port
+        # Simulated bridge Host and untrusted forwarding headers. The actual
+        # Uvicorn launcher disables proxy-header processing independently.
+        for host in (f"172.18.0.2:{port}", f"planforge:{port}", "127.0.0.1",
+                     f"127.0.0.1:{port + 1}"):
+            response = self.client.get("/health", headers={
+                "Host": host, "X-Forwarded-Host": f"127.0.0.1:{port}",
+                "X-Forwarded-For": "127.0.0.1", "X-Forwarded-Proto": "http"})
+            self.assertEqual(response.status_code, 403, host)
+        self.assertEqual(self.client.get("/health", headers={
+            "Host": f"localhost:{port}", "Origin": f"http://localhost:{port}"}).status_code, 200)
+        self.assertEqual(self.client.get("/health", headers={
+            "Host": f"localhost:{port}", "Origin": self.origin}).status_code, 403)
+        self.assertEqual(self.client.get("/health", headers={
+            "Sec-Fetch-Site": "cross-site"}).status_code, 403)
+        self.assertEqual(self.post("/runs", {}, headers={
+            "Origin": self.origin, "X-Forwarded-For": "127.0.0.1"}).status_code, 403)
+        self.assertEqual(self.calls, [])
+
     def test_submission_idempotency_exact_history_stream_and_export(self):
         body = {"request": "plan", "capacity_hours": 10, "submission_id": new_id()}
         first = self.post("/runs", body)
