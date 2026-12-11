@@ -130,19 +130,23 @@ A fresh normal volume starts empty, ready for your own projects. A later launch 
 
 #### 2.1.2. Run with samples — demo workspace
 
-PlanForge also supports a separate Docker demo with five previously generated real sample projects and their history. To use it, you need an authorized local copy of the exact reviewed seed (`manifest.json`, `project.sqlite3`, `execution.sqlite3`). It is **not included in Git or the Docker image** and has not been cleared for redistribution. Do not expect demo mode to work with only a fresh clone. A future reviewed sample asset can be distributed through [GitHub Releases](https://github.com/Aliz-f/planforge/releases); no approved sample download exists yet. See [release and sample packaging instructions](docs/PUBLIC_RELEASE.md). Follow the [demo seed setup](docs/DEMO_SAMPLES.md#owner-local-docker-demo) to verify and prepare the private read-only mount.
+The demo mode opens the five recorded sample projects, including their saved plans and execution history. It uses a separate Docker volume, not your normal workspace.
 
 ~~~bash
-# Stop the normal mode if it uses the same port
+# Stop normal mode first if both use port 8501
 docker compose -p planforge -f compose.yml stop
-# Use the actual absolute path of your verified, readable seed copy
-export PLANFORGE_DEMO_SEED=/absolute/path/to/verified-seed-copy
+
+# Start with samples (no API key needed for historical browsing)
 LEHMUS_API_KEY= bash start.sh --demo
 ~~~
 
-The launcher uses `planforge-demo`, a separate Compose project and data volume. On the first launch it checks the seed and copies the approved records into the new volume. Later launches reuse that volume. Keep the seed mount configured even after initialization.
+Demo preparation needs host Python 3.11+ and Linux `setfacl` (the `acl` package for the usual rootful Docker UID mapping). It automatically chooses a previously prepared explicit seed, a verified local cache, the original archive at `data/planforge-demo-seed.tar.gz`, or the pinned GitHub Release asset `demo-samples-v1`. The latter is not available until the reviewed archive is uploaded and published. For a private repository, the download can use an authenticated GitHub CLI (`gh`) if public HTTPS access fails.
 
-The empty API-key override allows browsing without a model call. To create a new plan, configure a valid key and omit the override. Both modes use the same local port by default, so stop the other mode first or configure different ports.
+The launcher verifies the pinned archive and manifest SHA-256 values, extracts exactly three regular files, checks both database hashes and prepares a private read-only mount. The container independently verifies the seed before initializing a new demo volume. Later launches reuse the cache and existing volume. There is no model call or regeneration.
+
+The archive is intentionally not tracked in Git or baked into Docker. Until the release exists, place your authorized exact archive in `data/planforge-demo-seed.tar.gz` and use the same command. An existing `PLANFORGE_DEMO_SEED` environment or literal .env path remains supported. See [sample guide](docs/DEMO_SAMPLES.md) for permissions, [release guide](docs/PUBLIC_RELEASE.md) for the upload and privacy review.
+
+Omit the empty key override only if you intend to run new live planning with a valid local key and university network/VPN.
 
 <a name="section-2-1-2-1"></a>
 <a name="what-is-included-in-the-sample-workspace"></a>
@@ -164,9 +168,9 @@ Use Projects to inspect current or prior revisions and compare the changes; use 
 | Mode | Command | Compose project | Data |
 |---|---|---|---|
 | Without samples | `bash start.sh` | `planforge` | Fresh empty normal volume, or your existing projects |
-| With samples | `bash start.sh --demo` | `planforge-demo` | Existing reviewed seed required; separate demo volume |
+| With samples | `bash start.sh --demo` | `planforge-demo` | Automatic verified release/cache preparation; separate demo volume |
 
-Both support `--no-build` to reuse an existing image. Stop the demo using `docker compose -p planforge-demo -f compose.yml -f compose.demo.yml stop`. Keep `PLANFORGE_DEMO_SEED` configured for Compose commands. Neither mode should delete the other's data; never use `down --volumes` for routine shutdown.
+Both support `--no-build` to reuse an existing image. Stop the demo using `docker compose -p planforge-demo -f compose.yml -f compose.demo.yml stop`. The default mount is `data/demo-auto-seed`; keep a custom `PLANFORGE_DEMO_SEED` configured for Compose commands. Neither mode should delete the other's data; never use `down --volumes` for routine shutdown.
 
 <a name="section-2-1-3"></a>
 <a name="stop-the-normal-workspace"></a>

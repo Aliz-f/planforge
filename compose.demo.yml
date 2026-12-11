@@ -19,7 +19,7 @@ services:
     volumes:
       - demo_data:/app/data
       - type: bind
-        source: "${PLANFORGE_DEMO_SEED:?Run bash start.sh --demo or set PLANFORGE_DEMO_SEED to a verified seed}"
+        source: "${PLANFORGE_DEMO_SEED:-./data/demo-auto-seed}"
         target: /seed
         read_only: true
         bind:

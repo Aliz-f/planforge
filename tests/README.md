@@ -74,7 +74,7 @@ flowchart TD
 | Journal and inspection | test_journal.py, test_journal_capture.py, test_inspection.py, test_storage_safety.py, test_data_contracts.py |
 | Projects and scoped MCP | test_memory.py, test_mcp_stdio.py, test_project_read.py, test_project_save.py, test_project_workspace.py |
 | Local HTTP/UI security | test_http_admission.py, test_web_api.py, test_web_frontend.py, test_frontend_boundary.py |
-| Docker/demo | test_container_launcher.py, test_docker_start.py, test_demo_bootstrap.py, test_verify_demo_seed.py, test_demo_readback.py |
+| Docker/demo | test_container_launcher.py, test_docker_start.py, test_prepare_demo_seed.py, test_demo_bootstrap.py, test_verify_demo_seed.py, test_demo_readback.py |
 | Safety and maintenance | test_safety.py, test_branch_cleanup.py, test_owner_acceptance.py |
 
 The frontend also has its own JavaScript tests and actual Chromium checks in frontend/tests. Docker checks build and inspect the pinned runtime and exercise actual native SDK/MCP/save, persistence, lifecycle and recovery against an isolated test gateway.
@@ -136,4 +136,4 @@ A useful boundary test sends a fragmented JSON body with duplicate mixed-case Ho
 
 ## 6. CI and release checks
 
-The four workflows cover locked offline Python, frontend/Chromium, Docker and dependency advisories. Require exact final PR and merged-main results. A passing dependency audit is time-specific; it is not a complete security audit. For a public release, repeat a clean source checkout and actual sample download/bootstrap if an asset is approved; do not use private local DBs in ordinary CI. See [evaluation](../docs/EVALUATION.md) and [public release](../docs/PUBLIC_RELEASE.md).
+Host demo preparation tests use synthetic tiny archives and injected download/ACL functions; no real release asset or private DB is fetched by CI. The four workflows cover locked offline Python, frontend/Chromium, Docker and dependency advisories. Require exact final PR and merged-main results. A passing dependency audit is time-specific; it is not a complete security audit. For a public release, repeat a clean source checkout and actual sample download/bootstrap if an asset is approved; do not use private local DBs in ordinary CI. See [evaluation](../docs/EVALUATION.md) and [public release](../docs/PUBLIC_RELEASE.md).

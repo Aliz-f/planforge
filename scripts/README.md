@@ -105,6 +105,8 @@ The offline fixture tests exercise the real application against controlled respo
 
 ## 4. Demo seed tools
 
+`prepare_demo_seed.py` is called by `bash start.sh --demo` before Docker startup. It uses host Python 3.11+ and setfacl, prefers an explicit seed or verified cache, then the pinned local archive or fixed GitHub Release. It checks hashes and safely extracts only the three known files; the container independently verifies the recorded evidence. Normal startup does not invoke it.
+
 generate_demo_samples.py creates real provider samples only with explicit operator approval. It also installs an existing reviewed seed in a fresh isolated workspace. verify_demo_seed.py validates a completed seed without generating plans. verify_demo_readback.py compares an existing local demo against the original reviewed seed using GET only. browser_acceptance.py guides a human through real UI actions and checks evidence; it never submits a write or model request itself. These are not required to start a new empty application.
 
 Read [demo samples](../docs/DEMO_SAMPLES.md) before using any seed. Do not redistribute raw databases or rerun successful generation merely for evidence.

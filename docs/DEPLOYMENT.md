@@ -21,17 +21,16 @@ An optional demo mode uses the original reviewed historical seed, not synthetic 
 
 ~~~bash
 docker compose -p planforge -f compose.yml stop
-export PLANFORGE_DEMO_SEED=/absolute/path/to/verified-seed-copy
 LEHMUS_API_KEY= bash start.sh --demo
 ~~~
 
-The seed is not tracked or bundled; an authorized copy of the exact manifest and two database files is required. Do not run these commands against an arbitrary seed. Use the private-copy and UID permission instructions in the demo guide. Demo bootstraps a dedicated fresh volume once; later launches reopen it. The mount remains required for Compose. Browsing uses no model calls. Configure a key and omit the empty override for new planning. Both modes use the same port by default and can use --no-build. Stop one before starting the other unless ports differ.
+The seed is not tracked or bundled. Demo mode requires host Python 3.11+ and setfacl for automatic preparation. The launcher checks an explicit seed, a verified cache, the exact local archive in data/, or downloads the pinned demo-samples-v1 release asset. Until the reviewed release is published, use the local exact archive. See the demo guide for manual UID mapping and overrides. Demo bootstraps a dedicated fresh volume once; later launches reopen it. The default mount is data/demo-auto-seed; explicit manual mounts require their configured path. Browsing uses no model calls. Configure a key and omit the empty override for new planning. Both modes use the same port by default and can use --no-build. Stop one before starting the other unless ports differ.
 
 ~~~bash
 docker compose -p planforge-demo -f compose.yml -f compose.demo.yml stop
 ~~~
 
-Keep the seed path configured. Normal and demo data are separate; switching modes does not migrate or overwrite either.
+Keep a custom seed path configured when using a manual override. Normal and demo data are separate; switching modes does not migrate or overwrite either.
 
 ### Stop and recreate normal mode
 

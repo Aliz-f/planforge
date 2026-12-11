@@ -48,99 +48,59 @@ GitHub Releases is preferable to committing SQLite blobs or Git LFS: the source 
 
 If review identifies sensitive data or restricted source text, do not edit the existing original, simply recompute hashes or disable the pin. A separate public-safe sample set, versioned manifest/bootstrap compatibility and new verification/explicit approval would be required. Synthetic examples must be clearly labelled and must not impersonate historical live traces.
 
-## 3. Package an approved seed locally
+## 3. Verify and stage the exact release files
 
-These commands are a **future operator workflow**, only after the above human review has approved the exact original files for sharing. No sample upload is performed by this documentation change. From the repository root after uv sync --locked:
+The existing archive has been checked against its attached checksum, original manifest pin and both database hashes. A SQLite integrity check found 5 projects, 19 revisions and 35 run rows. A limited high-confidence credential-pattern scan returned no matches. These checks do **not** establish privacy or license clearance.
 
-~~~bash
-# Discover the actual original seed (prints local paths only)
-uv run --locked --offline python -m scripts.verify_demo_seed
-~~~
-
-If multiple seeds exist, select the exact completed one. Use the original consistent backup, not live Docker volume files. Substitute its actual path:
+Automatic startup pins the exact compressed archive bytes, so do not regenerate the tarball (compression metadata can change its hash). Use the two supplied files after human review. Keep them outside Git.
 
 ~~~bash
-(
-  set -e
-  umask 077
-  seed="$PWD/data/demo-samples-XXXX/seed"
-  uv run --locked --offline python -m scripts.verify_demo_seed --seed "$seed"
-  # Optional configured-key scan, only when a local key exists:
-  # uv run --locked --offline python -m scripts.verify_demo_seed --seed "$seed" --check-configured-key
-  printf '%s  %s\n' \
-    c22f9e40e109eca6fb83dc51dab262dbba9062df839b13cdb937b82106161b61 \
-    "$seed/manifest.json" | sha256sum --check
-  out=$(mktemp -d "$PWD/data/demo-release-XXXXXXXX")
-  tar -C "$seed" -czf "$out/planforge-demo-seed.tar.gz" \
-    manifest.json project.sqlite3 execution.sqlite3
-  (cd "$out" && sha256sum planforge-demo-seed.tar.gz > planforge-demo-seed.tar.gz.sha256)
-  tar -tzf "$out/planforge-demo-seed.tar.gz"
-  printf 'Private release staging: %s\n' "$out"
-)
+# Put both approved original files in the local data directory
+mkdir -p data
+# Use actual paths of your original uploaded files:
+cp /path/to/planforge-demo-seed.tar.gz data/
+cp /path/to/planforge-demo-seed.tar.gz.sha256 data/
+(cd data && sha256sum --check planforge-demo-seed.tar.gz.sha256)
+printf '%s  %s\n' 856566a852b988a8043caf9d1c102de91bd948338331fb81b960396c8abbb357 \
+  data/planforge-demo-seed.tar.gz | sha256sum --check
 ~~~
 
-The archive should have exactly the three flat regular files shown. Do not include live SQLite sidecars, the whole data/ tree, .env, logs, mounts, exports or imported knowledge. Keep the staging path ignored. Human review must cover the manifest itself and residual SQLite bytes, not just displayed plans. If the verifier or pin fails, stop and investigate privately; do not regenerate to conceal a failure.
+If a check fails, stop; do not replace the pinned digest or disable validation.
 
 ## 4. Attach the asset to a GitHub Release
 
-Use a verified release commit already integrated into main. Choose a new version/tag with the project owners; v1.0.0 below is an example, not an existing release. With GitHub CLI installed/authenticated and after the sample has been cleared for redistribution:
+Use a verified merged-main commit. After explicit privacy and redistribution approval, use the exact sample tag **demo-samples-v1** and exact archive filename. The launcher uses this fixed tag, rather than latest, to avoid silently switching datasets. With authenticated GitHub CLI:
 
 ~~~bash
 git switch main
 git pull --ff-only origin main
 git status --short
-# Confirm exact main CI passed and choose a new release tag
-tag=v1.0.0
-git tag -a "$tag" -m "PlanForge release"
-git push origin "$tag"
-# Substitute the actual directory printed by packaging
-out="$PWD/data/demo-release-XXXXXXXX"
-gh release create "$tag" --verify-tag --draft \
-  --repo Aliz-f/planforge \
-  --title "PlanForge $tag" \
-  --notes "Optional reviewed demo seed; see README and sample guide." \
-  "$out/planforge-demo-seed.tar.gz" \
-  "$out/planforge-demo-seed.tar.gz.sha256"
+# Confirm exact main CI passed, and that this tag does not exist
+gh release create demo-samples-v1 --repo Aliz-f/planforge \
+  --target "$(git rev-parse HEAD)" --draft \
+  --title "PlanForge demo samples v1" \
+  --notes "Optional reviewed PlanForge sample workspace. See README." \
+  data/planforge-demo-seed.tar.gz data/planforge-demo-seed.tar.gz.sha256
 ~~~
 
-The explicit tag and draft avoid publishing an unintended version. Alternatively choose Releases → Draft a new release in GitHub, select the reviewed tag, attach the archive and checksum, and save as draft. See [GitHub CLI release create](https://cli.github.com/manual/gh_release_create) and [upload](https://cli.github.com/manual/gh_release_upload). Inspect the exact draft assets and downloaded contents, then test in a disposable fresh workspace. Publish the release only after explicit approval and a successful independent download/launch. No command in this guide automatically makes the repository public.
+Alternatively, create a draft via the GitHub Releases interface with the same tag and assets. Review the draft, test the exact local archive in a fresh isolated demo workspace, and test the download using authorized access before publishing. Publish only after explicit clearance. A draft might require authenticated access to its assets. The release tag must identify compatible source; do not overwrite existing release bytes. Repository visibility stays unchanged.
 
 ## 5. Reader workflow after an approved asset is published
 
-Normal Docker mode requires no asset. A future published sample release can be downloaded from [Releases](https://github.com/Aliz-f/planforge/releases) using the version compatible with the checkout. Before an asset actually exists, do not present this as an available download.
-
 ~~~bash
-# Example only: substitute the actually published compatible tag
-tag=v1.0.0
-umask 077
-download=$(mktemp -d "$PWD/data/demo-download-XXXXXXXX")
-gh release download "$tag" --repo Aliz-f/planforge \
-  --pattern 'planforge-demo-seed.tar.gz' \
-  --pattern 'planforge-demo-seed.tar.gz.sha256' --dir "$download"
-(cd "$download" && sha256sum --check planforge-demo-seed.tar.gz.sha256)
-tar -tvzf "$download/planforge-demo-seed.tar.gz"
-~~~
+# Normal mode (no sample download)
+bash start.sh
 
-Inspect the archive listing: exactly manifest.json, project.sqlite3 and execution.sqlite3, ordinary files only, no links or directories/traversal. Only extract the trusted reviewed release asset, into a new private directory. For a public repository the browser Releases page is also sufficient to download both files.
-
-~~~bash
-seed=$(mktemp -d "$PWD/data/demo-seed-XXXXXXXX")
-tar --no-same-owner --no-same-permissions -xzf "$download/planforge-demo-seed.tar.gz" -C "$seed"
-chmod 600 "$seed/manifest.json" "$seed/project.sqlite3" "$seed/execution.sqlite3"
-uv sync --locked
-uv run --locked --offline python -m scripts.verify_demo_seed --seed "$seed"
-printf '%s  %s\n' c22f9e40e109eca6fb83dc51dab262dbba9062df839b13cdb937b82106161b61 \
-  "$seed/manifest.json" | sha256sum --check
-# Use a private copy and the mapped nonroot UID; see demo guide
-setfacl -m u:10001:rx "$seed"
-setfacl -m u:10001:r "$seed/manifest.json" "$seed/project.sqlite3" "$seed/execution.sqlite3"
-export PLANFORGE_DEMO_SEED="$seed"
+# Stop normal mode if it uses the same port
 docker compose -p planforge -f compose.yml stop
+# Demo mode: download/verify/cache/launch automatically
 LEHMUS_API_KEY= bash start.sh --demo
 ~~~
 
-ACL commands assume Linux without UID remapping; adjust for the actual mapped UID as described in [demo samples](DEMO_SAMPLES.md). Docker bootstrap independently verifies the manifest pin and source file identities on first initialization. Never overwrite an existing demo volume merely to install another release. A separate fresh test volume is needed for initialization acceptance. Keep the original archive unchanged. For historical browsing, no model key/VPN is needed; live planning requires separately authorized provider access.
+The demo requires host Python 3.11+ and setfacl on Linux. For private repositories, authenticate gh if public HTTPS cannot access the release. The exact cache is in ignored data/demo-auto-seed. If a reader has already downloaded the archive, placing it at data/planforge-demo-seed.tar.gz uses the same checksum and extraction checks without the network. The original verified manifest and database hashes are independently checked in the container. See [demo samples](DEMO_SAMPLES.md) for the manual seed override and UID mapping.
+
+A later launch reuses the demo volume; the original sample archive is not modified. To verify initial bootstrap, use a genuinely fresh isolated workspace rather than deleting the existing demo volume. No model key is needed for historical browsing. A new live plan requires authorized provider access.
 
 ## 6. Release status
 
-Current state: documentation prepared; exact source CI is required for each final candidate; sample review, project license, public-history review, final archive/download test and publication have not been completed. This guide deliberately does not claim that a public sample asset exists. See [evaluation](EVALUATION.md) for unresolved live/human quality criteria.
+Current state: pinned automatic sample preparation implemented; exact source CI is required for each final candidate. The original archive integrity has been checked, but sample privacy/licensing approval, project license, public-history review, actual release upload/download and fresh Docker acceptance remain outstanding. This guide deliberately does not claim that a public sample asset exists. See [evaluation](EVALUATION.md) for unresolved live/human quality criteria.

@@ -216,7 +216,7 @@ The separate journal records visible model messages, agent activity, native tool
 
 ## 7. Sample projects
 
-The sample definitions in [demo_samples.py](demo_samples.py) describe five projects: Empty project, Task manager, Library catalog, Inventory tracker and Support desk. Bootstrap verifies the pinned original manifest and initializes a separate demo workspace; it does not generate plans on startup. See [sample inventory and setup](../docs/DEMO_SAMPLES.md). Normal Docker startup works without the sample files.
+The sample definitions in [demo_samples.py](demo_samples.py) describe five projects: Empty project, Task manager, Library catalog, Inventory tracker and Support desk. The host script scripts/prepare_demo_seed.py automatically prepares the pinned archive before Docker. Bootstrap independently verifies the pinned original manifest and initializes a separate demo workspace; it does not generate plans on startup. See [sample inventory and setup](../docs/DEMO_SAMPLES.md). Normal Docker startup works without the sample files.
 
 ---
 

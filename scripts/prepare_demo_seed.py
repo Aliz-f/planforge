@@ -5,6 +5,7 @@ The container independently verifies the original manifest and DB evidence.
 """
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import os
@@ -16,6 +17,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import urllib.error
 import urllib.request
 
@@ -85,9 +87,11 @@ def download(target):
     # Public release works without authentication. A private repository can
     # use the operator's already-authenticated gh CLI; never print its output.
     try:
+        deadline = time.monotonic() + 120
         with urllib.request.urlopen(URL, timeout=30) as response, target.open("xb") as out:
             count = 0
-            while chunk := response.read(64 * 1024):
+            while chunk := response.read1(64 * 1024):
+                require(time.monotonic() < deadline, "Demo download exceeded time limit")
                 count += len(chunk)
                 require(count <= MAX_ARCHIVE, "Demo download exceeds size limit")
                 out.write(chunk)
@@ -152,34 +156,42 @@ def prepare(root=ROOT, *, archive_pin=ARCHIVE_SHA256, manifest_pin=MANIFEST_SHA2
     data = root / "data"
     data.mkdir(mode=0o700, exist_ok=True)
     require(data.is_dir() and data.resolve() == data, "Unsafe demo data directory")
-    cache = data / "demo-auto-seed"
-    if cache.exists() or cache.is_symlink():
-        verify_directory(cache, manifest_pin)
-        return cache
-    local = data / ARCHIVE
-    with tempfile.TemporaryDirectory(prefix=".demo-download-", dir=data) as tmp:
-        stage = Path(tmp)
-        archive = local
-        if not (local.exists() or local.is_symlink()):
-            archive = stage / ARCHIVE
-            fetch(archive)
-        extracted = stage / "seed"
-        extracted.mkdir(mode=0o700)
-        extract_archive(archive, extracted, archive_pin, manifest_pin)
-        grant(extracted)
-        # Another launcher may have installed the same cache. Never replace
-        # an existing nonempty directory or clean up another launcher's data.
+    # Stable host-side lock. Never unlink it or overwrite an unknown cache.
+    fd = os.open(data / ".demo-auto.manager.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "rb") as lock:
+        info = os.fstat(lock.fileno())
+        require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+                and info.st_uid == os.getuid(), "Unsafe demo preparation lock")
         try:
-            extracted.rename(cache)
-        except OSError:
-            if not cache.is_dir():
-                raise
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise DemoError("Another demo preparation is active; retry when it has finished") from None
+        cache = data / "demo-auto-seed"
+        if cache.exists() or cache.is_symlink():
             verify_directory(cache, manifest_pin)
-        return cache
+            return cache
+        local = data / ARCHIVE
+        with tempfile.TemporaryDirectory(prefix=".demo-download-", dir=data) as tmp:
+            stage = Path(tmp)
+            archive = local
+            if not (local.exists() or local.is_symlink()):
+                archive = stage / ARCHIVE
+                fetch(archive)
+            extracted = stage / "seed"
+            extracted.mkdir(mode=0o700)
+            extract_archive(archive, extracted, archive_pin, manifest_pin)
+            grant(extracted)
+            require(not cache.exists() and not cache.is_symlink(),
+                    "Demo cache appeared during preparation; inspect it without deleting data")
+            extracted.rename(cache)
+            return cache
 
 
 def main():
     os.umask(0o077)
+    if sys.version_info < (3, 11):
+        print("Demo preparation requires Python 3.11 or newer.", file=sys.stderr)
+        return 1
     try:
         print(prepare())
         return 0

@@ -35,7 +35,7 @@ Use these examples to learn what PlanForge accepts and returns. They are example
 
 ### 1.1. Browse recorded sample projects
 
-For offline browsing of actual historical projects, see [the five recorded sample projects and demo Docker mode](../docs/DEMO_SAMPLES.md). The original sample seed requires an authorized local copy and is not distributed in the repository. The CLI --sample option below is a new live planning request, not a load of this historical sample workspace.
+For offline browsing of actual historical projects, see [the five recorded sample projects and demo Docker mode](../docs/DEMO_SAMPLES.md). Use bash start.sh --demo to prepare the pinned archive from a local cache/file or the approved GitHub Release once published. The original sample seed is not tracked in the repository. The CLI --sample option below is a new live planning request, not a load of this historical sample workspace.
 
 ---
 

@@ -134,7 +134,7 @@ Open the latest revision to see its roadmap, continue planning or inspect relate
 
 ### 4.2. Explore the existing sample projects
 
-Normal Docker mode starts empty on a fresh volume; the optional demo mode opens the reviewed historical sample workspace when the exact authorized seed is supplied. The five projects are Empty project, Task manager, Library catalog, Inventory tracker and Support desk, with 0/2/3/4/5 accepted revisions. Use Projects to open a roadmap or compare revisions, and Runs to inspect actual stored execution, tool and review records. Historical browsing needs no provider key, but generating a new plan does. The seed contains real historical planning records, not the synthetic Figma illustrations or preview fixtures. See [sample inventory and Docker launch instructions](../docs/DEMO_SAMPLES.md).
+Normal Docker mode starts empty on a fresh volume; the optional demo mode prepares the pinned sample archive automatically from cache, local file or published release and opens the separate historical workspace. The five projects are Empty project, Task manager, Library catalog, Inventory tracker and Support desk, with 0/2/3/4/5 accepted revisions. Use Projects to open a roadmap or compare revisions, and Runs to inspect actual stored execution, tool and review records. Historical browsing needs no provider key, but generating a new plan does. The seed contains real historical planning records, not the synthetic Figma illustrations or preview fixtures. See [sample inventory and Docker launch instructions](../docs/DEMO_SAMPLES.md).
 
 <a name="section-4-3"></a>
 <a name="new-plan"></a>

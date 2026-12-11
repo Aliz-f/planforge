@@ -21,9 +21,9 @@ The original verified seed manifest has SHA-256 `c22f9e40e109eca6fb83dc51dab262d
 | Mode | Launch command | Workspace | Required data |
 |---|---|---|---|
 | Normal (without samples) | `bash start.sh` | `planforge` | No seed; new volume starts empty, existing volume persists |
-| Demo (with samples) | `bash start.sh --demo` | `planforge-demo` | Authorized exact verified seed copy and configured PLANFORGE_DEMO_SEED |
+| Demo (with samples) | `bash start.sh --demo` | `planforge-demo` | Pinned release archive, local archive/cache or explicit verified seed |
 
-Both modes use the same local-only application and image. They use different named volumes, not a flag that overwrites existing projects. Both default to port 8501. Stop the other deployment first unless distinct ports are configured. A fresh clone provides the software but not the reviewed private sample databases. No provider key is needed to browse historical demo records; new planning requires a key and network access. The synthetic frontend design preview is not this real recorded seed.
+Both modes use the same local-only application and image. They use different named volumes, not a flag that overwrites existing projects. Both default to port 8501. Stop the other deployment first unless distinct ports are configured. A fresh clone contains the launcher but not the sample databases; automatic downloading works once the reviewed release is published. No provider key is needed to browse historical demo records; new planning requires a key and network access. The synthetic frontend design preview is not this real recorded seed.
 
 ## Native inspection
 
@@ -46,9 +46,31 @@ uv run --locked --offline python -m scripts.verify_demo_seed --seed data/demo-sa
 
 If multiple completed manifests exist, select the exact original path. Optional --check-configured-key scans for the configured local key without printing it or calling a model. Verification checks manifest, hashes, sidecars, temporary copies, SQLite integrity and exact recorded native evidence; it does not grant redistribution rights or detect all possible secrets.
 
-## Owner-local Docker demo
+## Automatic Docker demo
 
-Use Docker Engine 28+, Compose v2 and the correct mapped container UID. Obtain an authorized copy of the three exact reviewed files before starting; no automatic download or generation is performed. Verify the original first as above. Stop the normal deployment if it occupies the port. Create a private copy of the exact reviewed seed, not a chmod of the original:
+Install host Python 3.11+ and the Linux acl package (setfacl); ordinary rootful Docker uses UID 10001. Stop the normal mode if it uses the same port.
+
+~~~bash
+docker compose -p planforge -f compose.yml stop
+LEHMUS_API_KEY= bash start.sh --demo
+~~~
+
+The preparation script uses the following order:
+
+1. Explicit PLANFORGE_DEMO_SEED (shell or literal .env path); complex dotenv expressions must be exported explicitly.
+2. Existing data/demo-auto-seed (verify all three files again).
+3. Exact local data/planforge-demo-seed.tar.gz.
+4. Fixed GitHub Release tag demo-samples-v1, asset planforge-demo-seed.tar.gz; public HTTPS first, authenticated gh fallback for a private repo.
+
+The launcher pins archive SHA-256 `856566a852b988a8043caf9d1c102de91bd948338331fb81b960396c8abbb357` and the original manifest hash above. It rejects changed archives, unsafe members, missing or extra files and changed database hashes. It prepares a private cache and grants read ACLs only to container UID 10001. A stable lock prevents cooperating launches from racing; no cache or volume is reset on failure. The container's original independent verification and immutable initialization marker remain unchanged.
+
+**Release availability:** The automatic retrieval code is prepared; the reviewed release asset must still be uploaded and published by the owner. Until then, copy the exact approved archive to data/planforge-demo-seed.tar.gz for offline use. The normal mode requires none of these host preparation dependencies.
+
+For a nonstandard Docker user mapping, use the manual explicit prepared seed below. See [public release](PUBLIC_RELEASE.md) for packaging/upload requirements.
+
+## Manual Docker demo override
+
+Use Docker Engine 28+, Compose v2 and the correct mapped container UID. Obtain an authorized copy of the three exact reviewed files before starting; this explicit override bypasses automatic download; no generation is performed. Verify the original first as above. Stop the normal deployment if it occupies the port. Create a private copy of the exact reviewed seed, not a chmod of the original:
 
 ~~~bash
 umask 077
@@ -70,7 +92,7 @@ docker compose -p planforge-demo -f compose.yml -f compose.demo.yml stop
 LEHMUS_API_KEY= docker compose -p planforge-demo -f compose.yml -f compose.demo.yml up -d --force-recreate --wait
 ~~~
 
-Keep the exact mount location configured for all demo Compose commands, including subsequent launches, or store its private absolute path as PLANFORGE_DEMO_SEED in .env. The Compose overlay requires this mount even for an initialized volume. Omit the empty LEHMUS_API_KEY override only when intentionally enabling live planning with a valid local key. Do not use down --volumes. The demo overlay is distinct from normal data and has its own bounded journal retention; historical records can age out.
+Keep the exact mount location configured for all demo Compose commands, including subsequent launches, or store its private absolute path as PLANFORGE_DEMO_SEED in .env. The Compose overlay defaults to data/demo-auto-seed; keep the explicit custom path configured if using a manual mount. Omit the empty LEHMUS_API_KEY override only when intentionally enabling live planning with a valid local key. Do not use down --volumes. The demo overlay is distinct from normal data and has its own bounded journal retention; historical records can age out.
 
 ## Read-only comparison
 
