@@ -80,4 +80,33 @@ Do not regenerate demos or share private journals to reproduce these metrics. Al
 
 ## 8. Pre-release repository verification
 
-The documentation and automatic demo launcher candidate `c93dd08e41753d237e4fd24b24605c5905632d82` passed all four workflows: [541 Python tests](https://github.com/Aliz-f/planforge/actions/runs/48796799819) (81.895s), [frontend and Chromium](https://github.com/Aliz-f/planforge/actions/runs/48796799589), [Docker](https://github.com/Aliz-f/planforge/actions/runs/48796799732), [dependency advisories](https://github.com/Aliz-f/planforge/actions/runs/48796799629). The tracked inventory was 309 files and 112 compiling Python sources, with 44 packaged runtime modules and 15 curated documents. These are candidate-specific results, not a new live planning experiment. The owner confirmed local demo startup. GitHub reports the draft archive digest matches the pinned original; public/clean remote download and privacy/licensing clearance remain separate gates. The release corrective commit must pass its own exact CI; see PR #122 for current results.
+The documentation and automatic demo launcher candidate `c93dd08e41753d237e4fd24b24605c5905632d82` passed all four workflows: [541 Python tests](https://github.com/Aliz-f/planforge/actions/runs/48796799819) (81.895s), [frontend and Chromium](https://github.com/Aliz-f/planforge/actions/runs/48796799589), [Docker](https://github.com/Aliz-f/planforge/actions/runs/48796799732), [dependency advisories](https://github.com/Aliz-f/planforge/actions/runs/48796799629). The tracked inventory was 309 files and 112 compiling Python sources, with 44 packaged runtime modules and 15 curated documents. These are candidate-specific results, not a new live planning experiment. The owner confirmed local demo startup. At that checkpoint, the sample asset was still a draft; the later release verification is recorded below.
+
+### Final software baseline and owner acceptance
+
+PR #122 merged as `7b20ee88964dbe4bafce1080f85d495c1a395b26` with the exact verified source tree. All four merged-main workflows passed:
+
+| Workflow | Measured result |
+|---|---|
+| [Offline Python](https://github.com/Aliz-f/planforge/actions/runs/48799275904) | 545 tests / 89.414s; 309 tracked files; 112 Python sources compiled; 44 packaged modules; 15 reviewed knowledge documents |
+| [Frontend and Chromium](https://github.com/Aliz-f/planforge/actions/runs/48799275907) | 67 frontend unit tests and actual browser checks passed |
+| [Docker](https://github.com/Aliz-f/planforge/actions/runs/48799275677) | Image, integration, lifecycle and recovery checks passed |
+| [Dependency advisory audit](https://github.com/Aliz-f/planforge/actions/runs/48799275695) | Passed at verification time |
+
+The clean source ZIP contained exactly 309 tracked files; locked install, CLI and schema checks passed after extraction. The sample tag resolves to this exact software baseline. GitHub reports archive SHA-256 `856566a852b988a8043caf9d1c102de91bd948338331fb81b960396c8abbb357`, matching the original archive.
+
+On 11 December 2026, the owner supplied successful final read-only demo acceptance after following the fresh home-directory checkout procedure:
+
+~~~json
+{
+  "historical_save_authority": false,
+  "immutable_snapshots": 19,
+  "journal_records": 35,
+  "manifest_sha256": "c22f9e40e109eca6fb83dc51dab262dbba9062df839b13cdb937b82106161b61",
+  "projects": 5,
+  "provider_calls": 0,
+  "source_unchanged": true
+}
+~~~
+
+[Owner-reported acceptance record](https://github.com/Aliz-f/planforge/issues/15#issuecomment-7623569046). The earlier missing bind-source failure did not recur; root cause and actual download transport/cache state were not independently observed. Readback is functional historical evidence, not new model inference or privacy/redistribution approval. These are dated results for the stated commit, not a claim that subsequent documentation candidates have already passed CI. Issue #13 remains open; no new semantic results were collected.

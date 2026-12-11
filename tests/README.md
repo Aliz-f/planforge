@@ -89,7 +89,7 @@ The frontend also has its own JavaScript tests and actual Chromium checks in fro
 
 Functional tests check predictable behavior: valid data shapes, deadlines, graph calculations, exact tool receipts and duplicate-command protection (idempotency). They do not show whether a model understood every requirement, whether a source supports a claim or whether an estimate is realistic.
 
-Those questions require actual provider observations and independent human review. Keep failed runs and missing usage visible. The verified implementation baseline passed 533 Python tests and 67 frontend tests. See [evaluation](../docs/EVALUATION.md) for the actual workflow results and limitations.
+Those questions require actual provider observations and independent human review. Keep failed runs and missing usage visible. The original implementation baseline passed 533 Python tests; the verified software release baseline passed 545 Python tests and 67 frontend tests, including the clean source ZIP installation check. See [evaluation](../docs/EVALUATION.md) for the actual workflow results and limitations.
 
 ---
 
