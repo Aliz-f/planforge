@@ -98,7 +98,7 @@ chmod 600 "$mount_dir/"*
 setfacl -m u:10001:rx "$mount_dir"
 setfacl -m u:10001:r "$mount_dir/manifest.json" "$mount_dir/project.sqlite3" "$mount_dir/execution.sqlite3"
 export PLANFORGE_DEMO_SEED="$mount_dir"
-LEHMUS_API_KEY= docker compose -p planforge-demo -f compose.yml -f compose.demo.yml up --build -d --wait
+LEHMUS_API_KEY= bash start.sh --demo
 ````
 
 If ACL support is missing or rootless/userns remapping changes the host UID, stop and resolve the mapped UID/access privately; do not make the seed world-readable or run privileged. The bind mount is read-only and the dedicated demo_data volume owns mutable copies. Access http://127.0.0.1:8501; check five projects/revisions 0/2/3/4/5, historical journals and no historical save authority. To stop or recreate, use the same project/overlay and keep PLANFORGE_DEMO_SEED pointing at the copy:
@@ -117,3 +117,5 @@ If startup fails with PermissionError reading /app/planforge/journal_capture.py,
 ### Owner-local Docker acceptance evidence
 
 At b2bb719 all four exact CI workflows passed; owner reported successful initialized startup and five visible projects, then stopped/recreated and reported existing workspace plus application startup complete. Full readback of original revisions/journal after recreation remains to be confirmed. No new inference is needed. Verify through loopback only; do not broaden Host security or share raw journal exports. See PHASE_05.md.
+
+The host launcher (`bash start.sh --demo`) waits for health and prints the actual loopback browser URL directly to the terminal; no docker logs command is needed. It keeps the same planforge-demo project and volume. Keep the existing PLANFORGE_DEMO_SEED mount configuration. Set LEHMUS_API_KEY= for no-key acceptance; otherwise existing shell/.env provider configuration remains in effect. The launcher never removes or resets a workspace.

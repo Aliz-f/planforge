@@ -72,6 +72,15 @@ jobs:
           docker compose version
           docker tag "$IMAGE" planforge:local
           python3 scripts/docker_compose_smoke.py
+      - name: Host launcher prints actual URL after healthy detached start
+        run: |
+          export LEHMUS_API_KEY=""
+          export PLANFORGE_UI_PORT=18502
+          trap 'docker compose -p planforge -f compose.yml down --volumes --remove-orphans' EXIT
+          output="$(bash start.sh --no-build)"
+          printf '%s\n' "$output"
+          grep -Fx 'Open in your browser: http://127.0.0.1:18502' <<< "$output"
+          curl --noproxy '*' --fail --silent http://127.0.0.1:18502/health | grep -Fx '{"ready":true}'
       - name: Demo bootstrap mechanics inside nonroot runtime
         run: |
           docker run --rm -i --network none --entrypoint /opt/venv/bin/python "$IMAGE" - < tests/test_demo_bootstrap.py

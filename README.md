@@ -132,13 +132,12 @@ To inspect the real five-project demo seed without new model calls, use the owne
 Requires Docker Engine 28+ (older releases have localhost publication caveats) and Compose v2 with --wait support. Use a trusted local machine and a dedicated Compose project; do not attach untrusted containers to its network. From the Phase 05 feature branch:
 
 ```bash
-docker compose up --build -d --wait
-docker compose logs --tail 20 planforge
-# Look for: PlanForge UI: Open http://127.0.0.1:8501 in your browser.
-# The message uses the configured PLANFORGE_UI_PORT.
-docker compose stop
+bash start.sh
+# After successful readiness: Open in your browser: http://127.0.0.1:8501
+# The launcher prints the actual published port, including custom .env settings.
+docker compose -p planforge -f compose.yml stop
 # Or remove the containers/network while preserving the named data volume:
-docker compose down
+docker compose -p planforge -f compose.yml down
 ```
 
-No API key or VPN is needed for startup, project creation or historical inspection. For live planning, set the existing LEHMUS_API_KEY in your private local .env (or export it in your shell) and use campus/VPN with working container DNS/TLS. Compose reads only the allowlisted existing settings from shell/.env; both database paths and curated corpus path are fixed within the container. Host port and internal port are the same, only 127.0.0.1 is published. Do not share rendered Compose config, docker inspect output or environment: runtime keys may be visible to local Docker administrators. No public/multi-user service. The named data volume retains both databases and the stable manager lease; never use down --volumes for normal operation. Existing native data is not automatically imported. Demo bootstrap remains a later stage. Current acceptance evidence and limitations are in [Phase 05](docs/PHASE_05.md).
+No API key or VPN is needed for startup, project creation or historical inspection. For live planning, set the existing LEHMUS_API_KEY in your private local .env (or export it in your shell) and use campus/VPN with working container DNS/TLS. Compose reads only the allowlisted existing settings from shell/.env; both database paths and curated corpus path are fixed within the container. Host port and internal port are the same, only 127.0.0.1 is published. Do not share rendered Compose config, docker inspect output or environment: runtime keys may be visible to local Docker administrators. No public/multi-user service. The named data volume retains both databases and the stable manager lease; never use down --volumes for normal operation. Existing native data is not automatically imported. For the owner-local demo, prepare the verified seed mount as described in [DEMO_SAMPLES.md](docs/DEMO_SAMPLES.md), then run `bash start.sh --demo`. Both launch modes leave containers running in the background and print the browser URL in the invoking terminal after readiness, without a separate logs command. Use `--no-build` only if you intend to reuse the existing image. The launcher uses fixed project names planforge and planforge-demo; existing differently named deployments must be managed explicitly to avoid port or volume confusion. Raw Compose commands remain supported. Current acceptance evidence and limitations are in [Phase 05](docs/PHASE_05.md).
