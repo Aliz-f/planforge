@@ -169,3 +169,7 @@ WEB.5 accepted on 2026-12-11: [PR #117](https://github.com/Aliz-f/planforge/pull
 ### Phase 05.0–05.1 candidate (not accepted) — 2026-12-11
 
 Planning head bb032d38c292a71a46ad463fd2acbf39a099960b, draft #119: exact PR [Python](https://github.com/Aliz-f/planforge/actions/runs/48679542620), [frontend](https://github.com/Aliz-f/planforge/actions/runs/48679542420), [advisories](https://github.com/Aliz-f/planforge/actions/runs/48679542626) completed successfully. 05.1 tests-first dca3a46 and implementation 7c0a23f add explicit container launcher plus six regression cases; exact final candidate CI pending. No new dependency, API schema, middleware, runtime agent or storage change. Actual Docker/VPN/seed acceptance pending. See [PHASE_05.md](PHASE_05.md). No local project tests or actual provider calls by assistant.
+
+### Phase 05.1 offline CI and 05.2 candidate — 2026-12-11
+
+Exact head 418948659bb7c088ada8fcfd5e47cca649eb86a3: [Python](https://github.com/Aliz-f/planforge/actions/runs/48680411990), [frontend](https://github.com/Aliz-f/planforge/actions/runs/48680412661), [advisories](https://github.com/Aliz-f/planforge/actions/runs/48680412602) success. Python job 149629471563 logs: 495 tests in 67.009s, all six new launcher/security regressions passed. 05.2 code 3db5ad0 adds locked multi-stage Dockerfile, image smoke script and actual Docker CI; no image result yet, no immutable digest pin until observed. No local Docker/Lehmus/seed tests or dependency changes. Actual Compose, persistence, VPN, and owner acceptance remain pending.
