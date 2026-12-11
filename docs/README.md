@@ -4,6 +4,7 @@ Start with the [main README](../README.md) for installation, screenshots and a p
 
 | Guide | Purpose |
 |---|---|
+| [Requirements](REQUIREMENTS.md) | Product scope, functional capabilities and acceptance boundaries |
 | [Architecture](ARCHITECTURE.md) | Component relationships, agent pattern, technology choices and tradeoffs |
 | [Configuration](CONFIGURATION.md) | All application settings and validated defaults |
 | [Contracts](CONTRACTS.md) | Candidate, result, tool and ownership boundaries |
@@ -21,4 +22,4 @@ Component READMEs: [backend](../planforge/README.md), [API](../planforge/api/REA
 
 ## Historical evidence
 
-The earlier engineering notes, decision records, validation transcripts, handover and AI assistance log are no longer duplicated in the active documentation. They remain intact at the [immutable pre-cleanup documentation snapshot](https://github.com/Aliz-f/planforge/tree/ef15c3154c67ec6fa7553ffe5a5cca5179278779/docs). Use that snapshot and the original PR records for exact historical decisions, detailed evidence and the required course AI-use declaration. The history is not a list of steps readers must repeat. Do not use the historical notes as current setup instructions. No Git history has been rewritten.
+The earlier engineering notes, decision records, validation transcripts, handover and AI assistance log are no longer duplicated in the active documentation. They remain intact at the [immutable pre-cleanup documentation snapshot](https://github.com/Aliz-f/planforge/tree/ef15c3154c67ec6fa7553ffe5a5cca5179278779/docs). Use that snapshot, the [historical AI assistance record](https://github.com/Aliz-f/planforge/blob/ef15c3154c67ec6fa7553ffe5a5cca5179278779/docs/AI_USAGE.md) and the original PR records for exact historical decisions, detailed evidence and the required course AI-use declaration. The history is not a list of steps readers must repeat. Do not use the historical notes as current setup instructions. No Git history has been rewritten.

@@ -4,7 +4,8 @@ The application exposes explicit typed REST routes and read-only event streams. 
 
 ## 1. Endpoints
 
-| Method / path | Existing boundary | Implemented response/behavior |
+| Method / path | Application boundary | Response and behavior |
+|---|---|---|
 | GET /health | process state only | service ready; no key, DB paths or raw config |
 | GET /workspace | idle, journal_health, safe settings projection | bounded counts/status, credential-configured and provider-ready flags, typed safe limits, process-local CSRF capability |
 | GET /runs?limit=100&before_id=…&project_id=… | journal_runs | bounded stable keyset pages, optional project filter, actual recorded outcome and elapsed_ms, operation distinction |

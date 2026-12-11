@@ -22,7 +22,7 @@ from planforge.orchestration import _result
 from test_schemas import sample
 
 
-class PreUIAuditTests(unittest.TestCase):
+class StorageSafetyTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

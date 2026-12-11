@@ -23,20 +23,20 @@ The defaults below match Settings and .env.example; CI verifies this table and C
 | PLANFORGE_DB_PATH | path | data/planforge.sqlite3 | inside repo data directory; .db or .sqlite3; no symlinks or redirected paths | Project repository and scoped MCP |
 | PLANFORGE_LOG_LEVEL | enum | INFO | DEBUG, INFO, WARNING, ERROR; redact even DEBUG | Reserved logging setting |
 | PLANFORGE_UI_PORT | integer | 8501 | 1024–65535; native loopback, same host/container port in explicit container mode | Local HTTP API / compiled React port |
-| PLANFORGE_JOURNAL_DB_PATH | data/execution.sqlite3 | inside data, separate from project DB; no symbolic links or redirected paths; distinct regular file |
-| PLANFORGE_JOURNAL_MODE | detailed | detailed/metadata; explicit user choice within operator policy |
-| PLANFORGE_JOURNAL_RETENTION_DAYS | 30 | 1–365 |
-| PLANFORGE_JOURNAL_MAX_RUNS | 100 | 1–1000 terminal runs |
-| PLANFORGE_JOURNAL_MAX_MIB | 1024 | 64–4096 logical payload quota |
-| PLANFORGE_JOURNAL_RUN_MIB | 32 | 1–64; <= total quota |
-| PLANFORGE_MAX_MODEL_TURNS | 40 | 4–128 per run |
-| PLANFORGE_PROVIDER_ATTEMPT_TIMEOUT_SECONDS | 45 | 5–180, absolute attempt deadline clamped to remaining run deadline |
-| PLANFORGE_MAX_PROVIDER_RETRIES | 2 | 0–3 per run, at most 1 per logical call |
-| PLANFORGE_MAX_QUEUED_RUNS | 3 | 0–10, additional FIFO runs; live session cap 1+queue limit |
-| PLANFORGE_AUTO_RETRY_RUN | false | true or false (lowercase) |
-| PLANFORGE_MAX_RUN_RETRIES | 1 | integer 0–1 |
+| PLANFORGE_JOURNAL_DB_PATH | path | data/execution.sqlite3 | inside data, separate from project DB; no symbolic links or redirected paths; distinct regular file | Separate diagnostic database |
+| PLANFORGE_JOURNAL_MODE | enum | detailed | detailed/metadata; explicit user choice within operator policy | Capture policy |
+| PLANFORGE_JOURNAL_RETENTION_DAYS | integer | 30 | 1–365 | Age retention |
+| PLANFORGE_JOURNAL_MAX_RUNS | integer | 100 | 1–1000 terminal runs | Run count retention |
+| PLANFORGE_JOURNAL_MAX_MIB | integer | 1024 | 64–4096 logical payload quota | Total journal quota |
+| PLANFORGE_JOURNAL_RUN_MIB | integer | 32 | 1–64; <= total quota | Per-run capture quota |
+| PLANFORGE_MAX_MODEL_TURNS | integer | 40 | 4–128 per run | Native model-turn budget |
+| PLANFORGE_PROVIDER_ATTEMPT_TIMEOUT_SECONDS | integer | 45 | 5–180, absolute attempt deadline clamped to remaining run deadline | Provider transport deadline |
+| PLANFORGE_MAX_PROVIDER_RETRIES | integer | 2 | 0–3 per run, at most 1 per logical call | Bounded transport retries |
+| PLANFORGE_MAX_QUEUED_RUNS | integer | 3 | 0–10, additional FIFO runs; live session cap 1+queue limit | Admission queue |
+| PLANFORGE_AUTO_RETRY_RUN | boolean | false | true or false (lowercase) | Opt-in linked recovery |
+| PLANFORGE_MAX_RUN_RETRIES | integer | 1 | integer 0–1 | Additional workflow budget |
 
-The shorter rows list default and range/policy; all keys are validated by the same Settings factory.
+All listed keys are validated by the same Settings factory.
 
 ## 3. Execution and recovery
 

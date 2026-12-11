@@ -11,7 +11,7 @@ The suite verifies behavior without relying on an available university model. Na
 | Planning and review | test_validation.py, test_planning_analysis.py, test_planning_tools.py, test_critic.py, test_revision_quality.py, test_risks.py |
 | Retrieval and imports | test_rag.py, test_rag_integration.py, test_corpus_import.py, test_retrieval_boundaries.py |
 | Lifecycle and failure | test_provider_transport.py, test_run_manager.py, test_auto_recovery.py, test_clarification.py |
-| Journal and inspection | test_journal.py, test_journal_capture.py, test_inspection.py |
+| Journal and inspection | test_journal.py, test_journal_capture.py, test_inspection.py, test_storage_safety.py, test_data_contracts.py |
 | Projects and scoped MCP | test_memory.py, test_mcp_stdio.py, test_project_read.py, test_project_save.py, test_project_workspace.py |
 | Local HTTP/UI security | test_http_admission.py, test_web_api.py, test_web_frontend.py, test_frontend_boundary.py |
 | Docker/demo | test_container_launcher.py, test_docker_start.py, test_demo_bootstrap.py, test_verify_demo_seed.py, test_demo_readback.py |

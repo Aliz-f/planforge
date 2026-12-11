@@ -7,7 +7,7 @@ from planforge.inspection import JournalView
 from test_schemas import sample
 
 
-class PreWeb2AuditTests(unittest.TestCase):
+class DataContractTests(unittest.TestCase):
     def test_model_and_mcp_json_reject_nonfinite_and_nonunicode(self):
         for text in ('{"x":1e999}', '{"x":"\\ud800"}', '{"x":1,"x":2}'):
             with self.subTest(text=text):
