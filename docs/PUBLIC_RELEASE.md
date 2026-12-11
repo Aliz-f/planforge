@@ -81,7 +81,7 @@ git pull --ff-only origin main
 git status --short
 sha=$(git rev-parse HEAD)
 gh release view v0.1.0 --repo Aliz-f/planforge
-git archive --format=zip --prefix=planforge-v0.1.0/ \\
+git archive --format=zip --prefix=planforge-v0.1.0/ \
   --output=/tmp/planforge-v0.1.0.zip "$sha"
 sha256sum /tmp/planforge-v0.1.0.zip
 ~~~
