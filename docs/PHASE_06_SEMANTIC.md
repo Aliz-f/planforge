@@ -1,0 +1,102 @@
+# Phase 06.4 — Semantic evaluation (in progress)
+
+E02 remains inconclusive after three provider timeouts; do not retry. Separate historical provider/model/corpus results, new offline deterministic retrieval and new managed live runs. No new demo generation, original DB access, fabricated human labels or unsupported model-quality claims.
+
+## E08/E09 retrieval evaluation
+
+Existing benchmark v1, 40 fixed document-anchor queries, four negative probes. PHASE_02.md records the following actual historical measurements (not rerun here).
+
+| Metric | Curated baseline | Expanded imported corpus |
+|---|---:|---:|
+| Documents | 15 | 748 |
+| Chunks | 45 | 11942 |
+| Anchor hits at k=5 | 15/40 | 36/40 |
+| Hit@5 | 37.5% | 90% |
+| MRR@5 | 0.3625 | 0.750833 |
+| Top-1 anchor hits | 14 | 27 |
+| p50 query ms | 0.012 | 1.819 |
+| p95 query ms | 0.018 | 6.255 |
+| Build seconds | 0.004 | 1.796 |
+
+Expanded corpus improved anchor hits by 21 net (23 gained, 2 regressed), +52.5 percentage points. Q06, Q08, Q10, Q34 missed; chocolate cake returned one expanded hit. These are historical observations, not current reruns, exhaustive recall, semantic entailment, or statistically independent quality samples. Do not equate exact source membership with support for a claim. Most expanded content is not packaged in Docker.
+
+New offline command uses actual existing retriever, no .env or provider or import required:
+```bash
+uv run --locked --offline python -m scripts.evaluate_retrieval --curated-only --top-k 3
+uv run --locked --offline python -m scripts.evaluate_retrieval --curated-only --top-k 5
+```
+Report all 40 original cases, and separately the subset whose original labels include at least one curated document; do not replace the full denominator. Report benchmark SHA-256, exact checkout, corpus inventory, p50/p95, build and negative result IDs. k=3 corresponds to default runtime top-k; k=5 permits historical comparison. The existing full verified-import command remains unchanged in scope; no new import required. CI tests exercise both k values and emit PHASE06_CURATED metrics from tracked files; exact candidate CI pending. No new measured values claimed yet.
+
+## Historical semantic limitations and reference checks
+
+These are documented historical findings, not newly scored raw records or actual PlanForge vulnerabilities.
+
+| Source | Observed concern | Review criterion |
+|---|---|---|
+| PHASE_02.md live retrieval | JWT verification/key management citation did not establish object ownership authorization | Distinguish authentication, token verification and resource authorization |
+| PHASE_02.md live retrieval | Combined query missed direct Compose health guidance; cited startup/restart text did not establish health check | Cite claim-specific evidence or mark unsupported |
+| PHASE_02.md live plan | Planning instruction incorrectly became an optional product requirement; deferred | Preserve product scope; keep planning instructions separate |
+| PHASE_02.md live plan | Missing explicit /health implementation, insufficient T8 prerequisites, auth/persistence ordering concerns | Concrete implementation tasks and prerequisites |
+| PHASE_03.md continuation | 60h total with no contingency, approving Critic noted minor concern | Reserve and estimate rationale; not empirical accuracy |
+| PHASE_05.md Support Desk history | R2 optional buffer removal and documentation estimate reduction; R4 acceptance criteria shortening | Compare exact prior requirement/task/criteria semantics; not just identity/hash integrity |
+
+Historical expanded native RAG run: 28/30h, 50.671s, 11 logical model turns and HTTP200 requests, 6/6 native calls, 50495 reported tokens, exact three source memberships and approving Critic verified in PHASE_02.md. Those measurements belong to historical provider/corpus; no transfer to replacement model. Recorded semantic concerns despite approval illustrate why validation is not human quality assessment. Do not label every concern a major defect or compute precision/recall without independent human review and matched candidate/finding sets.
+
+Historical demo record: DEMO_SAMPLES.md owner generation 14 accepted Critic-approved plans / 16 final-batch planning attempts (one timeout, one incomplete), 10 additive transitions, 19 immutable snapshots, 35 journals verified. These are selected demonstration records, not an unbiased evaluation sample. No new raw seed access or regeneration. E10 owner independently checks Support Desk R1–R5 using existing reviewed local exports; compare mandatory coverage, stack/pattern, task estimates, criteria and rationale across revisions; report defect IDs, exact revision/task, severity and explanation, without raw exports. No human scores yet.
+
+## E01 feasible control — next live attempt only
+
+Use exactly case E01 input from EVALUATION_CASES.md, 40h, Critic off, no interactive or selected project, selected model jwwqblcgkizlhxjjbkcp, Chat Completions, original 180s run / 45s attempt / 2 provider retries, auto recovery off. Freeze actual nonsecret settings and corpus inventory; do not change between pair members. This counts as the first planned E01 pair member, not extra success-seeking retry. If provider timeout occurs, preserve result and stop further live study pending reviewed justification. If complete, independently assess using reference rubric; do not infer quality from validation.
+
+Before seeing E01 output, owner independently confirms or corrects these proposed reference anchors: solo/local constraint; login; password hashing; per-user create/read/update/delete; negative authorization tests; SQLite; documentation. Candidate-specific notes: distinguish authentication from authorization, ensure password hash not plaintext, test access denial for other users, local setup and test prerequisites; simple architecture is desirable, no new cloud/microservices mandate. Treat 40h as available effort, not an empirical estimate. Owner supplies independent atomic labels and severity criteria before output review; proposed anchors are AI-assisted, not verified human labels.
+
+From repo root after exact CI succeeds and reference confirmed:
+```bash
+(
+  set -e
+  umask 077
+  git rev-parse HEAD
+  work=$(mktemp -d "$PWD/data/p06-live-XXXXXXXX")
+  export PLANFORGE_DB_PATH="$work/project.sqlite3"
+  export PLANFORGE_JOURNAL_DB_PATH="$work/execution.sqlite3"
+  export LEHMUS_MODEL=jwwqblcgkizlhxjjbkcp
+  export LEHMUS_API_MODE=chat_completions
+  export PLANFORGE_RUN_TIMEOUT_SECONDS=180
+  export PLANFORGE_PROVIDER_ATTEMPT_TIMEOUT_SECONDS=45
+  export PLANFORGE_MAX_PROVIDER_RETRIES=2
+  export PLANFORGE_AUTO_RETRY_RUN=false
+  export PLANFORGE_JOURNAL_MODE=detailed
+  printf 'Private directory: %s\n' "$work"
+  uv run --locked --offline python - <<'PY'
+from planforge.config import load_settings
+from planforge.rag import KnowledgeRetriever
+s = load_settings()
+for name in ("model","api_mode","run_timeout_seconds",
+             "provider_attempt_timeout_seconds","max_provider_retries",
+             "max_tool_calls","max_model_turns","max_revisions",
+             "rag_top_k","auto_retry_run","journal_mode"):
+    print(f"{name}={getattr(s,name)}")
+print("corpus_statistics=", KnowledgeRetriever.from_settings(s).statistics)
+PY
+  exit_code=0
+  uv run --locked python -m planforge.cli \
+    --request 'Plan a solo local task manager: login, password hashing, per-user CRUD, negative authorization tests, SQLite, documentation.' \
+    --capacity-hours 40 --format json --output "$work/E01.json" \
+    > "$work/E01.stdout" 2> "$work/E01.stderr" || exit_code=$?
+  printf 'E01 exit=%s\n' "$exit_code"
+  if test -f "$work/E01.json"; then
+    uv run --locked --offline python - "$work/E01.json" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    result = json.load(f)
+print("status=",result.get("status"))
+print("validation=", {k:v for k,v in (result.get("validation") or {}).items()
+                      if k in {"valid","total_hours","capacity_hours"}})
+for k in ("requirements","tasks","deferred_requirements","knowledge_sources"):
+    print(k+"_count=",len(result.get(k) or []))
+PY
+  fi
+)
+```
+
+Record safe exit, status, counts, validation and actual journal metrics. Review error reason privately, share sanitized categories only. No raw journals or credentials. If E01 completes, do not repeat it; later paired Critic on uses exact same input/capacity/model/corpus/settings and candidate commit, subject to owner review. Independent candidate scoring, finding matching, E06/E07 and E10 assessment pending. No issue closure.

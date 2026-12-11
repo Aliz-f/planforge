@@ -126,3 +126,6 @@ See [cases and rubric](EVALUATION_CASES.md), [integration/security coverage](PHA
 
 
 E02 managed live evaluation: 0/3 accepted plans; two baseline attempts and one extended diagnostic all provider timeouts. Semantic result inconclusive, not a feasibility verdict. See [actual records](PHASE_06.md#e02-actual-managed-attempts--2026-12-11). No additional E02 without reviewed justification.
+
+
+Phase 06.4 starts with [historical and retrieval review](PHASE_06_SEMANTIC.md). The new curated-only command keeps all 40 anchor cases and separately reports the pre-existing curated-anchor subset, at k=3 and k=5. No new import, label change or inference. New CI measurement pending; historical expanded measurements remain separate.

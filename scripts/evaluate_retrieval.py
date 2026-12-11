@@ -1,5 +1,6 @@
 """Offline local corpus benchmark; no model, credentials or provider calls."""
 import argparse
+import hashlib
 import json
 import math
 from statistics import median
@@ -59,16 +60,47 @@ def run(root, dataset, top_k):
             "baseline":baseline,"expanded":full}
 
 
+def run_curated(root, dataset, top_k):
+    """Measure only bundled documents, even if an imported corpus is installed."""
+    t = perf_counter()
+    curated = KnowledgeRetriever.from_directory(root, include_imported=False)
+    build = perf_counter()-t
+    baseline = {"statistics":curated.statistics,"index_build_seconds":round(build,3),
+                **evaluate(curated,dataset,top_k)}
+    eligible_ids = {case["id"] for case in dataset["cases"] if case["curated"]}
+    eligible = [row for row in baseline["rows"] if row["id"] in eligible_ids]
+    n = len(eligible)
+    return {
+        "measurement": "Local deterministic TF-IDF; document-anchor hit rate/MRR, not exhaustive recall or semantic accuracy.",
+        "mode": "curated_only",
+        "baseline": baseline,
+        "curated_anchor_subset": {
+            "cases": n,
+            "anchor_hits": sum(row["hit"] for row in eligible),
+            "anchor_hit_rate": sum(row["hit"] for row in eligible)/n if n else None,
+            "anchor_mrr": sum(1/row["first_anchor_rank"] if row["hit"] else 0
+                              for row in eligible)/n if n else None,
+        },
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--top-k",type=int,choices=range(1,11),default=5)
+    parser.add_argument("--curated-only", action="store_true",
+                        help="Measure the tracked curated corpus; no import verification or import required.")
     args = parser.parse_args()
     root = ROOT/"knowledge_base"
-    manifest = read_manifest()
-    inventory = verify_import(manifest,root)
-    dataset = json.loads(BENCHMARK.read_text(encoding="utf-8"))
-    report = run(root,dataset,args.top_k)
-    report["inventory"] = inventory
+    raw = BENCHMARK.read_bytes()
+    dataset = json.loads(raw)
+    if args.curated_only:
+        report = run_curated(root,dataset,args.top_k)
+    else:
+        manifest = read_manifest()
+        inventory = verify_import(manifest,root)
+        report = run(root,dataset,args.top_k)
+        report["inventory"] = inventory
+    report["dataset_sha256"] = hashlib.sha256(raw).hexdigest()
     report["dataset_version"] = dataset["version"]
     report["dataset_description"] = dataset["description"]
     print(json.dumps(report,indent=2,ensure_ascii=False,allow_nan=False))
