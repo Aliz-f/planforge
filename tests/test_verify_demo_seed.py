@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts.verify_demo_seed import (
+from planforge.demo_seed import (
     EXPECTED, SEED_FILES, checked_sources, discover, read_manifest, raw_review,
     verify_seed, verify_recorded_plan,
 )
@@ -72,7 +72,7 @@ class DemoSeedVerificationTests(unittest.TestCase):
                 self.assertEqual(supplied, manifest)
                 (folder / SEED_FILES[0]).write_bytes(b"changed copy only")
                 return {"projects": 5}
-            with patch("scripts.verify_demo_seed.verify_staged", side_effect=check_copy):
+            with patch("planforge.demo_seed.verify_staged", side_effect=check_copy):
                 result = verify_seed(source)
             self.assertTrue(result["source_unchanged"])
             self.assertFalse(result["redistribution_approved"])
@@ -100,7 +100,7 @@ class DemoSeedVerificationTests(unittest.TestCase):
                     "payload": {"knowledge_sources": []}}
         planning = {"run": row, "artifacts": [artifact], "events": []}
         evidence = {"critic_approved": True, "native_rag_observed": False}
-        with patch("scripts.verify_demo_seed.verify_saved",
+        with patch("planforge.demo_seed.verify_saved",
                    return_value={"critic_approved": True}) as checked:
             self.assertEqual(verify_recorded_plan({}, planning, {}, evidence, model="test"), evidence)
             checked.assert_called_once_with({}, artifact["payload"], planning, {}, critic=True, rag=False)
