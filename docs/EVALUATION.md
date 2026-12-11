@@ -123,3 +123,6 @@ See [PHASE_06.md](PHASE_06.md) for current evaluation gates. No new provider exe
 ## Phase 06 staged evaluation
 
 See [cases and rubric](EVALUATION_CASES.md), [integration/security coverage](PHASE_06_SECURITY.md) and [owner live runbook](PHASE_06_LIVE.md). New cases/metrics are proposed, human labels and real runs pending. Do not treat functional CI as semantic scores.
+
+
+E02 managed live evaluation: 0/3 accepted plans; two baseline attempts and one extended diagnostic all provider timeouts. Semantic result inconclusive, not a feasibility verdict. See [actual records](PHASE_06.md#e02-actual-managed-attempts--2026-12-11). No additional E02 without reviewed justification.

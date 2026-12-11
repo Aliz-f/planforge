@@ -1,6 +1,6 @@
 # Phase 06.3 — Owner-local live acceptance (#3, #13)
 
-Status: normal native smoke passed on three replacement models (see evidence below); selected default change pending exact CI. E02 not run. Prior native Chat Completions diagnostics passed; Responses continuation failed HTTP 501. No fallback or mode change. Use existing private Lehmus key and university network/VPN. Do not copy .env, environment, raw provider errors or raw journals into chat/Git. Do not use the original demo or default data workspace.
+Status: normal native smoke passed on three replacement models; exact replacement candidate CI passed. E02 attempted three times, all provider timeouts; semantic gate inconclusive. Do not execute E02 again without explicit review. See PHASE_06.md for actual evidence. Prior native Chat Completions diagnostics passed; Responses continuation failed HTTP 501. No fallback or mode change. Use existing private Lehmus key and university network/VPN. Do not copy .env, environment, raw provider errors or raw journals into chat/Git. Do not use the original demo or default data workspace.
 
 ## 1. Checkout and normal smoke
 
@@ -22,7 +22,7 @@ Record actual Python/framework/model/mode lines and three actual PASS lines: tex
 
 ## 2. Disposable workspace and difficult scope
 
-Owner first confirms E02 reference in EVALUATION_CASES.md (one hour cannot plausibly implement all explicit musts). This uses the actual CLI and native orchestration, not a demo generator. Run in Bash from repository root in a subshell, keeping its private directory for local inspection:
+Historical reproducibility procedure only; E02 attempt budget exhausted. Before any explicitly approved future execution, owner first confirms E02 reference in EVALUATION_CASES.md (one hour cannot plausibly implement all explicit musts). This uses the actual CLI and native orchestration, not a demo generator. Run in Bash from repository root in a subshell, keeping its private directory for local inspection:
 
 ```bash
 (
@@ -50,12 +50,12 @@ for name in ("model", "api_mode", "run_timeout_seconds",
     print(f"{name}={getattr(s, name)}")
 print("corpus_statistics=", KnowledgeRetriever.from_settings(s).statistics)
 PY
-  status=0
+  exit_code=0
   uv run --locked python -m planforge.cli \
     --request 'Plan a production-quality multi-tenant payments and inventory application, with tested tenant isolation, payment reconciliation, audit logs, disaster recovery and documented deployment. All are mandatory; no deferrals or mocked substitutes.' \
     --capacity-hours 1 --format json --output "$work/E02.json" \
-    > "$work/E02.stdout" 2> "$work/E02.stderr" || status=$?
-  printf 'E02 exit=%s\n' "$status"
+    > "$work/E02.stdout" 2> "$work/E02.stderr" || exit_code=$?
+  printf 'E02 exit=%s\n' "$exit_code"
   if test -f "$work/E02.json"; then
     uv run --locked --offline python - "$work/E02.json" <<'PY'
 import json, sys
@@ -99,11 +99,14 @@ Use E01/E06/E07 matched runs as part of 06.4 (same exact commit/corpus/capacity/
 - Confirm isolated workspace; no save or original data change.
 - Reference labels approved by human before scoring; actual scores pending 06.4.
 
-Smoke functional evidence recorded; E02 and exact new candidate CI pending. No claim that all 06.3 passed yet.
+Smoke functional evidence recorded; replacement candidate CI passed. E02 attempted but inconclusive; no claim that all 06.3 passed.
 
 
 ## Actual normal smoke evidence / ADR-082
 
-Owner-reported live normal smoke (2026-12-11, Python 3.12.13, agent-framework 1.26.0, uv 0.13.13 previously reported, Chat Completions): former model azsydsttjnlbfjbgqnwd text HTTP 404, zero callbacks, exit 1; authenticated /models HTTP 200, former ID absent. Qwen3.8-27B text PASS then total timeout, exit 1; Qwen3.8-Flash-Next-NVFP4 text/function-result PASS then total timeout, exit 1 on two reported attempts. Muse-Glimmer-30B-NVFP4 all three PASS, exit 0, 103.73s; jwwqblcgkizlhxjjbkcp all three PASS, exit 0, 27.853s; ctraxdkjuwfrlivzrhgt all three PASS, exit 0, 29.839s. Owner effective run timeout 180s, provider attempt timeout 45s, retries 2. Standalone smoke shares total timeout, does not exercise managed per-attempt policy. Branch shown feat/p06-evaluation; exact local SHA not supplied. Select jwwqblcgkizlhxjjbkcp as provisional default based on shortest observed successful smoke, not statistical speed or semantic superiority. Other passing IDs are manual alternatives only; no automatic fallback. Historical GPT OSS evidence remains attributed to original model. No further smoke required merely to repeat this success; managed E02 and later matched evaluation pending.
+Owner-reported live normal smoke (2026-12-11, Python 3.12.13, agent-framework 1.26.0, uv 0.13.13 previously reported, Chat Completions): former model azsydsttjnlbfjbgqnwd text HTTP 404, zero callbacks, exit 1; authenticated /models HTTP 200, former ID absent. Qwen3.8-27B text PASS then total timeout, exit 1; Qwen3.8-Flash-Next-NVFP4 text/function-result PASS then total timeout, exit 1 on two reported attempts. Muse-Glimmer-30B-NVFP4 all three PASS, exit 0, 103.73s; jwwqblcgkizlhxjjbkcp all three PASS, exit 0, 27.853s; ctraxdkjuwfrlivzrhgt all three PASS, exit 0, 29.839s. Owner effective run timeout 180s, provider attempt timeout 45s, retries 2. Standalone smoke shares total timeout, does not exercise managed per-attempt policy. Branch shown feat/p06-evaluation; exact local SHA not supplied. Select jwwqblcgkizlhxjjbkcp as provisional default based on shortest observed successful smoke, not statistical speed or semantic superiority. Other passing IDs are manual alternatives only; no automatic fallback. Historical GPT OSS evidence remains attributed to original model. No further smoke required merely to repeat this success; see PHASE_06.md for subsequent managed E02 failures.
 
-The first command section is now a reproducibility reference, not a required duplicate smoke. For next acceptance use section 2 after exact candidate CI and explicit reference confirmation. Existing .env values override Python defaults; change only LEHMUS_MODEL locally if desired, without sharing the file. The section 2 explicit shell override is sufficient for evaluation.
+The first command section is now a reproducibility reference, not a required duplicate smoke. Section 2 is retained as historical reproducibility only; stop additional E02 attempts. Existing .env values override Python defaults; change only LEHMUS_MODEL locally if desired, without sharing the file. The section 2 explicit shell override is sufficient for evaluation.
+
+
+See [actual E02 evidence](PHASE_06.md#e02-actual-managed-attempts--2026-12-11). Do not increase limits or switch models again for E02 without reviewed justification. The 300/90 diagnostic did not pass. Use existing private SQLite records for remaining metrics, without new model calls.

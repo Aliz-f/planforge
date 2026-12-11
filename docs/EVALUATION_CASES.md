@@ -40,3 +40,8 @@ Metrics: weighted score = sum(weight * score/2)/sum(applicable weights)*100; ref
 ## Evidence worksheet (unfilled)
 
 Record case ID, attempt number, timestamp, commit, provider/model/mode, Python/framework/uv, corpus inventory, capacity, flags, configured limits, actual status and exit, run ID (sanitized), observed agents/tools, validation and native review, scope optimization artifact or null, latency (run versus session), actual reported token usage or null plus coverage, errors/omissions, human scores and defect IDs, source IDs/claim entailment, limitations. Raw journals stay local. Keep original history read-only. Report only owner-reviewed sanitized summaries; no new generated sample archive.
+
+
+### E02 execution deviation (2026-12-11)
+
+Original planned one E02 attempt expanded to a second baseline attempt with alternate smoke-verified model and one explicitly separate longer-timeout diagnostic to investigate provider latency. All three failed with provider_attempt_timeout; record all, no further attempts planned. No human quality labels fabricated; reference review remains separate. See PHASE_06.md. Before proceeding with live paired runs, agree fixed settings; a feasible E01 control counts as planned first member if settings match. Offline/historical analyses do not depend on provider recovery.
