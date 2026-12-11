@@ -19,7 +19,7 @@ PlanForge is a local workspace for planning software before implementation. Desc
     - [2.1.1. Run without samples — normal workspace](#section-2-1-1)
     - [2.1.2. Run with samples — demo workspace](#section-2-1-2)
       - [2.1.2.1. Sample project inventory](#section-2-1-2-1)
-    - [2.1.3. Stop the normal workspace](#section-2-1-3)
+    - [2.1.3. Stop or switch workspaces](#section-2-1-3)
   - [2.2. Native installation](#section-2-2)
 - [3. Configuration](#section-3)
   - [3.1. Provider credentials and model](#section-3-1)
@@ -102,51 +102,99 @@ PlanForge is a local workspace for planning software before implementation. Desc
 
 ### 2.1. Docker installation
 
-Requirements: Docker Engine 28 or later, Docker Compose v2 with --wait support, a trusted local Linux/POSIX environment. The first build needs access to pinned base images and dependencies.
+Choose how you want to use PlanForge. Both modes use the same application release; only the initial data differs.
+
+| Mode | Best for | Startup command |
+|---|---|---|
+| [Without samples](#section-2-1-1) | Start your own projects in an empty workspace | `bash start.sh` |
+| [With samples](#section-2-1-2) | Explore existing projects, plans and agent executions | `LEHMUS_API_KEY= bash start.sh --demo` |
+
+**Step 1 — Download the application (once for either mode).**
+
+Download **Source code (zip)** from [PlanForge v0.1.0](https://github.com/Aliz-f/planforge/releases/tag/v0.1.0), extract it under your home directory and open a terminal in the extracted folder (the folder containing `start.sh`).
+
+Alternatively, clone the same released version:
 
 ~~~bash
-git clone https://github.com/Aliz-f/planforge.git
+git clone --branch v0.1.0 https://github.com/Aliz-f/planforge.git
 cd planforge
+~~~
+
+Both releases are currently private; sign in with an authorized GitHub account to download or clone them.
+
+**Step 2 — Check prerequisites and prepare configuration.**
+
+Use a trusted local Linux/POSIX machine with Docker Engine 28+ and Docker Compose v2 with `--wait` support. Ensure Docker is running and accessible to your user. The first build requires internet access to base images and dependencies.
+
+~~~bash
+docker --version
+docker compose version
 test -f .env || cp .env.example .env
 ~~~
 
-Choose normal or demo mode below. After startup, open the printed address (usually http://127.0.0.1:8501). The launcher builds the image, starts the container and waits until the application is ready. Use `bash start.sh --no-build` to reuse an existing image. The service is available only on your own machine. Until the source is published, cloning requires authorized repository access.
-
-You can create empty projects and inspect existing saved data without a model key. To generate a real plan, configure Lehmus and connect to the University of Oulu network/VPN.
+Continue with **one** of the options below. The launcher builds the image, starts the service and prints the browser address (usually http://127.0.0.1:8501). It binds only to localhost.
 
 <a name="section-2-1-1"></a>
 <a name="run-without-samples--normal-workspace"></a>
 
 #### 2.1.1. Run without samples — normal workspace
 
+**Step 3 — Configure live planning (optional).** To generate new plans, edit your local `.env` and set `LEHMUS_API_KEY` to your own valid key. Connect to the University of Oulu network/VPN. See [provider configuration](#section-3-1). Never commit the key. If you only want to open the interface or create empty projects, leave the key blank.
+
+**Step 4 — Start PlanForge.**
+
 ~~~bash
 bash start.sh
 ~~~
 
-A fresh normal volume starts empty, ready for your own projects. A later launch reopens the existing normal volume rather than resetting it. No sample seed is required. This is the recommended mode for everyday use and for a fresh clone.
+Open the address printed by the launcher (default: http://127.0.0.1:8501). A new normal workspace starts empty. Subsequent launches reopen your existing projects. No sample download, host Python or ACL tooling is required for normal Docker mode.
 
 <a name="section-2-1-2"></a>
 <a name="run-with-samples--demo-workspace"></a>
 
 #### 2.1.2. Run with samples — demo workspace
 
-The demo mode opens the five recorded sample projects, including their saved plans and execution history. It uses a separate Docker volume, not your normal workspace.
+Explore five recorded projects, including their saved plans and agent execution history. You do not need an LLM API key to browse these records.
+
+**Step 3 — Prepare the demo prerequisites.** In addition to Docker, install host Python 3.11+ and the Linux `acl` package (provides `setfacl` for standard rootful Docker). Check that they are available:
 
 ~~~bash
-# Stop normal mode first if both use port 8501
-docker compose -p planforge -f compose.yml stop
+python3 --version
+command -v setfacl
+~~~
 
-# Start with samples (no API key needed for historical browsing)
+**Step 4 — Choose how to obtain the sample data.**
+
+**Option A: Automatic download (recommended).** The launcher retrieves the fixed sample archive from [PlanForge Demo Samples](https://github.com/Aliz-f/planforge/releases/tag/demo-samples-v1) if it is not already available locally. While the repository is private, install GitHub CLI and authenticate an account with repository access:
+
+~~~bash
+gh auth login
+~~~
+
+**Option B: Manual download (if automatic retrieval is unavailable).** Download these two assets from the [sample release](https://github.com/Aliz-f/planforge/releases/tag/demo-samples-v1):
+
+- `planforge-demo-seed.tar.gz`
+- `planforge-demo-seed.tar.gz.sha256`
+
+Create the `data/` directory in the application folder if needed, place both files there and verify the checksum:
+
+~~~bash
+mkdir -p data
+# Place both downloaded files in data/ before running this check.
+(cd data && sha256sum --check planforge-demo-seed.tar.gz.sha256)
+~~~
+
+Keep the original filenames and do not extract or regenerate the archive. If verification fails, stop and obtain the exact original asset.
+
+**Step 5 — Start the demo.** If normal mode is already running on the same port, stop it first (see [stopping and switching modes](#section-2-1-3)).
+
+~~~bash
 LEHMUS_API_KEY= bash start.sh --demo
 ~~~
 
-Demo preparation needs host Python 3.11+ and Linux `setfacl` (the `acl` package for the usual rootful Docker UID mapping). It automatically chooses a previously prepared explicit seed, a verified local cache, the original archive at `data/planforge-demo-seed.tar.gz`, or the pinned GitHub Release asset `demo-samples-v1`. The exact archive and checksum are available to authorized readers in the [demo-samples-v1 release](https://github.com/Aliz-f/planforge/releases/tag/demo-samples-v1). While the repository is private, authenticate GitHub CLI (`gh auth login`) for automatic retrieval if public HTTPS access fails.
+Open the printed address (default: http://127.0.0.1:8501). The launcher verifies the pinned archive, manifest and database hashes, prepares a private read-only seed mount, and initializes a separate demo volume. No new plans are generated. Later launches reuse the verified cache and existing demo workspace.
 
-The launcher verifies the pinned archive and manifest SHA-256 values, extracts exactly three regular files, checks both database hashes and prepares a private read-only mount. The container independently verifies the seed before initializing a new demo volume. Later launches reuse the cache and existing volume. There is no model call or regeneration.
-
-The archive is intentionally not tracked in Git or baked into Docker. For offline use, place your authorized exact archive in `data/planforge-demo-seed.tar.gz` and use the same command. An existing `PLANFORGE_DEMO_SEED` environment or literal .env path remains supported. See [sample guide](docs/DEMO_SAMPLES.md) for permissions, [release guide](docs/PUBLIC_RELEASE.md) for the upload and privacy review.
-
-Omit the empty key override only if you intend to run new live planning with a valid local key and university network/VPN.
+To generate new plans in demo mode, configure a valid local provider key and network/VPN, then omit the empty key override. For custom Docker user mappings, explicit seed overrides or troubleshooting, see the [sample guide](docs/DEMO_SAMPLES.md). If Docker cannot see a temporary checkout path, use an extracted or cloned application folder under your home directory; do not create an empty seed folder to bypass verification.
 
 <a name="section-2-1-2-1"></a>
 <a name="what-is-included-in-the-sample-workspace"></a>
@@ -165,26 +213,24 @@ Every project also has its original empty revision 0. Together the reviewed seed
 
 Use Projects to inspect current or prior revisions and compare the changes; use Runs and Execution Studio to read actual recorded activity and metrics. The historical records cannot be saved again merely by opening them. Sample startup does not regenerate plans or call the provider.
 
-| Mode | Command | Compose project | Data |
-|---|---|---|---|
-| Without samples | `bash start.sh` | `planforge` | Fresh empty normal volume, or your existing projects |
-| With samples | `bash start.sh --demo` | `planforge-demo` | Automatic verified release/cache preparation; separate demo volume |
-
-Both support `--no-build` to reuse an existing image. Stop the demo using `docker compose -p planforge-demo -f compose.yml -f compose.demo.yml stop`. The default mount is `data/demo-auto-seed`; keep a custom `PLANFORGE_DEMO_SEED` configured for Compose commands. Neither mode should delete the other's data; never use `down --volumes` for routine shutdown.
-
 <a name="section-2-1-3"></a>
 <a name="stop-the-normal-workspace"></a>
 
-#### 2.1.3. Stop the normal workspace
+#### 2.1.3. Stop or switch workspaces
+
+Both modes use port 8501 by default, so stop the running mode before starting the other unless you configure different ports.
 
 ~~~bash
-# Stop the application but keep its data
+# Stop normal mode (without samples)
 docker compose -p planforge -f compose.yml stop
-# Remove containers/network but keep the named data volume
-docker compose -p planforge -f compose.yml down
+
+# Stop demo mode (with samples)
+docker compose -p planforge-demo -f compose.yml -f compose.demo.yml stop
 ~~~
 
-Do not use down --volumes on a workspace you want to keep. See [deployment and storage](docs/DEPLOYMENT.md).
+Run the chosen startup command again to resume that workspace. Both commands support `--no-build` to reuse an existing local image.
+
+Normal and demo modes use separate named Docker volumes. Stopping either mode preserves its data. A custom `PLANFORGE_DEMO_SEED` path must remain configured for demo Compose commands. Never use `down --volumes` for routine shutdown. See [deployment and storage](docs/DEPLOYMENT.md).
 
 <a name="section-2-2"></a>
 <a name="option-b--run-directly-on-your-computer"></a>
@@ -694,4 +740,4 @@ Local-only scope: PlanForge is not a public multi-user service, production authe
 
 ## 11. Public source and release
 
-The project is designed for public source distribution and local execution. Public visibility does not grant remote service access or a project license. A license and the complete Git/GitHub history, third-party notices, Figma assets and demo seed require owner review before publication. The sample archive is published within the private repository; the application release is tracked separately. See [GitHub Releases](https://github.com/Aliz-f/planforge/releases) for current availability and [public release checklist](docs/PUBLIC_RELEASE.md) for publication and reader workflows. The dated [evaluation record](docs/EVALUATION.md#8-pre-release-repository-verification) distinguishes verified source, owner-reported acceptance and unresolved privacy review. The original private demo is not a tracked database or a Docker image layer.
+The project is designed for public source distribution and local execution. Public visibility does not grant remote service access or a project license. A license and the complete Git/GitHub history, third-party notices, Figma assets and demo seed require owner review before publication. Both existing releases are published within the private repository: [v0.1.0](https://github.com/Aliz-f/planforge/releases/tag/v0.1.0) is the application and [demo-samples-v1](https://github.com/Aliz-f/planforge/releases/tag/demo-samples-v1) is the optional sample archive. See [GitHub Releases](https://github.com/Aliz-f/planforge/releases) for current availability and [public release checklist](docs/PUBLIC_RELEASE.md) for publication and reader workflows. The dated [evaluation record](docs/EVALUATION.md#8-pre-release-repository-verification) distinguishes verified source, owner-reported acceptance and unresolved privacy review. The original private demo is not a tracked database or a Docker image layer.
