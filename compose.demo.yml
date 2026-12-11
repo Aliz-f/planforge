@@ -1,4 +1,4 @@
-# Owner-local demo only. Never distribute the private seed in the image.
+# Verified optional demo data is mounted read-only, never baked into the image.
 # Use a distinct Compose project: -p planforge-demo
 services:
   planforge:
@@ -19,7 +19,7 @@ services:
     volumes:
       - demo_data:/app/data
       - type: bind
-        source: "${PLANFORGE_DEMO_SEED:?Set PLANFORGE_DEMO_SEED to the verified read-only seed copy}"
+        source: "${PLANFORGE_DEMO_SEED:?Run bash start.sh --demo or set PLANFORGE_DEMO_SEED to a verified seed}"
         target: /seed
         read_only: true
         bind:

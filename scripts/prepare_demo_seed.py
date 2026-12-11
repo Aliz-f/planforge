@@ -1,0 +1,195 @@
+"""Prepare the pinned optional demo release on the host; no model calls.
+
+The archive is optional release data, not a Git blob or an image layer.
+The container independently verifies the original manifest and DB evidence.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.error
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = "Aliz-f/planforge"
+TAG = "demo-samples-v1"
+ARCHIVE = "planforge-demo-seed.tar.gz"
+ARCHIVE_SHA256 = "856566a852b988a8043caf9d1c102de91bd948338331fb81b960396c8abbb357"
+MANIFEST_SHA256 = "c22f9e40e109eca6fb83dc51dab262dbba9062df839b13cdb937b82106161b61"
+URL = f"https://github.com/{REPO}/releases/download/{TAG}/{ARCHIVE}"
+NAMES = ("manifest.json", "project.sqlite3", "execution.sqlite3")
+MAX_ARCHIVE = 8 * 1024 * 1024
+MAX_MEMBER = 32 * 1024 * 1024
+
+
+class DemoError(RuntimeError):
+    pass
+
+
+def require(condition, message):
+    if not condition:
+        raise DemoError(message)
+
+
+def digest(path):
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def regular(path, limit):
+    info = path.lstat()
+    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+            and 0 < info.st_size <= limit, "Unsafe or oversized demo file")
+
+
+def verify_directory(path, manifest_pin):
+    require(path.is_dir() and path.resolve() == path, "Unsafe demo seed directory")
+    require({p.name for p in path.iterdir()} == set(NAMES), "Unexpected demo seed contents")
+    for name in NAMES:
+        regular(path / name, MAX_MEMBER)
+    require(digest(path / NAMES[0]) == manifest_pin, "Demo manifest checksum mismatch")
+    manifest = json.loads((path / NAMES[0]).read_text(encoding="utf-8"))
+    require(manifest.get("version") == 1 and manifest.get("status") == "complete"
+            and set(manifest["sha256"]) == set(NAMES[1:]), "Unexpected demo manifest")
+    for name in NAMES[1:]:
+        require(digest(path / name) == manifest["sha256"][name], "Demo database checksum mismatch")
+
+
+def extract_archive(archive, target, archive_pin, manifest_pin):
+    regular(archive, MAX_ARCHIVE)
+    require(digest(archive) == archive_pin, "Demo archive checksum mismatch")
+    seen = set()
+    with tarfile.open(archive, "r:gz") as source:
+        for member in source:
+            require(member.name in NAMES and member.name not in seen
+                    and member.isfile() and 0 < member.size <= MAX_MEMBER,
+                    "Unexpected, duplicate or unsafe demo archive member")
+            seen.add(member.name)
+            with source.extractfile(member) as inp, (target / member.name).open("xb") as out:
+                shutil.copyfileobj(inp, out, length=1024 * 1024)
+            (target / member.name).chmod(0o600)
+    require(seen == set(NAMES), "Missing demo archive members")
+    verify_directory(target, manifest_pin)
+
+
+def download(target):
+    # Public release works without authentication. A private repository can
+    # use the operator's already-authenticated gh CLI; never print its output.
+    try:
+        with urllib.request.urlopen(URL, timeout=30) as response, target.open("xb") as out:
+            count = 0
+            while chunk := response.read(64 * 1024):
+                count += len(chunk)
+                require(count <= MAX_ARCHIVE, "Demo download exceeds size limit")
+                out.write(chunk)
+        return
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError):
+        if target.exists():
+            target.unlink()
+    require(shutil.which("gh") is not None,
+            "Demo release unavailable. Publish the reviewed release or place its archive in data/")
+    result = subprocess.run(["gh", "release", "download", TAG, "--repo", REPO,
+                             "--pattern", ARCHIVE, "--dir", str(target.parent)],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+    require(result.returncode == 0 and target.is_file(),
+            "Demo release unavailable. Authenticate gh or place the archive in data/")
+
+
+def grant_read_access(path):
+    require(shutil.which("setfacl") is not None,
+            "Demo preparation requires setfacl (Linux acl package); use an explicit prepared seed otherwise")
+    # Only the actual mounted seed directory/files need container access.
+    # No world-readable files, chown, sudo or changes to the original archive.
+    subprocess.run(["setfacl", "-m", "u:10001:rx", str(path)], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["setfacl", "-m", "u:10001:r", *(str(path / n) for n in NAMES)], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def configured_seed(root):
+    value = os.environ.get("PLANFORGE_DEMO_SEED")
+    if value:
+        return value
+    # Support the old literal .env path without sourcing shell code or
+    # exposing other settings. Complex dotenv expressions must be exported.
+    dotenv = root / ".env"
+    if not dotenv.is_file():
+        return None
+    values = []
+    with dotenv.open(encoding="utf-8") as handle:
+        for line in handle:
+            match = re.match(r"^\s*(?:export\s+)?PLANFORGE_DEMO_SEED\s*=\s*(.*?)\s*$", line)
+            if match:
+                value = match[1]
+                if value.startswith(("'", '"')):
+                    require(len(value) >= 2 and value[-1] == value[0],
+                            "Export PLANFORGE_DEMO_SEED explicitly for complex dotenv values")
+                    value = value[1:-1]
+                require(not any(c in value for c in "$\x60\\#\n\r"),
+                        "Export PLANFORGE_DEMO_SEED explicitly for complex dotenv values")
+                values.append(value)
+    require(len(values) <= 1, "Duplicate PLANFORGE_DEMO_SEED in .env")
+    return values[0] if values and values[0] else None
+
+
+def prepare(root=ROOT, *, archive_pin=ARCHIVE_SHA256, manifest_pin=MANIFEST_SHA256,
+            fetch=download, grant=grant_read_access):
+    explicit = configured_seed(root)
+    if explicit:
+        path = (root / explicit).absolute()
+        require(path.is_dir() and path.resolve() == path, "Configured demo seed directory unavailable")
+        # Existing explicitly prepared seeds retain their old container gate.
+        return path
+    data = root / "data"
+    data.mkdir(mode=0o700, exist_ok=True)
+    require(data.is_dir() and data.resolve() == data, "Unsafe demo data directory")
+    cache = data / "demo-auto-seed"
+    if cache.exists() or cache.is_symlink():
+        verify_directory(cache, manifest_pin)
+        return cache
+    local = data / ARCHIVE
+    with tempfile.TemporaryDirectory(prefix=".demo-download-", dir=data) as tmp:
+        stage = Path(tmp)
+        archive = local
+        if not (local.exists() or local.is_symlink()):
+            archive = stage / ARCHIVE
+            fetch(archive)
+        extracted = stage / "seed"
+        extracted.mkdir(mode=0o700)
+        extract_archive(archive, extracted, archive_pin, manifest_pin)
+        grant(extracted)
+        # Another launcher may have installed the same cache. Never replace
+        # an existing nonempty directory or clean up another launcher's data.
+        try:
+            extracted.rename(cache)
+        except OSError:
+            if not cache.is_dir():
+                raise
+            verify_directory(cache, manifest_pin)
+        return cache
+
+
+def main():
+    os.umask(0o077)
+    try:
+        print(prepare())
+        return 0
+    except (DemoError, OSError, ValueError, KeyError, TypeError, tarfile.TarError,
+            subprocess.SubprocessError) as exc:
+        # Fixed messages only; do not dump dotenv, paths, response bodies or tokens.
+        print("Demo preparation failed:", str(exc) if isinstance(exc, DemoError)
+              else type(exc).__name__, file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -35,7 +35,7 @@ class DockerStartTests(unittest.TestCase):
             executable.chmod(0o700)
             trace = root / "trace.jsonl"
             env = {**os.environ, "PATH": str(root) + os.pathsep + os.environ["PATH"],
-                   "DOCKER_TEST_TRACE": str(trace), **overrides}
+                   "DOCKER_TEST_TRACE": str(trace), "PLANFORGE_DEMO_SEED": str(root), **overrides}
             result = subprocess.run(["bash", str(ROOT / "start.sh"), *args],
                                     cwd=root, env=env, capture_output=True, text=True, timeout=10)
             commands = [json.loads(line) for line in trace.read_text().splitlines()] if trace.exists() else []
