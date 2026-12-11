@@ -703,7 +703,7 @@ Use GitHub pull requests, locked dependencies and standard merge commits. No dir
 | CLI and sample inputs | [examples](examples/README.md) |
 | Requirements, architecture, config, contracts, data, deployment, security and evaluation | [docs](docs/README.md) |
 
-Local-only scope: PlanForge is not a public multi-user service, production authentication system or autonomous implementation agent. Keep credentials, raw journals, imported documents and private demo databases out of distributed source archives. See [security](docs/SECURITY.md).
+Local-only scope: PlanForge is not a public multi-user service, production authentication system or autonomous implementation agent. Keep credentials, raw journals, imported documents and mutable or extracted databases out of distributed source archives. Only the exact pinned demo archive and checksum are bundled. See [security](docs/SECURITY.md).
 
 ---
 
