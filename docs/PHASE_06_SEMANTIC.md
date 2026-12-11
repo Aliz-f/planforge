@@ -25,7 +25,7 @@ New offline command uses actual existing retriever, no .env or provider or impor
 uv run --locked --offline python -m scripts.evaluate_retrieval --curated-only --top-k 3
 uv run --locked --offline python -m scripts.evaluate_retrieval --curated-only --top-k 5
 ```
-Report all 40 original cases, and separately the subset whose original labels include at least one curated document; do not replace the full denominator. Report benchmark SHA-256, exact checkout, corpus inventory, p50/p95, build and negative result IDs. k=3 corresponds to default runtime top-k; k=5 permits historical comparison. The existing full verified-import command remains unchanged in scope; no new import required. CI tests exercise both k values and emit PHASE06_CURATED metrics from tracked files; exact candidate CI pending. No new measured values claimed yet.
+Report all 40 original cases, and separately the subset whose original labels include at least one curated document; do not replace the full denominator. Report benchmark SHA-256, exact checkout, corpus inventory, p50/p95, build and negative result IDs. k=3 corresponds to default runtime top-k; k=5 permits historical comparison. The existing full verified-import command remains unchanged in scope; no new import required. CI tests exercise both k values and emit PHASE06_CURATED metrics from tracked files; actual owner and CI measurements recorded below.
 
 ## Historical semantic limitations and reference checks
 
@@ -100,3 +100,23 @@ PY
 ```
 
 Record safe exit, status, counts, validation and actual journal metrics. Review error reason privately, share sanitized categories only. No raw journals or credentials. If E01 completes, do not repeat it; later paired Critic on uses exact same input/capacity/model/corpus/settings and candidate commit, subject to owner review. Independent candidate scoring, finding matching, E06/E07 and E10 assessment pending. No issue closure.
+
+
+## Actual curated retrieval results — 2026-12-11
+
+Owner-reported local runs and independent exact CI job [149879208700](https://github.com/Aliz-f/planforge/actions/runs/48754751281/job/149879208700) agree on corpus, dataset hash, hit/MRR and all missed/negative queries. CI checkout `f63e0c329069b04e68e88627e1a4c73c72184351`; owner benchmark output does not itself include local checkout SHA. Dataset SHA256 a51daa9f34e5023fb6ed07771e6d9c304e4d51024e28718c5c3faba7cb408c1e. Inventory 15 documents, 45 chunks, 13182 indexed bytes, 581 vocabulary, 1047 postings. Actual exact CI Python 530 tests passed (80.653s).
+
+| Metric | Owner k=3 | Owner k=5 | CI k=3 | CI k=5 |
+|---|---:|---:|---:|---:|
+| Anchor hits / all cases | 15/40 | 15/40 | 15/40 | 15/40 |
+| Hit@K | .375 | .375 | .375 | .375 |
+| MRR | .3625 | .3625 | .3625 | .3625 |
+| Eligible curated anchor hits | 15/17 | 15/17 | 15/17 | 15/17 |
+| Eligible Hit@K | .8823529412 | .8823529412 | .8823529412 | .8823529412 |
+| Eligible MRR | .8529411765 | .8529411765 | .8529411765 | .8529411765 |
+| Build seconds | .004 | .004 | .003 | .003 |
+| Query p50 ms | .012 | .013 | .009 | .009 |
+| Query p95 ms | .019 | .019 | .018 | .015 |
+| Negative probes returning hits | 0/4 | 0/4 | 0/4 | 0/4 |
+
+All 25 missed IDs at both k: Q07 Q09 Q10 Q11 Q13 Q14 Q15 Q16 Q17 Q18 Q19 Q20 Q21 Q22 Q27 Q28 Q29 Q30 Q31 Q32 Q33 Q34 Q35 Q36 Q38. Q33 (Python rotating logging handlers/context) and Q36 (OpenTelemetry distributed trace span parent context) are the only misses with curated anchors; other 23 have no labelled curated anchor. All four fixed negatives (nonsense, stopwords, whitespace, chocolate cake) returned zero. Same top-3/top-5 anchor results indicate no observed benefit from raising k on this fixed curated benchmark; no universal guarantee, no ranking threshold or runtime changes. Historical expanded 36/40 at k=5 remains separate and not rerun. Coverage gap and reference ranking are distinct; an unlabelled relevant result may exist, so no exhaustive recall/precision or semantic correctness inference. E09 curated measurement complete; expanded historical comparison only, independent content review and E08 claim entailment pending.
