@@ -53,7 +53,7 @@ cd planforge
 test -f .env || cp .env.example .env
 ~~~
 
-If the repository is private, use your authorized GitHub access. Choose one of the two launch modes below. After startup, open the address printed by the launcher (normally http://127.0.0.1:8501). The launcher builds the image, starts the service in the background and waits for readiness. To reuse an already built image, use bash start.sh --no-build. The application is intentionally available only on your machine.
+Clone the source repository (authorized access is required until it is published). Choose one of the two launch modes below. After startup, open the address printed by the launcher (normally http://127.0.0.1:8501). The launcher builds the image, starts the service in the background and waits for readiness. To reuse an already built image, use bash start.sh --no-build. The application is intentionally available only on your machine.
 
 You can create empty projects and inspect existing saved data without a model key. To generate a real plan, configure Lehmus and connect to the University of Oulu network/VPN.
 
@@ -67,7 +67,7 @@ A fresh normal volume starts empty, ready for your own projects. A later launch 
 
 #### Run with samples — demo workspace
 
-PlanForge also supports a separate Docker demo with five previously generated real sample projects and their history. To use it, you need an authorized local copy of the exact reviewed seed (`manifest.json`, `project.sqlite3`, `execution.sqlite3`). It is **not included in Git or the Docker image** and has not been cleared for redistribution. Do not expect demo mode to work with only a fresh clone. Follow the [demo seed setup](docs/DEMO_SAMPLES.md#owner-local-docker-demo) to verify and prepare the private read-only mount.
+PlanForge also supports a separate Docker demo with five previously generated real sample projects and their history. To use it, you need an authorized local copy of the exact reviewed seed (`manifest.json`, `project.sqlite3`, `execution.sqlite3`). It is **not included in Git or the Docker image** and has not been cleared for redistribution. Do not expect demo mode to work with only a fresh clone. A future reviewed sample asset can be distributed through [GitHub Releases](https://github.com/Aliz-f/planforge/releases); no approved sample download exists yet. See [release and sample packaging instructions](docs/PUBLIC_RELEASE.md). Follow the [demo seed setup](docs/DEMO_SAMPLES.md#owner-local-docker-demo) to verify and prepare the private read-only mount.
 
 ~~~bash
 # Stop the normal mode if it uses the same port
@@ -299,6 +299,8 @@ See [architecture and design rationale](docs/ARCHITECTURE.md) and [backend guide
 
 ### Complete agent specification
 
+For individual role walkthroughs, full input/output shapes, diagrams and worked examples, see the [detailed agent reference](docs/AGENT_REFERENCE.md).
+
 The table follows the eight fields in the course agent-specification template. Each agent is a native Microsoft Agent Framework agent with a distinct role and prompt. All use the configured Lehmus model; they are not four separate model providers.
 
 | Agent | Purpose / responsibility | Inputs | Success / stop criteria | Capabilities: tools, skills, MCP | External knowledge (e.g., RAG)? | Memory? | Guardrails? |
@@ -431,3 +433,8 @@ Use GitHub pull requests, locked dependencies and standard merge commits. No dir
 | Requirements, architecture, config, contracts, data, deployment, security and evaluation | [docs](docs/README.md) |
 
 Local-only scope: PlanForge is not a public multi-user service, production authentication system or autonomous implementation agent. Keep credentials, raw journals, imported documents and private demo databases out of distributed source archives. See [security](docs/SECURITY.md).
+
+
+## Public source and release
+
+The project is designed for public source distribution and local execution. Public visibility does not grant remote service access or a project license. A license and the complete Git/GitHub history, third-party notices, Figma assets and demo seed require owner review before publication. No public visibility change or demo release is claimed here. See [public release checklist](docs/PUBLIC_RELEASE.md) for the exact packaging, draft release and reader workflows. The original private demo is not a tracked database or a Docker image layer.

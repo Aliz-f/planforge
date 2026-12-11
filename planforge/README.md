@@ -92,3 +92,44 @@ uv run --locked --offline python -m compileall -q planforge scripts
 ~~~
 
 Shared proposal shapes, settings and API schema are contracts, not arbitrary JSON passed between modules. Preserve native acceptance, journal and write ownership when refactoring. See [contracts](../docs/CONTRACTS.md) and [API](api/README.md).
+
+---
+
+## 8. Backend data flow and module boundaries
+
+~~~mermaid
+flowchart LR
+    U["CLI / HTTP request"] --> W["Workspace"]
+    W --> R["RunManager"]
+    R --> O["Observed execution"]
+    O --> A["Native agents + runtime gates"]
+    A --> V["Schemas + graph validation"]
+    A --> K["Native local retrieval"]
+    O --> J[("JournalStore")]
+    W --> P["Project actions / scoped MCP"]
+    P --> D[("ProjectRepository")]
+    V --> E["Rendered result"]
+~~~
+
+| Boundary | Read first | Why it is separate |
+|---|---|---|
+| Request ownership | workspace.py, run_manager.py | One manager and bounded admission across interfaces |
+| Native roles | agents.py, runtime.py, orchestration.py | Keep actual provider behavior and tool receipts separate from deterministic checks |
+| Proposal correctness | schemas.py, validation.py | Pure checks without model calls or storage |
+| Effort/scope | planning_analysis.py, planning_tools.py | Reproducible graph arithmetic and bounded advice |
+| Observability | observed.py, journal_capture.py, journal_store.py | Capture actual outcomes and usage without granting acceptance |
+| Project authority | project_actions.py, mcp_contract.py, memory.py | Exact consent and immutable transactions |
+| Provider | provider.py, provider_transport.py | Separate logical turns from HTTP attempts and classify failure |
+
+### Example: dependency analysis
+
+For illustrative tasks T1=3h, T2=5h depending on T1, and T3=4h independent, total effort is 12h. The ideal unlimited-resource critical path is T1→T2=8h, not 12h. With 15h capacity the remaining effort is 3h; the calendar duration for one developer is not the critical path. Validation rejects unknown IDs, cycles and nonpositive estimates. It also checks coverage and total effort; a feasible schedule alone does not accept a plan.
+
+### Example: failure without fabricated output
+
+If the provider starts an HTTP response but fails to complete within the attempt deadline, the transport stops without replay. The observed runtime reports the classified failure and safe next action; final requirements/tasks may be empty even if intermediate events exist. Inspect the journal, not a guessed missing trace. A completed journal can describe a failed plan. This is intentionally different from a normal finished candidate.
+
+### Detailed role reference
+
+[Agent reference](../docs/AGENT_REFERENCE.md) explains every template field, role-specific input/output contracts, illustrative typed calls, review gates, memory and tool permissions. [Public release checklist](../docs/PUBLIC_RELEASE.md) explains distribution without changing the backend's local-only design.
+

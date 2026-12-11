@@ -46,6 +46,8 @@ The optional Critic is an evaluator–optimizer pattern: it receives the exact a
 
 ### Agent specifications and tool design
 
+Read the [detailed agent reference](AGENT_REFERENCE.md) for every template field, each role's responsibilities, exact tool contracts, invocation examples and shared guardrails.
+
 The [complete agent table](../README.md#complete-agent-specification) follows the eight fields of the course template. The [individual native tool tables](../README.md#tools-used-by-each-agent) explain each tool's exact model-facing input, purpose, output and guardrails. We deliberately expose only necessary capabilities to each role: the Architect alone can retrieve; the Planner alone can validate/publish through the application; the Supervisor coordinates and optionally reads the selected project; the Critic independently reviews with no direct tools. Project creation and saving are trusted host-only MCP operations. This separation limits both unsafe actions and unnecessary tool context.
 
 ### Trusted validation instead of trusting model text

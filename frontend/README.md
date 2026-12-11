@@ -114,3 +114,55 @@ npm run verify:production
 src/api/generated.ts comes from the committed [OpenAPI snapshot](../docs/openapi.json); regenerate with npm run generate:api only when the backend contract intentionally changes. From repository root, uv run --locked --offline python -m scripts.test_web_frontend_transport runs the isolated real HTTP test; use --compiled after building to exercise compiled serving. Keep current managers off conflicting ports. Actual Chromium checks, frontend tests and Docker integration are recorded in [evaluation](../docs/EVALUATION.md).
 
 See [API reference](../docs/WEB_API.md) and [security boundary](../docs/SECURITY.md).
+
+---
+
+## 6. UI state and data ownership
+
+~~~mermaid
+flowchart TD
+    L["Route and exact identity"] --> Q["Typed API client"]
+    Q --> H["HTTP reads / SSE"]
+    H --> A["Evidence accumulator"]
+    A --> V["View adapters"]
+    V --> S["Execution Studio / roadmap"]
+    U["Explicit user command"] --> I["Intent coordinator"]
+    I --> Q
+    Q --> R["Reconcile actual outcome"]
+    R --> S
+~~~
+
+The route selects an exact run/project/revision; typed projections translate records into readable components. This avoids inferring a plan from an unrelated run or replacing missing evidence with a fixture. The command coordinator handles admission separately from terminal results. Frontend state is a view of backend truth, not a second project database.
+
+| Screen question | Read or command | Correct user action |
+|---|---|---|
+| Where is my latest project? | Project library / exact latest read | Open its roadmap or choose continuation |
+| Is the model finished? | Run state + ordered events | Wait for terminal state; cancel only intentionally |
+| Can I save? | Server-projected live receipt/eligibility | Review and approve once |
+| Did a save succeed after disconnect? | Exact project revision and operation journal | Reconcile before another command |
+| Why are tokens missing? | Actual usage coverage | Treat unknown as unavailable, not zero |
+| Is this Figma/preview data real? | Design/preview labels | Use recorded journals for evidence |
+
+### Visual walkthrough: choosing what to inspect
+
+![Execution tools](../docs/images/execution-tools.png)
+
+Start with Overview, then inspect Tools and Changes if a result is incomplete or revised. Compare the actual source chunks with the architecture claim; a displayed citation is not proof of entailment. Inspect the task graph and total effort before saving.
+
+![Save view](../docs/images/save-plan.png)
+
+Export is a read operation; Save revision is an explicit host-authorized write. Historical runs are read-only even when their recorded plan is complete. A new accepted revision requires a new eligible live result.
+
+## 7. Build and troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| Browser cannot connect | Local API readiness, Vite proxy port, no competing owner |
+| API type mismatch | Regenerate only for intended schema change; verify committed types |
+| Missing production assets | npm ci and npm run build; launch backend with --serve-ui |
+| Duplicate clicks or uncertain save | Inspect current intent and actual records, never force replay |
+| No historical samples | Normal volume starts empty; authorized demo asset required |
+| Provider timeout | Read recorded safe reason; not a frontend layout failure |
+
+Public source distribution still requires a local backend; there is no hosted public API or frontend credential. See [deployment](../docs/DEPLOYMENT.md) and [public release](../docs/PUBLIC_RELEASE.md).
+

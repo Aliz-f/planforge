@@ -53,3 +53,35 @@ uv run --locked --offline python -m planforge.cli --request "Build a task manage
 ~~~
 
 Missing explicit capacity yields a controlled incomplete result without a provider call. To test real operational behavior offline, use the [test suite](../tests/README.md), not a live failing request. Fixed semantic evaluation inputs and reference methodology are in [evaluation cases](../docs/EVALUATION_CASES.md).
+
+---
+
+## Example progression through saved project revisions
+
+~~~mermaid
+flowchart LR
+    A["Revision 0: empty"] --> B["Revision 1: create/list tasks"]
+    B --> C["Revision 2: mandatory keyword search"]
+    C --> D["Compare exact snapshots"]
+~~~
+
+This is the Task manager sample's requested progression. It demonstrates how earlier requirements remain while new work is added. A real accepted revision still depends on actual model output and validation; the diagram is not a guarantee of success. The original seed additionally contains library, inventory and support-desk projects with longer revision histories.
+
+### Reading a result
+
+| Field / view | What to check |
+|---|---|
+| status | complete, incomplete, infeasible or error |
+| requirements | All explicit musts and optional scope recorded |
+| architecture | Selected design, rationale, alternatives and actual references |
+| tasks | IDs, dependencies, estimates and concrete acceptance criteria |
+| validation | Application-owned structural consistency and capacity |
+| critic_review | Exact optional review; not a guarantee |
+| reason / next_action | Truthful noncomplete explanation and suggested action |
+
+For a failed run, do not treat empty final arrays as proof no native work occurred. Inspect the diagnostic run. For a public user who has no provider access, offline tests and any separately approved demo release are the appropriate ways to inspect behavior.
+
+## Obtain samples (when published)
+
+The normal checkout works without private data. If a compatible reviewed sample release is later published, follow [public release download](../docs/PUBLIC_RELEASE.md#5-reader-workflow-after-an-approved-asset-is-published) and [demo setup](../docs/DEMO_SAMPLES.md). No downloadable asset is promised until it actually exists.
+

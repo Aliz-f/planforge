@@ -44,3 +44,38 @@ uv run --locked --offline python -m scripts.audit_repository
 uv run --locked --offline python -m scripts.export_web_openapi --check
 uv run --locked --offline python -m scripts.evaluate_retrieval --curated-only --top-k 3
 ~~~
+
+---
+
+## Operator workflow map
+
+~~~mermaid
+flowchart TD
+    A["Clean clone + locked install"] --> B["Repository audit and offline tests"]
+    B --> C["Build / schema / browser checks"]
+    B --> R["Curated retrieval benchmark"]
+    A --> I["Optional explicit knowledge import"]
+    I --> R
+    A --> S["Optional provider smoke (real calls)"]
+    A --> D["Existing reviewed sample"]
+    D --> V["Offline seed verifier"]
+    V --> M["Separate demo Docker workspace"]
+    M --> G["GET-only readback"]
+~~~
+
+| Goal | Command from repository root | Side effects |
+|---|---|---|
+| Inspect package hygiene | uv run --locked --offline python -m scripts.audit_repository | Reads tracked source and checks compile/shell syntax |
+| Verify API snapshot | uv run --locked --offline python -m scripts.export_web_openapi --check | Reads and compares generated contract |
+| Measure bundled retrieval | uv run --locked --offline python -m scripts.evaluate_retrieval --curated-only --top-k 3 | Local benchmark output only |
+| Verify an existing import | uv run --locked --offline python -m scripts.import_knowledge --check | Local inventory checks |
+| Verify existing samples | uv run --locked --offline python -m scripts.verify_demo_seed --seed PATH | Disposable private verification copies; source unchanged |
+| Compare running demo | uv run --locked --offline python -m scripts.verify_demo_readback --seed PATH | GET-only; requires original unmodified initialized demo |
+| Check launcher options | bash start.sh --help | Prints usage |
+
+Replace PATH with an actual authorized local seed. No real provider call is required for these checks. Do not confuse the CLI uv --offline dependency flag with an explicitly networked importer or smoke script.
+
+## Release and maintenance
+
+The public release workflow is intentionally manual: verify exact candidate, review historical content and sample privacy/licensing, package only approved files, attach to draft release and test download. See [public release](../docs/PUBLIC_RELEASE.md). The existing sample verifier does not approve redistribution or generate a new public-safe seed. Never upload raw diagnostic output in an issue. Keep all maintenance scripts operator-only.
+

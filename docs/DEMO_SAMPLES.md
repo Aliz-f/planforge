@@ -83,3 +83,8 @@ With the untouched original initialized demo running, this verifies exact identi
 ## Privacy and release
 
 Keep the original seed and copies local. Review actual content, residual database bytes, provider/course terms and source licensing before distributing any sample. Raw journals can contain sensitive data despite redaction. A new checkout still works with empty projects and the bundled corpus; see [examples](../examples/README.md). Historical generation details and manifest evidence are preserved in the [engineering archive](https://github.com/Aliz-f/planforge/tree/ef15c3154c67ec6fa7553ffe5a5cca5179278779/docs).
+
+
+## Optional distribution through GitHub Releases
+
+After explicit privacy, residual SQLite content, attribution, provider/course terms and redistribution review, package only the original manifest and two databases as a release asset plus checksum, not a Git commit or image layer. The current bootstrap pin must match the exact approved seed. If content must be sanitized, create a separately reviewed public-safe sample version with compatible verification rather than changing the original. [Public release checklist](PUBLIC_RELEASE.md) provides exact owner commands and the future reader download procedure. No public asset exists yet; normal mode requires none.

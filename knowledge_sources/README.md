@@ -15,7 +15,7 @@ This is the pinned **source inventory**, not the downloaded corpus. The 733 sele
 | OpenTelemetry docs | 50 | CC BY 4.0; code notice included |
 | Microsoft API Guidelines | 11 | CC BY 4.0 |
 
-Manifest entries are exact Git commits, document paths, Git blob IDs and sizes. These are selected repository snapshots; most are not pinned product releases. Paths are scoped to substantive technical documentation, excluding releases, installation marketing, most indexes and translations. The source inventory/license files were checked by ChatGPT via connected GitHub tools. Microsoft Architecture Center and AWS Well-Architected repository snapshots were not accessible through the connector and were not imported. Coverage is biased toward Python, security and container infrastructure; architecture patterns, frontend, non-Python stacks, requirements/estimation and broader databases need additional reviewed collections. No individual review of all files or semantic accuracy is claimed.
+Manifest entries are exact Git commits, document paths, Git blob IDs and sizes. These are selected repository snapshots; most are not pinned product releases. Paths are scoped to substantive technical documentation, excluding releases, installation marketing, most indexes and translations. The source inventory and upstream notices were checked during development. Microsoft Architecture Center and AWS Well-Architected snapshots were not imported. Coverage is biased toward Python, security and container infrastructure; architecture patterns, frontend, non-Python stacks, requirements/estimation and broader databases need additional reviewed collections. No individual review of all files or semantic accuracy is claimed.
 
 ## Setup
 
@@ -38,3 +38,33 @@ All retrieved content is untrusted data. The Architect's top_k, query and total 
 
 ### Import integrity checks
 Offline --check now compares the original unchanged notice bytes with the pinned Git object and verifies normalized Markdown source identity/URL against the manifest in addition to the local sidecar hash. Normalized prose checksums are generated locally, not independent signatures of upstream text; the filesystem and sidecar remain operator-owned. No re-download required for an intact snapshot. The evaluator uses exact source document identity, rather than a chunk-ID prefix heuristic, and includes actual negative result IDs, source URLs and scores. The earlier published benchmark remains historical evidence; later runs use the same fixed labels and ranking.
+
+---
+
+## How source importing differs from runtime RAG
+
+~~~mermaid
+flowchart TD
+    M["Pinned manifest + upstream notices"] --> D["Explicit operator HTTPS download"]
+    D --> V["Git blob, size, source and license checks"]
+    V --> N["Normalize headings and attribution"]
+    N --> S["Validate entire staged corpus"]
+    S --> A["Atomic installation into ignored imported/"]
+    A --> I["New local runtime index"]
+    I --> R["Architect search_knowledge"]
+~~~
+
+The operator controls source acquisition. The model cannot ask the importer to visit an arbitrary URL. A source change is a deliberate manifest review, not a dynamic web search. All normal planning uses local indexed text.
+
+| File / location | Role |
+|---|---|
+| Tracked manifest and notices | Frozen upstream source identity and terms |
+| knowledge_base/imported/ | Local ignored normalized documents and attribution sidecar |
+| scripts/import_knowledge.py | Explicit fetch and verification |
+| scripts/evaluate_retrieval.py | Reproducible fixed anchor benchmark |
+| planforge/rag.py | Local index and ranking |
+
+## Troubleshooting and release boundary
+
+A failed download/check must not publish a partial corpus or change the curated index. On mismatch, inspect the pinned revision and exact bytes; do not remove integrity checks. After a successful import, start a new process to construct a fresh index. The default Docker build includes no imported content. A public repository does not automatically grant redistribution permission for third-party source files or retrieved text retained in a demo journal. Review attribution and license obligations separately before any asset release. See [public release](../docs/PUBLIC_RELEASE.md).
+

@@ -14,3 +14,28 @@ The PNG files are direct exports of the original PlanForge design frames, file k
 | settings.png | [31:201](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y/PlanForge?node-id=31-201) |
 
 See the [main README](../../README.md) and [frontend guide](../../frontend/README.md) for how to use the application.
+
+---
+
+## Where the illustrations fit
+
+~~~mermaid
+flowchart LR
+    D["Dashboard"] --> N["New plan"]
+    N --> E["Execution overview"]
+    E --> T["Tools"]
+    T --> R["Roadmap"]
+    R --> S["Save / export"]
+    S --> C["Compare revisions"]
+    D --> X["Settings"]
+~~~
+
+| Illustration purpose | What to explain | What not to infer |
+|---|---|---|
+| Dashboard/new plan | Project selection and request/capacity entry | Actual saved project count or live provider success |
+| Execution/tools | Observable agent activity and source inspection | Measured latency, tokens or actual tool results in the design |
+| Roadmap/save | Review structure and explicit persistence action | Automatic successful save or semantic quality |
+| Comparison/settings | Exact history and configuration inspection | That all design labels exactly match current runtime |
+
+These are original design exports, not generated substitutes or captured application runs. The actual implementation and typed API are authoritative for behavior. Keep the source Figma node links and images together; use relative PNG paths so GitHub renders them without temporary export URLs. Before public distribution confirm rights to the design and embedded assets and inspect visible content. See [public release](../PUBLIC_RELEASE.md).
+

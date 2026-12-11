@@ -39,3 +39,36 @@ Deterministic regression tests can check data schemas, boundaries, deadlines, ex
 ## 4. Add a test
 
 Use a small deterministic fixture, an isolated temporary workspace and explicit expected results. Include negative or boundary cases where relevant. Avoid live provider requests in CI, real credentials and destructive operations. Preserve exact acceptance conditions and record the actual CI result rather than predicting it.
+
+---
+
+## 5. Evidence layers
+
+~~~mermaid
+flowchart TD
+    U["Pure unit tests: schemas, graphs, scope"] --> I["Native SDK + controlled gateway integration"]
+    I --> H["Real local HTTP / SSE and browser"]
+    H --> D["Docker lifecycle and persistence"]
+    D --> E["Functional verification"]
+    L["Actual provider observations"] --> S["Semantic evaluation"]
+    R["Independent human references"] --> S
+    E -. "Does not prove" .-> S
+~~~
+
+| Test type | Establishes | Does not establish |
+|---|---|---|
+| Deterministic validation | Known input/output invariants | Original natural-language completeness |
+| Native SDK fixtures | Real dispatch, ownership, failure and receipt handling | Real model quality |
+| SQLite/MCP tests | Immutable revisions, exact grant, conflict and restart behavior | Semantic fidelity of all revisions |
+| HTTP/Chromium | Actual local client/server boundary, safe views and command reconciliation | Public hosting security |
+| Container checks | Reproducible runtime, nonroot, volume and lifecycle behavior | Live provider availability |
+| Retrieval benchmark | Fixed document-anchor metrics and negatives | Exhaustive relevance or claim entailment |
+
+## 6. Regression design example
+
+A useful boundary test sends a fragmented JSON body with duplicate mixed-case Host or CSRF fields and asserts that application dispatch never occurs. A candidate test submits an unknown requirement ID, a cyclic graph or a forged reference and checks explicit rejection. A save test repeats a lost-response intent and checks actual current revision rather than asserting only HTTP status. These tests are valuable because they exercise failure paths as well as successful calls.
+
+## 7. CI and public release
+
+The four workflows cover locked offline Python, frontend/Chromium, Docker and dependency advisories. Require exact final PR and merged-main results. A passing dependency audit is time-specific; it is not a complete security audit. For a public release, repeat a clean source checkout and actual sample download/bootstrap if an asset is approved; do not use private local DBs in ordinary CI. See [evaluation](../docs/EVALUATION.md) and [public release](../docs/PUBLIC_RELEASE.md).
+

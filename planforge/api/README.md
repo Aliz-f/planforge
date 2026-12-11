@@ -42,3 +42,47 @@ uv run --locked --offline python -m scripts.export_web_openapi --check
 ~~~
 
 The real HTTP and compiled-browser tests use isolated stores and offline test providers. They exercise strict admission, cursor reads, lost-response reconciliation, native save and restart without calling Lehmus.
+
+---
+
+## 5. Request lifecycle and read reconciliation
+
+~~~mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as HTTP adapter
+    participant W as Workspace
+    B->>A: GET /api/v1/workspace
+    A-->>B: Safe settings and CSRF capability
+    B->>A: POST /api/v1/runs (stable submission_id)
+    A->>W: Validate and admit exact intent
+    A-->>B: 202 + run identity
+    B->>A: GET exact run stream with cursor
+    A-->>B: Ordered events / current status
+    B->>A: GET exact run
+    A-->>B: Terminal state or current controls
+~~~
+
+| HTTP behavior | Meaning for the client |
+|---|---|
+| 202 | Admitted, not finished |
+| 400 / 422 | Invalid shape or cursor; correct request |
+| 403 | Local security admission denied |
+| 404 | Exact requested record unavailable; do not substitute another |
+| 409 | Conflict/busy/stale intent; reconcile actual state |
+| 503 | Unavailable or uncertain operation; inspect before retry |
+
+Start/answer/retry have explicit submission identity and bounded in-memory intent registry. A network failure is not proof that admission failed. Saving requires exact live receipt and explicit consent; it is not a generic POST of arbitrary plan JSON. Reads have no execution authority. The [full API table](../../docs/WEB_API.md) lists all routes and [OpenAPI](../../docs/openapi.json) is machine-readable.
+
+### Offline service check
+
+~~~bash
+curl --fail http://127.0.0.1:8501/health
+~~~
+
+Run only against your own local service. A healthy response indicates service readiness, not Lehmus connectivity or model semantic quality. The safe workspace projection is used by UI Settings; avoid exposing CSRF capabilities or private journal data when reporting issues.
+
+## 6. When the source becomes public
+
+Public GitHub visibility is not public API access. Keep the loopback publication, one worker, same-origin policy and scoped routes. A public reverse proxy would invalidate the trusted-local assumptions; it needs separate authentication/authorization design, not just a changed bind address. See [public release](../../docs/PUBLIC_RELEASE.md).
+

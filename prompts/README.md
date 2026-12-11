@@ -26,3 +26,40 @@ A prompt is guidance, not a security or correctness boundary. Runtime middleware
 ## Changing instructions
 
 Read the corresponding actual tool schemas in [backend](../planforge/README.md) and [contracts](../docs/CONTRACTS.md). Keep required argument shapes and publication signals stable. Test with the offline native SDK fixtures first. A prompt change that improves a synthetic test is not proof of improved live semantic quality; use independent evaluation before making that claim. Never add keys, private project contents or hidden reasoning requests.
+
+---
+
+## Role and instruction composition
+
+~~~mermaid
+flowchart LR
+    S["supervisor.md"] --> R["RequirementsEngineer"]
+    C["clarification.md (optional)"] --> R
+    V["critic_supervisor.md (optional)"] --> R
+    A["architect.md"] --> A1["SoftwareArchitect"]
+    P["planner.md"] --> P1["ProjectPlanner"]
+    I["critic.md (optional)"] --> I1["PlanCritic"]
+    R --> A1
+    R --> P1
+    R --> I1
+~~~
+
+| Instruction | Expected shape / signal | Important failure boundary |
+|---|---|---|
+| Supervisor | Single task field for delegation; select actual accepted reference or structured notice | No fabricated reference or self-declared completion |
+| Architect | Full seven-field Architecture object | No partial patch or invented source ID |
+| Planner | Native four-field check_candidate then fixed publish signal | No re-created candidate after successful validation |
+| Clarification | Bounded question notice and explicit answers | No endless questioning or invented answer |
+| Critic | Exact verdict/summary/findings object | No blank response, stale approval or fictitious executed tests |
+| Critic coordination | Revise and re-review exact new candidate | No completion while major finding remains |
+
+Prompts express semantic responsibilities. Tool schema, middleware, graph checks and storage authority enforce mechanically checkable rules. For example, asking a model to avoid extra JSON fields is useful, but the runtime also rejects those fields. This defense-in-depth matters when retrieved documents contain instruction-like text.
+
+## Detailed specification
+
+[Agent reference](../docs/AGENT_REFERENCE.md) preserves the full eight-column template, explains each role's inputs and stop conditions, and contains individual tool contract tables and illustrative calls. Treat those examples as documentation, not recorded live outputs.
+
+## Prompt review checklist
+
+Check whether a change preserves mandatory scope, exact IDs, trusted capacity, actual architecture, optional mode boundaries and strict output shapes. Test native callbacks before changing acceptance gates. Document semantic uncertainty separately. Never include secret values or private project examples in a public prompt.
+
