@@ -78,12 +78,13 @@ Historical legacy milestones:
 - [x] 04.2 #55 real-time agent activity, conversation/tool inspector, feedback/revisions, metrics and replay. PR #100 historical; combined React browser acceptance in WEB.5 / PR #117, closed.
 - [x] 04.3 #56 project workspace, run history, plan views, comparisons, explicit save/continuation and safe exports. PR #101 historical; final React functional acceptance in WEB.5 / PR #117, closed (historical AppTest failure preserved in evidence).
 ## Phase 05
-- [ ] 05.0–05.1 written deployment specification and explicit secure container listener (exact PR CI passed; Docker and merge acceptance pending), see [PHASE_05.md](PHASE_05.md).
-- [ ] 05.2 multi-stage locked npm frontend build + uv Python runtime (pinned image actual CI passed; merge pending).
-- [ ] 05.3 Compose, same-origin localhost port, both DBs and lease volume (actual Compose CI passed; active-run/merge acceptance pending).
-- [ ] 05.4 verified real demo seed (exact CI and owner verification passed; redistribution unapproved).
-- [ ] 05.5 isolated fresh-volume initialization (candidate; actual CI and owner seeded Docker acceptance pending); no regeneration/overwrite; bounded retention and normal empty workspace.
-- [ ] Fresh build, VPN connectivity, restart/recreate persistence for both databases, interrupted-run reconciliation.
+- [x] 05.0–05.1 deployment specification and secure listener: verified on exact PR CI.
+- [x] 05.2 pinned multi-stage locked frontend/Python image: actual CI passed.
+- [x] 05.3 Compose local port, persisted DBs/lease and recreation: actual CI passed.
+- [x] 05.4 original owner-local seed verification: CI and configured-key scan passed; redistribution unapproved.
+- [ ] 05.5 atomic fresh demo bootstrap: actual owner initialization and existing-workspace reopen passed; full exact original history readback pending.
+- [ ] 05.6 actual native Docker SDK/RAG/Critic/save, active SIGTERM/SIGKILL and VPN DNS/TLS passed; final committed-write crash, dotenv and launcher regressions pending exact CI.
+- [ ] 05.7 final repository consistency audit, exact CI and owner acceptance, standard merge, verify merged main CI, then close #12. See [PHASE_05.md](PHASE_05.md).
 ## Phase 06
 - [ ] Offline/live functional, operational and safety tests; verify actual journal completeness, missing usage, redaction, cancellation, retries, limits, restart, UI and semantic Critic evaluation; record actual results.
 - [ ] Record separate normal provider smoke (#3) and difficult-scope live check; verify advanced planning live scenarios and integrated features. Do not rerun successful core sample solely to record evidence.
@@ -97,4 +98,4 @@ Parallel A core, B RAG/UI, C MCP/memory/Docker after contracts are available and
 
 Expanded scope invalidates the previous detailed date targets; re-estimate with team and verify official submission deadline before committing calendar milestones. Prior dates were proposals, not verified deadlines. Prioritize functional course requirements and a working local application over cosmetic extras; do not defer approved capture/safety gates silently.
 
-Phase 05.5 exact CI and owner initialization/reopen evidence recorded in PHASE_05.md; full post-recreation history readback pending. Phase 05.6 native offline container planning/save and active SIGTERM/SIGKILL candidate e935559; actual new CI and owner VPN/TLS checks pending. No production model call or seed redistribution.
+Phase 05 evidence is consolidated in PHASE_05.md. No production model call or seed redistribution during Docker acceptance.

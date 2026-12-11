@@ -74,13 +74,24 @@ jobs:
           python3 scripts/docker_compose_smoke.py
       - name: Host launcher prints actual URL after healthy detached start
         run: |
-          export LEHMUS_API_KEY=""
-          export PLANFORGE_UI_PORT=18502
-          trap 'docker compose -p planforge -f compose.yml down --volumes --remove-orphans' EXIT
+          # Controlled synthetic values only; no real .env or provider.
+          unset LEHMUS_API_KEY LEHMUS_BASE_URL LEHMUS_MODEL PLANFORGE_UI_PORT PLANFORGE_MAX_INPUT_CHARS
+          cat > .env <<'ENV'
+          LEHMUS_API_KEY=synthetic-compose-ci-only
+          LEHMUS_BASE_URL=https://offline.invalid/v1
+          LEHMUS_MODEL=offline-model
+          PLANFORGE_UI_PORT=18502
+          PLANFORGE_MAX_INPUT_CHARS=16000
+          ENV
+          trap 'docker compose -p planforge -f compose.yml down --volumes --remove-orphans; rm -f .env' EXIT
           output="$(bash start.sh --no-build)"
           printf '%s\n' "$output"
           grep -Fx 'Open in your browser: http://127.0.0.1:18502' <<< "$output"
           curl --noproxy '*' --fail --silent http://127.0.0.1:18502/health | grep -Fx '{"ready":true}'
+          docker compose -p planforge -f compose.yml exec -T planforge python -c 'from planforge.config import load_settings; s=load_settings(); assert s.api_key=="synthetic-compose-ci-only" and s.base_url=="https://offline.invalid/v1" and s.model=="offline-model" and s.ui_port==18502 and s.max_input_chars==16000'
+          # Explicit empty shell key overrides dotenv without rebuilding.
+          LEHMUS_API_KEY= bash start.sh --no-build
+          docker compose -p planforge -f compose.yml exec -T planforge python -c 'from planforge.config import load_settings; assert not load_settings().api_key'
       - name: Demo bootstrap mechanics inside nonroot runtime
         run: |
           docker run --rm -i --network none --entrypoint /opt/venv/bin/python "$IMAGE" - < tests/test_demo_bootstrap.py
