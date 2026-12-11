@@ -83,3 +83,29 @@ uv run --locked --offline python -m scripts.verify_demo_seed --seed data/demo-sa
 ````
 
 For an additional scan for the locally configured Lehmus key, add `--check-configured-key` (loads existing local Settings, no calls, never prints key). No key/VPN needed for the default verification. The verifier reads source files, checks hashes and SQLite sidecars, makes temporary private copies, checks integrity and exact recorded evidence including 14 Critic approvals and native consent/commits, 19 immutable snapshots and 35 expected journals, then rechecks original file hashes. It prints only local path, aggregate counts, hash identities and retention usage/age, not journal contents. The existing installer alone is not the final stronger verification gate. A pass establishes recorded-evidence consistency, not independent proof of authenticity, full secret detection or permission to redistribute. Raw-byte pattern checks may produce false positives and cannot find every unknown secret; inspect locally rather than editing the source or relaxing checks. Review provider/course data redistribution terms and actual private journal content with the owner, including residual DB bytes. Keep original backup intact and private. Share only inspected safe summary output; no raw SQLite, private journal or credentials. Demo volume initialization and independently reviewed manifest pin are 05.5 work. If the verifier fails, retain original data and diagnose privately; never regenerate or rewrite evidence to pass.
+
+## Phase 05.5 — Owner-local Docker demo (candidate)
+
+Both owner-local verification runs passed (including configured-key scan). The independently recorded manifest hash is pinned in the bootstrap. This is permission to initialize the owner's local copy only, not to redistribute. No model calls are needed for bootstrap or browsing. Keep the original seed private and unchanged. Use Docker Engine 28+ and Compose v2, conventional Linux Docker UID mapping. Stop the normal deployment if it occupies the default port. From repo root on the Phase 05 branch, create a private **copy**, not a chmod of the original:
+
+```bash
+umask 077
+seed="$PWD/data/demo-samples-e1_h3qv6/seed"
+mount_dir="$(mktemp -d "$PWD/data/demo-mount-XXXXXX")"
+cp -- "$seed/manifest.json" "$seed/project.sqlite3" "$seed/execution.sqlite3" "$mount_dir/"
+chmod 600 "$mount_dir/"*
+# Grant only the container's mapped UID read/traverse permission on the copy.
+setfacl -m u:10001:rx "$mount_dir"
+setfacl -m u:10001:r "$mount_dir/manifest.json" "$mount_dir/project.sqlite3" "$mount_dir/execution.sqlite3"
+export PLANFORGE_DEMO_SEED="$mount_dir"
+LEHMUS_API_KEY= docker compose -p planforge-demo -f compose.yml -f compose.demo.yml up --build -d --wait
+````
+
+If ACL support is missing or rootless/userns remapping changes the host UID, stop and resolve the mapped UID/access privately; do not make the seed world-readable or run privileged. The bind mount is read-only and the dedicated demo_data volume owns mutable copies. Access http://127.0.0.1:8501; check five projects/revisions 0/2/3/4/5, historical journals and no historical save authority. To stop or recreate, use the same project/overlay and keep PLANFORGE_DEMO_SEED pointing at the copy:
+
+```bash
+docker compose -p planforge-demo -f compose.yml -f compose.demo.yml stop
+LEHMUS_API_KEY= docker compose -p planforge-demo -f compose.yml -f compose.demo.yml up -d --force-recreate --wait
+````
+
+Never use down --volumes for normal operation. Existing valid initialization is not overwritten or compared byte-for-byte against original seed after new writes. A partial staging directory or mismatched/missing marker/pair blocks startup; retain the volume for manual diagnosis and use a separate new demo project if necessary, never delete unknown data automatically. The demo overlay uses no automatic restart to avoid loops on initialization errors, and keeps normal empty workspace separate. The original seed remains the backup; 365-day/250-run/1024 MiB/32 MiB retention can still prune diagnostic history. No redistribution clearance claimed. Exact candidate CI and actual owner positive Docker startup/recreation remain pending.

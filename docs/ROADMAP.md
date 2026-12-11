@@ -81,7 +81,8 @@ Historical legacy milestones:
 - [ ] 05.0–05.1 written deployment specification and explicit secure container listener (exact PR CI passed; Docker and merge acceptance pending), see [PHASE_05.md](PHASE_05.md).
 - [ ] 05.2 multi-stage locked npm frontend build + uv Python runtime (pinned image actual CI passed; merge pending).
 - [ ] 05.3 Compose, same-origin localhost port, both DBs and lease volume (actual Compose CI passed; active-run/merge acceptance pending).
-- [ ] Verified real demo seed and isolated fresh-volume initialization; no regeneration/overwrite; bounded retention and normal empty workspace.
+- [ ] 05.4 verified real demo seed (exact CI and owner verification passed; redistribution unapproved).
+- [ ] 05.5 isolated fresh-volume initialization (candidate; actual CI and owner seeded Docker acceptance pending); no regeneration/overwrite; bounded retention and normal empty workspace.
 - [ ] Fresh build, VPN connectivity, restart/recreate persistence for both databases, interrupted-run reconciliation.
 ## Phase 06
 - [ ] Offline/live functional, operational and safety tests; verify actual journal completeness, missing usage, redaction, cancellation, retries, limits, restart, UI and semantic Critic evaluation; record actual results.

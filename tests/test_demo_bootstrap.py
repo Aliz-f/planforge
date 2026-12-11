@@ -103,3 +103,7 @@ class DemoBootstrapTests(unittest.TestCase):
         (self.data / DESTINATION).symlink_to(self.source, target_is_directory=True)
         with self.assertRaises(AcceptanceError):
             self.start()
+
+
+if __name__ == "__main__":
+    unittest.main()

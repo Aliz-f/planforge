@@ -68,3 +68,21 @@ jobs:
           docker compose version
           docker tag "$IMAGE" planforge:local
           python3 scripts/docker_compose_smoke.py
+      - name: Demo bootstrap mechanics inside nonroot runtime
+        run: |
+          docker run --rm -i --network none --entrypoint /opt/venv/bin/python "$IMAGE" - < tests/test_demo_bootstrap.py
+      - name: Reject unapproved seed in actual disposable demo Compose deployment
+        run: |
+          project="planforge-demo-ci-${GITHUB_RUN_ID}"
+          seed="$(mktemp -d)"
+          chmod 755 "$seed"
+          export PLANFORGE_DEMO_SEED="$seed"
+          export LEHMUS_API_KEY=""
+          compose() { docker compose --env-file /dev/null -p "$project" -f compose.yml -f compose.demo.yml "$@"; }
+          trap 'compose down --volumes --remove-orphans; rmdir "$seed"' EXIT
+          if compose run --rm --no-deps planforge; then
+            echo "Unexpected acceptance of an unverified seed" >&2
+            exit 1
+          fi
+          docker run --rm --network none --entrypoint /opt/venv/bin/python -v "${project}_demo_data:/app/data" "$IMAGE" -c 'from pathlib import Path; assert {p.name for p in Path("/app/data").iterdir()} == {".demo-init.manager.lock"}'
+          test -z "$(ls -A "$seed")"
