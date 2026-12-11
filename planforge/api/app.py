@@ -62,6 +62,10 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace,
         app.state.submissions = {}
         app.state.submission_lock = asyncio.Lock()
         try:
+            if frontend is not None:
+                # Advertise the browser address, not the internal bridge bind.
+                print(f"PlanForge UI: Open http://127.0.0.1:{settings.ui_port} in your browser.",
+                      flush=True)
             yield
         finally:
             await asyncio.to_thread(owner.close)

@@ -62,6 +62,8 @@ def main():
         assert host["PortBindings"] == {f"{PORT}/tcp": [{"HostIp": "127.0.0.1", "HostPort": str(PORT)}]}
         assert state["Config"]["User"] == "10001:10001"
         assert state["State"]["Health"]["Status"] == "healthy"
+        assert f"PlanForge UI: Open http://127.0.0.1:{PORT} in your browser." in command(
+            ["docker", "logs", first]).stdout
         volume = next(m for m in state["Mounts"] if m["Destination"] == "/app/data")
         assert volume["Type"] == "volume" and volume["Driver"] == "local" and volume["RW"]
         assert volume["Name"] == PROJECT + "_data"

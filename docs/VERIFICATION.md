@@ -185,3 +185,7 @@ Exact head 752c40513a54211eee5d03c0edbad7856effb3b2 passed all four workflows (P
 ### Phase 05.5 owner startup/reopen and 05.6 candidate
 
 Exact b2bb719 Python 48685756735, frontend 48685756693, advisory 48685756680, Docker 48685756638 all passed. Owner startup logs initialized then existing after stop/recreate, five projects visible before recreation. Post-recreation full readback not yet reported; actual owner VPN check pending. e935559 native SDK/RAG/Critic/save and active signal recovery test-only loopback fixture plus real container driver, exact CI pending. No local execution or raw seed access by assistant; no live provider call.
+
+### 05.6 exact lifecycle CI and VPN evidence
+
+Exact 0e03f19 all four passed (Python 48687100340, frontend 48687100296, advisories 48687100295, Docker 48687100308 incl. active native lifecycle job 149652615876). Owner container DNS/TCP/TLS verification passed, TLSv1.3; no inference. Owner startup URL request implemented at compiled UI lifespan after owner construction, configured loopback port, flushed output, API-only/failure regressions and real Compose custom-port assertion. New exact CI pending; full history readback and native write interruption acceptance remain.

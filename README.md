@@ -133,7 +133,9 @@ Requires Docker Engine 28+ (older releases have localhost publication caveats) a
 
 ```bash
 docker compose up --build -d --wait
-# Open http://127.0.0.1:8501 (or the configured PLANFORGE_UI_PORT).
+docker compose logs --tail 20 planforge
+# Look for: PlanForge UI: Open http://127.0.0.1:8501 in your browser.
+# The message uses the configured PLANFORGE_UI_PORT.
 docker compose stop
 # Or remove the containers/network while preserving the named data volume:
 docker compose down
