@@ -10,7 +10,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | 02 | Accepted | RAG knowledge and retrieval | #6/#7/#85 accepted; PR #86, 357 tests, 748 docs/11,942 chunks, 90% Hit@5, native live passed |
 | 03 | #88 consistency audit accepted | MCP + SQLite durable project memory | #8/#9/#10 accepted; PR #95, 428 tests and live revision history |
 | 04 | Accepted | Figma-approved React + FastAPI workspace | WEB.0–5 accepted; PR #117 exact PR/main CI, owner live/restart/save/export/CLI parity; Streamlit retired |
-| 05 | After 04 | Docker and both databases volume | In development on draft #119; not accepted |
+| 05 | After 04 | Docker and both databases volume | Implementation and automated acceptance passed; PR #119 integration and deferred owner readback tracked separately |
 | 06 | After integration | Operational/security/semantic evaluation | Not started |
 | 07 | After 06 | Report, agent table, submission | Not started |
 
@@ -82,9 +82,10 @@ Historical legacy milestones:
 - [x] 05.2 pinned multi-stage locked frontend/Python image: actual CI passed.
 - [x] 05.3 Compose local port, persisted DBs/lease and recreation: actual CI passed.
 - [x] 05.4 original owner-local seed verification: CI and configured-key scan passed; redistribution unapproved.
-- [ ] 05.5 atomic fresh demo bootstrap: actual owner initialization and existing-workspace reopen passed; full exact original history readback pending.
-- [ ] 05.6 actual native Docker SDK/RAG/Critic/save, active SIGTERM/SIGKILL and VPN DNS/TLS passed; final committed-write crash, dotenv and launcher regressions pending exact CI.
-- [ ] 05.7 final repository consistency audit, exact CI and owner acceptance, standard merge, verify merged main CI, then close #12. See [PHASE_05.md](PHASE_05.md).
+- [x] 05.5 atomic fresh demo bootstrap: owner initialization and existing-workspace reopen passed; supplementary exact original history readback deferred by owner.
+- [x] 05.6 actual native Docker SDK/RAG/Critic/save, active SIGTERM/SIGKILL, committed-write crash, dotenv, launcher and VPN DNS/TLS passed.
+- [x] 05.7 final repository consistency audit and handover prepared; exact code CI passed. Standard merge/main CI/issue closure recorded in PR #119/#12, not presumed here. See [PHASE_05.md](PHASE_05.md).
+- [ ] Supplementary owner-local exact 19-snapshot/35-journal readback (deferred to owner's next local session; no new generation).
 ## Phase 06
 - [ ] Offline/live functional, operational and safety tests; verify actual journal completeness, missing usage, redaction, cancellation, retries, limits, restart, UI and semantic Critic evaluation; record actual results.
 - [ ] Record separate normal provider smoke (#3) and difficult-scope live check; verify advanced planning live scenarios and integrated features. Do not rerun successful core sample solely to record evidence.

@@ -2,7 +2,7 @@
 
 A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current milestone:** Phases 00–04 functionally accepted; WEB.0–5 are integrated on main through PR #117. WEB.5 (#116) adds compiled same-origin serving, browser/security checks, consolidated dashboard and pre-Docker integration corrections. Owner real-provider acceptance and React-only cutover are accepted in PR #117; exact PR and merged-main CI passed. Phase 05 (#12) is in development on draft PR #119; main remains at the accepted Phase 04 baseline. See [Phase 05 plan](docs/PHASE_05.md). Pinned-image, Compose, actual demo initialization/reopen, offline native container lifecycle and owner VPN connectivity passed on the feature branch. Final audit, exact CI and owner history readback precede integration. See [current status](docs/STATUS.md), [verification](docs/VERIFICATION.md), [pre-Docker audit](docs/PRE_DOCKER_AUDIT.md) and [WEB.5 acceptance](docs/WEB5_ACCEPTANCE.md).
+**Current milestone:** Phases 00–04 functionally accepted; WEB.0–5 are integrated on main through PR #117. WEB.5 (#116) adds compiled same-origin serving, browser/security checks, consolidated dashboard and pre-Docker integration corrections. Owner real-provider acceptance and React-only cutover are accepted in PR #117; exact PR and merged-main CI passed. Phase 05 (#12) implementation and final automated acceptance passed; PR #119 is the integration vehicle. See [Phase 05 evidence and handover](docs/PHASE_05.md). The owner will perform the supplementary exact demo history readback in their next local session. The private seed is not distributed; Phase 06 evaluation and Phase 07 release remain separate. See [current status](docs/STATUS.md), [verification](docs/VERIFICATION.md), [pre-Docker audit](docs/PRE_DOCKER_AUDIT.md) and [WEB.5 acceptance](docs/WEB5_ACCEPTANCE.md).
 
 ## Implemented capabilities
 
@@ -127,9 +127,9 @@ Open http://127.0.0.1:8501 (or the configured PLANFORGE_UI_PORT). One local serv
 
 To inspect the real five-project demo seed without new model calls, use the owner-reviewed local seed installer described in [DEMO_SAMPLES.md](docs/DEMO_SAMPLES.md). Generated seed files are not tracked or automatically distributed yet; Docker and release redistribution are Phase 05 tasks.
 
-### Docker Compose (Phase 05 candidate; branch only until accepted)
+### Docker Compose
 
-Requires Docker Engine 28+ (older releases have localhost publication caveats) and Compose v2 with --wait support. Use a trusted local machine and a dedicated Compose project; do not attach untrusted containers to its network. From the Phase 05 feature branch:
+Requires Docker Engine 28+ (older releases have localhost publication caveats) and Compose v2 with --wait support. Use a trusted local machine and a dedicated Compose project; do not attach untrusted containers to its network. From the checkout containing Phase 05:
 
 ```bash
 bash start.sh
