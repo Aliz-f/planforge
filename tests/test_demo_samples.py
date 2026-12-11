@@ -12,7 +12,7 @@ from scripts.generate_demo_samples import (
     sqlite_backup, sha256_file, install_seed, check_context, DEMO_CONTEXT_CHARS, local_settings,
     provider_timeout_attempt, resumable_attempt, verify_attempt,
 )
-from scripts.web5_owner_acceptance import AcceptanceError
+from scripts.browser_acceptance import AcceptanceError
 
 
 class DemoSamplesTests(unittest.TestCase):
