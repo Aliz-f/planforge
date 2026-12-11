@@ -1,6 +1,7 @@
 """Prepare the pinned optional demo release on the host; no model calls.
 
-The archive is optional release data, not a Git blob or an image layer.
+The exact sample archive is bundled in data/; it is not an image layer.
+Release retrieval remains a fallback for older checkouts.
 The container independently verifies the original manifest and DB evidence.
 """
 from __future__ import annotations
