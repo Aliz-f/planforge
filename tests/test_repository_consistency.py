@@ -7,7 +7,7 @@ import unicodedata
 import unittest
 
 from planforge.config import ROOT, Settings
-from scripts.audit_repository import private
+from scripts.audit_repository import BUNDLED_DEMO, private
 
 
 class RepositoryConsistencyTests(unittest.TestCase):
@@ -62,6 +62,11 @@ class RepositoryConsistencyTests(unittest.TestCase):
 
     def test_private_path_allowlist_is_root_only(self):
         self.assertFalse(private(PurePosixPath(".env.example")))
+        for name in BUNDLED_DEMO:
+            self.assertFalse(private(PurePosixPath(name)))
+            self.assertTrue(private(PurePosixPath("nested") / name))
+        self.assertTrue(private(PurePosixPath("data/another.tar.gz")))
+        self.assertTrue(private(PurePosixPath("data/project.sqlite3")))
         for value in ("data/.env.example", "frontend/.env.example",
                       "data/demo-auto-seed/manifest.json", "data/demo-release/a.tar.gz"):
             with self.subTest(path=value):
