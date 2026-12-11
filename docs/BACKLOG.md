@@ -36,7 +36,7 @@ GitHub Issues are live ownership and discussion records; IDs below are stable de
 | [P04-WEB](https://github.com/Aliz-f/planforge/issues/104) | Figma-approved custom frontend migration WEB.0–5 | A | P04-01/02/03 legacy baseline | staged API, React shell, Execution Studio, Project Roadmap, parity/cutover; accepted and merged PR #117; #104/#55/#56 closed; #102/#103 superseded |
 | [P05-01](https://github.com/Aliz-f/planforge/issues/12) | Docker + volume | Aliz-f (confirmed) | P04-WEB.5,P03-03 | PR #119 merged; exact CI and supplementary owner readback passed; #12 closed; [evidence](PHASE_05.md) |
 | [P06-01](https://github.com/Aliz-f/planforge/issues/13) | Integration, security, evaluation | Aliz-f | P01–05 including 01.7 and expanded UI | [Phase 06 gates](PHASE_06.md); real evidence, journal safety, operational and semantic evaluation |
-| [P07-01](https://github.com/Aliz-f/planforge/issues/14) | Report and agent table | all | P06-01 | templates, declaration, own reflection |
+| [P07-01](https://github.com/Aliz-f/planforge/issues/14) | Report and agent table | all | Verified Phase 06 baseline; #13 open follow-up | templates, declaration, own reflection; [handover](PRE_PHASE_07_HANDOVER.md) |
 | [P07-02](https://github.com/Aliz-f/planforge/issues/15) | Release/submission | A/all | P07-01 | clean ZIP including pyproject.toml/uv.lock, public URL only if applicable |
 
 Core must work if optional integrations delayed. No teammate claims another's work without coordination.

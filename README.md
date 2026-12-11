@@ -2,7 +2,7 @@
 
 A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current milestone:** Phases 00–05 functionally accepted; Phase 06 (#13, #3) evaluation has measured offline/historical results; current managed live evaluation stopped after four provider timeouts. Final partial integration is subject to exact CI; #13 live/human criteria remain unresolved. See [Phase 06](docs/PHASE_06.md), [status](docs/STATUS.md) and [verification](docs/VERIFICATION.md). Phase 05 PR #119 merged and supplementary owner readback passed; seed remains private.
+**Current milestone:** Phases 00–05 functionally accepted; Phase 06 (#13, #3) evaluation has measured offline/historical results; current managed live evaluation stopped after four provider timeouts. Phase 06 corrective work merged in PR #120 and exact PR/main CI passed (533 Python tests); #3 completed, #13 live/human criteria remain open. [Phase 07 entry handover](docs/PRE_PHASE_07_HANDOVER.md) is prepared; report and submission are not yet assembled. See [Phase 06](docs/PHASE_06.md), [status](docs/STATUS.md) and [verification](docs/VERIFICATION.md). Phase 05 PR #119 merged and supplementary owner readback passed; seed remains private.
 
 ## Implemented capabilities
 

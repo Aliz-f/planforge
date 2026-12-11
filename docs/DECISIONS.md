@@ -275,3 +275,6 @@ ADR-082 follow-up: exact replacement candidate CI passed, but E01/E02 four manag
 ## ADR-083 — Phase 06 partial integration and audit scope
 
 Owner requested proceeding with 06.6 and fixing identified issues. Interpret as integrating the validated partial implementation/evaluation only after exact CI, not as removing #13 criteria. Correct case-insensitive HTTP field admission, guard frozen retrieval denominators and add deterministic evidence assertions; retain established runtime architecture, model policy, historical data and benchmark labels. No unsupported semantic fix, additional inference or automatic retry. Keep #13 open; #3 normal smoke evidence separately eligible after integration. Phase 07 handoff must report unresolved criteria, not full evaluation acceptance.
+
+
+ADR-083 final outcome: exact partial integration #120 accepted and merged-main CI passed; #3 completed, #13 remains open. Owner requests pre-Phase07 readiness; #14 may prepare deliverables from verified baseline without waiting for currently blocked live/human study. Original #13 criteria not waived. #15 requires separate release/privacy/license verification. See PRE_PHASE_07_HANDOVER.md.
