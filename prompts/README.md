@@ -11,6 +11,10 @@ These local Markdown files define distinct roles and responsibilities. They are 
 | critic.md | Independent approve/revise review of exact validated plan |
 | critic_supervisor.md | Supervisor handling of review, revision and final approval |
 
+## Agent capabilities and tool ownership
+
+See the [complete agent specification](../README.md#complete-agent-specification) and [separate tool tables](../README.md#tools-used-by-each-agent) for the actual registered functions, input shapes, outputs, stop conditions, memory and guardrails. Supervisor delegates to Architect and Planner (and optional Critic); Architect retrieves local sources and checks coverage, Planner validates candidate and analyzes schedule, Critic has no tools. Selected-project read wrappers are available only to the Supervisor. The role instructions are fixed prompts rather than separate skill plugins; application middleware and Python validators enforce ownership and acceptance.
+
 ## Why separate prompts?
 
 A single general instruction would combine extraction, architecture and task planning in one model response. Distinct role prompts and separate native tools make responsibilities and actual handoffs inspectable. The same selected model can serve all roles without pretending to be multiple model providers. Critic is opt-in because extra review costs time and tokens.

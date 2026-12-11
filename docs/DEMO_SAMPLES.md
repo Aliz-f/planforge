@@ -1,6 +1,29 @@
-# Private demo samples
+# Sample projects and Docker demo
 
 The application normally starts with an empty workspace. Existing real samples are owner-local reviewed records, not synthetic preview fixtures and not bundled data. Historical verification found five projects at revisions 0/2/3/4/5, 14 accepted plans, 19 immutable snapshots and 35 journals. They are not approved for redistribution. Do not generate or modify them solely for documentation or testing.
+
+## What the sample workspace contains
+
+| Sample project | Stable project ID | Saved revisions | What the sample demonstrates |
+|---|---|---:|---|
+| Empty project | `demo-01-empty` | 0 | A newly created project with no accepted plan; start planning from an empty baseline. |
+| Task manager | `demo-02-tasks` | 1–2 | Flask/SQLite task creation and listing; continue with mandatory keyword search and tests. |
+| Library catalog | `demo-03-library` | 1–3 | Flask/SQLite book catalog; add title search, then lending and return status. |
+| Inventory tracker | `demo-04-inventory` | 1–4 | Flask/SQLite item registration/listing; add stock adjustments with validation, in-app low-stock alerts and CSV export. |
+| Support desk | `demo-05-support` | 1–5 | Flask/SQLite support tickets; add priority/status, assignment, search/filtering and an open/resolved summary. |
+
+Every project also has its original empty revision 0. Together the reviewed seed contains **5 projects, 19 immutable snapshots (5 empty + 14 accepted plans), 10 additive revision transitions and 35 execution/operation journals**. The final historical generation batch had 14 accepted Critic-approved plans out of 16 planning attempts (one incomplete and one provider timeout). The samples include actual recorded native agent/tool activity, validation, review, saved revisions and source evidence where present. They are planning records, not five implemented Flask applications. Historical records are inspectable and exportable without a model key; a new continuation or plan requires live provider access.
+
+The original verified seed manifest has SHA-256 `c22f9e40e109eca6fb83dc51dab262dbba9062df839b13cdb937b82106161b61`. See [recorded verification](https://github.com/Aliz-f/planforge/pull/119#issuecomment-7614220578) and [evaluation](EVALUATION.md). The counts describe the original seed, not a mutable demo volume after new work or retention pruning.
+
+## Choose a Docker mode
+
+| Mode | Launch command | Workspace | Required data |
+|---|---|---|---|
+| Normal (without samples) | `bash start.sh` | `planforge` | No seed; new volume starts empty, existing volume persists |
+| Demo (with samples) | `bash start.sh --demo` | `planforge-demo` | Authorized exact verified seed copy and configured PLANFORGE_DEMO_SEED |
+
+Both modes use the same local-only application and image. They use different named volumes, not a flag that overwrites existing projects. Both default to port 8501. Stop the other deployment first unless distinct ports are configured. A fresh clone provides the software but not the reviewed private sample databases. No provider key is needed to browse historical demo records; new planning requires a key and network access. The synthetic frontend design preview is not this real recorded seed.
 
 ## Native inspection
 
@@ -25,7 +48,7 @@ If multiple completed manifests exist, select the exact original path. Optional 
 
 ## Owner-local Docker demo
 
-Use Docker Engine 28+, Compose v2 and the correct mapped container UID. Stop the normal deployment if it occupies the port. Create a private copy of the exact reviewed seed, not a chmod of the original:
+Use Docker Engine 28+, Compose v2 and the correct mapped container UID. Obtain an authorized copy of the three exact reviewed files before starting; no automatic download or generation is performed. Verify the original first as above. Stop the normal deployment if it occupies the port. Create a private copy of the exact reviewed seed, not a chmod of the original:
 
 ~~~bash
 umask 077
@@ -47,7 +70,7 @@ docker compose -p planforge-demo -f compose.yml -f compose.demo.yml stop
 LEHMUS_API_KEY= docker compose -p planforge-demo -f compose.yml -f compose.demo.yml up -d --force-recreate --wait
 ~~~
 
-Keep the exact mount location, or store its private absolute path as PLANFORGE_DEMO_SEED in .env. Do not use down --volumes. The demo overlay is distinct from normal data and has its own bounded journal retention; historical records can age out.
+Keep the exact mount location configured for all demo Compose commands, including subsequent launches, or store its private absolute path as PLANFORGE_DEMO_SEED in .env. The Compose overlay requires this mount even for an initialized volume. Omit the empty LEHMUS_API_KEY override only when intentionally enabling live planning with a valid local key. Do not use down --volumes. The demo overlay is distinct from normal data and has its own bounded journal retention; historical records can age out.
 
 ## Read-only comparison
 

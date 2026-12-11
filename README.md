@@ -12,10 +12,14 @@ PlanForge is a local AI engineering workspace for planning software projects bef
 
 - [What PlanForge does](#what-planforge-does)
 - [Quick start](#quick-start)
+  - [Run without samples](#run-without-samples--normal-workspace)
+  - [Run with samples](#run-with-samples--demo-workspace)
 - [Configure your environment](#configure-your-environment)
 - [Using the application](#using-the-application)
 - [Command-line usage](#command-line-usage)
 - [Architecture and design choices](#architecture-and-design-choices)
+  - [Complete agent specification](#complete-agent-specification)
+  - [Tools used by each agent](#tools-used-by-each-agent)
 - [Knowledge and project memory](#knowledge-and-project-memory)
 - [Testing and measured results](#testing-and-measured-results)
 - [Development guide](#development-guide)
@@ -47,12 +51,57 @@ Requirements: Docker Engine 28 or later, Docker Compose v2 with --wait support, 
 git clone https://github.com/Aliz-f/planforge.git
 cd planforge
 test -f .env || cp .env.example .env
+~~~
+
+If the repository is private, use your authorized GitHub access. Choose one of the two launch modes below. After startup, open the address printed by the launcher (normally http://127.0.0.1:8501). The launcher builds the image, starts the service in the background and waits for readiness. To reuse an already built image, use bash start.sh --no-build. The application is intentionally available only on your machine.
+
+You can create empty projects and inspect existing saved data without a model key. To generate a real plan, configure Lehmus and connect to the University of Oulu network/VPN.
+
+#### Run without samples — normal workspace
+
+~~~bash
 bash start.sh
 ~~~
 
-If the repository is private, use your authorized GitHub access. Open the address printed by the launcher (normally http://127.0.0.1:8501). The launcher builds the image, starts the service in the background and waits for readiness. To reuse an already built image, use bash start.sh --no-build. The application is intentionally available only on your machine.
+A fresh normal volume starts empty, ready for your own projects. A later launch reopens the existing normal volume rather than resetting it. No sample seed is required. This is the recommended mode for everyday use and for a fresh clone.
 
-You can create empty projects and inspect existing saved data without a model key. To generate a real plan, configure Lehmus and connect to the University of Oulu network/VPN. The initial Docker workspace is empty; historical sample databases are not bundled.
+#### Run with samples — demo workspace
+
+PlanForge also supports a separate Docker demo with five previously generated real sample projects and their history. To use it, you need an authorized local copy of the exact reviewed seed (`manifest.json`, `project.sqlite3`, `execution.sqlite3`). It is **not included in Git or the Docker image** and has not been cleared for redistribution. Do not expect demo mode to work with only a fresh clone. Follow the [demo seed setup](docs/DEMO_SAMPLES.md#owner-local-docker-demo) to verify and prepare the private read-only mount.
+
+~~~bash
+# Stop the normal mode if it uses the same port
+docker compose -p planforge -f compose.yml stop
+# Use the actual absolute path of your verified, readable seed copy
+export PLANFORGE_DEMO_SEED=/absolute/path/to/verified-seed-copy
+LEHMUS_API_KEY= bash start.sh --demo
+~~~
+
+The launcher selects the dedicated `planforge-demo` Compose project and its separate volume. It verifies and initializes a fresh demo workspace from the seed, then reopens that volume on future launches. Keep the seed mount configured; it is required by Compose even when the volume already exists. The empty API-key override is for historical browsing without a provider call. To generate or continue a project, configure your own valid key and omit that override. The normal and demo modes default to the same loopback port, so stop one before launching the other (or configure distinct ports).
+
+##### What is included in the sample workspace?
+
+| Sample project | Stable project ID | Saved revisions | What the sample demonstrates |
+|---|---|---:|---|
+| Empty project | `demo-01-empty` | 0 | A newly created project with no accepted plan; start planning from an empty baseline. |
+| Task manager | `demo-02-tasks` | 1–2 | Flask/SQLite task creation and listing; continue with mandatory keyword search and tests. |
+| Library catalog | `demo-03-library` | 1–3 | Flask/SQLite book catalog; add title search, then lending and return status. |
+| Inventory tracker | `demo-04-inventory` | 1–4 | Flask/SQLite item registration/listing; add stock adjustments with validation, in-app low-stock alerts and CSV export. |
+| Support desk | `demo-05-support` | 1–5 | Flask/SQLite support tickets; add priority/status, assignment, search/filtering and an open/resolved summary. |
+
+Every project also has its original empty revision 0. Together the reviewed seed contains **5 projects, 19 immutable snapshots (5 empty + 14 accepted plans), 10 additive revision transitions and 35 execution/operation journals**. The final historical generation batch had 14 accepted Critic-approved plans out of 16 planning attempts (one incomplete and one provider timeout). The samples include actual recorded native agent/tool activity, validation, review, saved revisions and source evidence where present. They are planning records, not five implemented Flask applications. Historical records are inspectable and exportable without a model key; a new continuation or plan requires live provider access.
+
+Use Projects to inspect current or prior revisions and compare the changes; use Runs and Execution Studio to read actual recorded activity and metrics. The historical records cannot be saved again merely by opening them. Sample startup does not regenerate plans or call the provider.
+
+| Mode | Command | Compose project | Data |
+|---|---|---|---|
+| Without samples | `bash start.sh` | `planforge` | Fresh empty normal volume, or your existing projects |
+| With samples | `bash start.sh --demo` | `planforge-demo` | Existing reviewed seed required; separate demo volume |
+
+Both support `--no-build` to reuse an existing image. Stop the demo using `docker compose -p planforge-demo -f compose.yml -f compose.demo.yml stop`. Keep `PLANFORGE_DEMO_SEED` configured for Compose commands. Neither mode should delete the other's data; never use `down --volumes` for routine shutdown.
+
+
+#### Stop the normal workspace
 
 ~~~bash
 # Stop the application but keep its data
@@ -248,16 +297,64 @@ The Supervisor can delegate to actual Microsoft Agent Framework agents rather th
 
 See [architecture and design rationale](docs/ARCHITECTURE.md) and [backend guide](planforge/README.md).
 
-### Agent responsibilities
+### Complete agent specification
 
-| Agent | Responsibilities | Native tools |
+The table follows the eight fields in the course agent-specification template. Each agent is a native Microsoft Agent Framework agent with a distinct role and prompt. All use the configured Lehmus model; they are not four separate model providers.
+
+| Agent | Purpose / responsibility | Inputs | Success / stop criteria | Capabilities: tools, skills, MCP | External knowledge (e.g., RAG)? | Memory? | Guardrails? |
+|---|---|---|---|---|---|---|---|
+| **RequirementsEngineer** (Supervisor) | Understand the request; extract stable requirement IDs and priorities; coordinate architecture, planning and optional review; decide when to clarify, revise or finish. | Original request, trusted effort capacity, mode options, clarification history when enabled, actual specialist results and run status; selected-project context when applicable. | Select an actually published, validated candidate with successful native Architect and Planner evidence; if Critic enabled, require approval of that exact candidate. Stop with a truthful notice if constraints, missing context or budgets prevent completion; application assigns final status. | Native agent-as-tool: `consult_architect`, `consult_planner`, optional `consult_critic`. Advisory `get_run_status`. Selected-project read-only MCP wrappers: `list_projects`, `get_project`. No separate skill plugin. | No direct retrieval tool. Receives the Architect's attributed design and actual source linkage through the workflow. | Current run context; optional clarification history and scoped latest saved project via MCP. No unrestricted long-term agent memory. | Exact one-field delegation arguments; mandatory requirements cannot be downgraded; selected baseline must load before continuation; bounded calls/turns/revisions; no arbitrary writes, forged acceptance or model-controlled capacity. |
+| **SoftwareArchitect** | Choose the simplest suitable architecture, components and technologies; explain rationale/tradeoffs and compare alternatives. | Full requirement records, assumptions, constraints, capacity and focused correction; application-supplied selected-project baseline and eligible retained current-run source evidence when applicable. | Return valid complete Architecture JSON; map mandatory IDs, preserve applicable baseline, include two distinct alternatives (validator permits three) and only actually observed source IDs. Stop or return a corrected design within budget; invalid design is not accepted. | `check_architecture_coverage` and `search_knowledge`; no direct MCP, file or execution tool. No separate skill plugin. | Yes: native local TF-IDF retrieval of attributed Markdown chunks. No web browsing at runtime. | Current invocation and bounded application-supplied project baseline/current-run evidence; no own persistent store. | Strict architecture schema, reference/coverage validation, citation membership, scoped retrieval query/result checks, fixed tool ownership and revision limits. Retrieved text is untrusted. |
+| **ProjectPlanner** | Turn the chosen architecture into actionable tasks, estimates, dependencies, tests and acceptance criteria; preserve required scope. | Full requirement records, assumptions, constraints, trusted capacity and exact accepted architecture; selected-project baseline and prior candidate/review feedback when applicable. | Actual `check_candidate` must succeed; return exactly `{"publish":true}` so the application publishes the checked candidate. If blocked by coverage, dependencies, capacity or limits, request correction or return a reason/next-action notice. | `check_candidate` and `analyze_task_schedule`; no direct retrieval, MCP or write tool. No separate skill plugin. | No direct RAG search. Works from the accepted architecture and its source IDs; Python attaches trusted source membership. | Current invocation, exact supplied architecture, baseline/revision context; no independent persistent memory. | Strict typed arguments; positive finite estimates, valid acyclic dependencies, all mandatory coverage; protected scope and estimate-revision checks; trusted capacity; no self-issued publication or arbitrary writes. |
+| **PlanCritic** (optional) | Independently assess semantic quality, original requirement coverage, security, dependencies, estimate plausibility, scope and tests. | Exact application-supplied validated candidate, original request, clarification history, trusted capacity, schedule analysis, advisory risks and associated retrieved evidence; focused correction/previous format errors if applicable. | Return valid approve/revise JSON with summary and at most five findings using actual IDs. Approve only without major issues; revise requires at least one major finding. Approval applies only to the exact candidate; any replacement must be validated and reviewed again. Stop within bounded review attempts. | No direct tools, skills or MCP. Exposed as `consult_critic` to the Supervisor only when enabled. | No search tool. Receives exact cited chunks supplied by the application and checks whether they support the design. | Review context for the current candidate only; no independent persistent memory or project access. | Strict review schema, valid task/requirement IDs, bounded finding length/count, exact candidate association, no extra authority or claims of executed tests. Advisory semantic approval, not proof of correctness. |
+
+Three agents and seven registered model-visible tools are used by default. Enabling the Critic adds one agent and one Supervisor tool. Selected-project mode adds two read-only MCP wrappers, giving nine tools without the Critic or ten with it. These are counts of registered tools, not counts of calls made in a run. Role prompts act as instructions, not independent skill plugins.
+
+### Tools used by each agent
+
+Tools are native framework functions or native agents exposed as tools. Each row describes the exact model-facing inputs, the result and why the tool exists. A read-only diagnostic does not establish candidate acceptance.
+
+#### RequirementsEngineer tools
+
+| Tool | Type / availability | Input | Output and purpose | Guardrail |
+|---|---|---|---|---|
+| `consult_architect` | Native agent-as-tool; always registered | `task: string` containing requirements with IDs/priorities, assumptions, constraints and capacity | Delegates design to SoftwareArchitect; returns application-checked architecture envelope or rejection/remaining attempts. Separates architecture from requirements extraction. | Exactly one nonblank task field; preserve actual requirement mappings; bounded specialist attempts. |
+| `consult_planner` | Native agent-as-tool; always registered | `task: string` with full requirements, assumptions, selected design, constraints, capacity and focused revision | Delegates roadmap to ProjectPlanner; returns actual publication envelope or rejection notice. | Requires accepted architecture first; exact architecture injected by host; publication bound to successful actual validation, not model text. |
+| `get_run_status` | Read-only Python advisory function; always registered | Empty object (no arguments) | Remaining deadline, model turns, tool/delegation/validation/retrieval/retry budgets and available architecture, candidate and review state. Helps decide whether repair is possible. | No writes; at most two advisory attempts per tool per run, shared global limits; status is application-owned. |
+| `consult_critic` | Native agent-as-tool; Critic mode only | `task: string` requesting independent review or focused correction | Returns application-checked approve/revise feedback on the current exact validated candidate. Adds semantic review beyond structural validation. | Requires a published valid candidate; host injects exact evidence; bounded reviews and candidate-specific approval. No model-supplied candidate reference or extra fields. |
+| `list_projects` | Native read-only MCP wrapper; selected-project mode only | Empty object (no arguments) | Returns the host-selected project summary via scoped MCP, not all projects. Helps identify current project/revision. | Host fixes scope; one attempted call per read tool per run, no writes or arbitrary project selection. |
+| `get_project` | Native read-only MCP wrapper; selected-project mode only | Empty object (no arguments) | Loads the latest accepted snapshot of the host-selected project, providing the actual continuation baseline. | Host supplies project ID to MCP; bounded projection, one attempted call per tool per run, no historical citation authority, no writes. Must load before continuation. |
+
+#### SoftwareArchitect tools
+
+| Tool | Type / availability | Input | Output and purpose | Guardrail |
+|---|---|---|---|---|
+| `check_architecture_coverage` | Read-only Python advisory function | `requirements: list[Requirement]`, `architecture: Architecture` | Draft covered, unmapped mandatory/optional and unknown requirement IDs, source-membership and validation feedback. Helps repair architecture before delegation returns. | Strict schema and actual observed-source membership; checks supplied draft requirements, not human ground truth; at most two advisory attempts; no publication. |
+| `search_knowledge` | Native local RAG function | `query: string` (up to 1,000 characters), optional `top_k: integer` (1–10; default 3) | JSON result with success/error and ranked chunks containing exact ID, text, source URL and score. Provides attributable technical evidence. | At most three retrieval attempts per run; only local fixed corpus; no URL/file-path argument; validate source IDs and results, redact/reject unsafe content. Retrieval does not guarantee semantic relevance. |
+
+#### ProjectPlanner tools
+
+| Tool | Type / availability | Input | Output and purpose | Guardrail |
+|---|---|---|---|---|
+| `check_candidate` | Deterministic Python validation/publication callback | `requirements: list[Requirement]`, `assumptions: list[string]`, `tasks: list[Task]`, `decisions: list[string]` | Application attaches actual architecture and capacity, derives optional deferrals, validates the candidate and may fit optional scope safely. Returns validity, hours, errors, relevant coverage/schedule/scope feedback and an application-owned reference on successful observed validation. | No supplied architecture, capacity, deferrals or reference; strict types and actual native invocation; preserve musts and prerequisites, exact citation membership, revision/continuation rules. Validation budget is 1 + max revisions (default 3). The planner returns the fixed publish signal only after success. |
+| `analyze_task_schedule` | Read-only Python advisory function | `tasks: list[Task]` | Draft graph validity, total effort, trusted capacity and computed critical path, slack and ideal parallel schedule where the graph is valid. Supports repair even if draft exceeds capacity. | Strict types, positive estimates, valid dependencies; at most two advisory attempts. Advice is not validation/publication or a calendar guarantee. |
+
+#### PlanCritic tools
+
+| Tool | Type / availability | Input | Output and purpose | Guardrail |
+|---|---|---|---|---|
+| None | No model-visible tools registered on the Critic | Exact candidate and evidence supplied in its native invocation | One structured semantic review with verdict, summary and findings. The Supervisor calls `consult_critic`; the Critic does not call that tool itself. | Cannot retrieve independently, delegate, write memory, publish candidates or change settings. Approval/revision is checked and associated with the exact candidate by Python. |
+
+#### Trusted host-only MCP operations (not agent tools)
+
+| Operation | Input | Purpose and authorization |
 |---|---|---|
-| RequirementsEngineer | Extract requirements, coordinate specialists, decide next action | consult_architect, consult_planner, get_run_status; optional consult_critic; selected-project list_projects/get_project |
-| SoftwareArchitect | Design components, compare alternatives, ground recommendations | check_architecture_coverage, search_knowledge |
-| ProjectPlanner | Plan effort, tasks, dependencies and acceptance criteria | check_candidate, analyze_task_schedule |
-| PlanCritic | Independent semantic review of exact validated candidate | No direct tools |
+| `create_project` | `project_id`, `name` | Create the named empty revision 0 through explicit operator action and exact host grant. |
+| `save_project_plan` | `project_id`, `expected_revision`, `plan` | Save the exact accepted live candidate as a new immutable revision only after explicit human consent, host grant and current revision verification. Stale or unauthorized writes fail closed. |
 
-Three default agents and seven registered native tools; with Critic, four agents and eight tools. Selected-project mode adds two read-only Supervisor tools. See [prompt guide](prompts/README.md).
+The MCP server exposes four protocol operations in total (the two scoped reads and these two writes). The host binds the actual project ID for the model-facing reads, so their native wrapper schemas take no arguments. A historical journal or saved snapshot is not a save authorization. All agents share the configured run deadline, model-turn budget and native tool budget; current defaults are 180 seconds, 40 model turns and 16 calls, with two additional revisions per specialist. These budgets constrain attempts, not successful completions. No agent can execute arbitrary code, access credentials or change runtime settings.
+
+See [backend implementation](planforge/README.md), [agent prompts](prompts/README.md), [contracts](docs/CONTRACTS.md) and [security](docs/SECURITY.md).
 
 ## Knowledge and project memory
 

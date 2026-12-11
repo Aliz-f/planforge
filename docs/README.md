@@ -14,9 +14,11 @@ Start with the [main README](../README.md) for installation, screenshots and a p
 | [Security](SECURITY.md) | Local trust boundary, unsafe content, secrets and failure policy |
 | [Evaluation](EVALUATION.md) | Actual measured results, evidence and limitations |
 | [Evaluation cases](EVALUATION_CASES.md) | Reproducible test inputs and proposed independent scoring method |
-| [Demo samples](DEMO_SAMPLES.md) | Private reviewed sample installation and verification |
+| [Demo samples](DEMO_SAMPLES.md) | Five real sample projects, normal/demo Docker modes, verified seed installation |
 | [Git integration history](BRANCH_HISTORY.md) | History-preserving maintenance |
 | [OpenAPI](openapi.json) | Machine-readable schema; used by generated TypeScript client |
+
+Agent reference: [complete specification](../README.md#complete-agent-specification) and [per-agent tools](../README.md#tools-used-by-each-agent).
 
 Component READMEs: [backend](../planforge/README.md), [API](../planforge/api/README.md), [frontend](../frontend/README.md), [prompts](../prompts/README.md), [knowledge](../knowledge_base/README.md), [source inventory](../knowledge_sources/README.md), [scripts](../scripts/README.md), [tests](../tests/README.md), [examples](../examples/README.md).
 

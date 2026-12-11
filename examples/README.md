@@ -2,6 +2,10 @@
 
 These are synthetic inputs, not prerecorded outputs. Run from the repository root after uv sync --locked. Real planning requires a local Lehmus key and working university network/VPN. A complete run is not guaranteed. The current live evaluation stop rule is documented in [evaluation](../docs/EVALUATION.md); the following are usage examples, not required repeat experiments.
 
+## Existing sample workspace
+
+For offline browsing of actual historical projects, see [the five recorded sample projects and demo Docker mode](../docs/DEMO_SAMPLES.md). The original sample seed requires an authorized local copy and is not distributed in the repository. The CLI --sample option below is a new live planning request, not a load of this historical sample workspace.
+
 ## Basic planning
 
 ~~~bash

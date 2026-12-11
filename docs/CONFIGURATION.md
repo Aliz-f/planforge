@@ -48,7 +48,7 @@ Database paths must be different, inside data/, and cannot be redirected by syml
 
 ## 5. Docker
 
-Compose allowlists application environment variables and fixes database/corpus paths inside the image. The same configured port is published on host loopback only. The demo overlay uses separate storage and fixed demo budgets; PLANFORGE_DEMO_SEED is a Compose-only private mount location, not an application Settings key. Do not share rendered Compose config or inspect output. See [deployment](DEPLOYMENT.md) and [demo samples](DEMO_SAMPLES.md).
+Compose allowlists application environment variables and fixes database/corpus paths inside the image. The same configured port is published on host loopback only. Normal mode (bash start.sh) needs no seed. Demo mode (bash start.sh --demo) uses separate storage and fixed demo budgets; PLANFORGE_DEMO_SEED is a Compose-only absolute path to the authorized verified private seed copy, not an application Settings key. It is required for demo Compose commands even after initialization. The overlay sets 32,000 input characters, 420s run timeout, 120s provider-attempt timeout, 365-day/250-run journal retention and keeps automatic recovery off; these are demo-specific settings, not ordinary defaults. See the [five sample projects](DEMO_SAMPLES.md#what-the-sample-workspace-contains). Do not share rendered Compose config or inspect output. See [deployment](DEPLOYMENT.md) and [demo samples](DEMO_SAMPLES.md).
 
 ## 6. Provider availability
 

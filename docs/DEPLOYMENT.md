@@ -4,7 +4,7 @@
 
 PlanForge targets a trusted operator on one POSIX local machine. Use Docker Engine 28+ and Compose v2 with --wait support, or native Python 3.12 and the compiled frontend. It is not a public service. Do not publish port 8501 to all host interfaces, attach untrusted peers or expose it through a public reverse proxy.
 
-### Docker startup
+### Docker startup: choose normal or demo
 
 ~~~bash
 test -f .env || cp .env.example .env
@@ -13,9 +13,27 @@ bash start.sh
 bash start.sh --no-build
 ~~~
 
-The launcher uses Compose project planforge and prints the actual healthy loopback address. Shell values override .env. The normal named data volume retains both databases and lease. The container runs a single nonroot Uvicorn worker; the explicit internal listener binds all interfaces inside the container but the host mapping is restricted to 127.0.0.1. No public authentication is implied.
+This is normal mode, without imported sample projects. The first volume starts empty; subsequent starts retain your own data. The launcher uses Compose project planforge and prints the actual healthy loopback address. Shell values override .env. The normal named data volume retains both databases and lease. The container runs a single nonroot Uvicorn worker; the explicit internal listener binds all interfaces inside the container but the host mapping is restricted to 127.0.0.1. No public authentication is implied.
 
-### Stop and recreate
+### Docker startup with existing sample projects
+
+An optional demo mode uses the original reviewed historical seed, not synthetic preview fixtures. It contains the empty project, Task manager (2 accepted revisions), Library catalog (3), Inventory tracker (4) and Support desk (5), totaling 19 snapshots and 35 journals. Each has a revision 0. Read [sample project details and verified seed preparation](DEMO_SAMPLES.md).
+
+~~~bash
+docker compose -p planforge -f compose.yml stop
+export PLANFORGE_DEMO_SEED=/absolute/path/to/verified-seed-copy
+LEHMUS_API_KEY= bash start.sh --demo
+~~~
+
+The seed is not tracked or bundled; an authorized copy of the exact manifest and two database files is required. Do not run these commands against an arbitrary seed. Use the private-copy and UID permission instructions in the demo guide. Demo bootstraps a dedicated fresh volume once; later launches reopen it. The mount remains required for Compose. Browsing uses no model calls. Configure a key and omit the empty override for new planning. Both modes use the same port by default and can use --no-build. Stop one before starting the other unless ports differ.
+
+~~~bash
+docker compose -p planforge-demo -f compose.yml -f compose.demo.yml stop
+~~~
+
+Keep the seed path configured. Normal and demo data are separate; switching modes does not migrate or overwrite either.
+
+### Stop and recreate normal mode
 
 ~~~bash
 docker compose -p planforge -f compose.yml stop

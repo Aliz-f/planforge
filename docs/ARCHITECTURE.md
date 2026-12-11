@@ -44,6 +44,10 @@ The RequirementsEngineer is a native Supervisor, not a fixed sequence of functio
 
 The optional Critic is an evaluator–optimizer pattern: it receives the exact application-owned validated candidate and returns approve/revise feedback. A revision must be newly validated and reviewed. This adds cost and latency, so it is opt-in. The application enforces exact review association; the Critic is not a human judge or a proof of implementation correctness.
 
+### Agent specifications and tool design
+
+The [complete agent table](../README.md#complete-agent-specification) follows the eight fields of the course template. The [individual native tool tables](../README.md#tools-used-by-each-agent) explain each tool's exact model-facing input, purpose, output and guardrails. We deliberately expose only necessary capabilities to each role: the Architect alone can retrieve; the Planner alone can validate/publish through the application; the Supervisor coordinates and optionally reads the selected project; the Critic independently reviews with no direct tools. Project creation and saving are trusted host-only MCP operations. This separation limits both unsafe actions and unnecessary tool context.
+
 ### Trusted validation instead of trusting model text
 
 Model outputs are untrusted proposals. Python validates required keys, types, finite estimates, IDs, dependency graph, coverage, capacity, citations and native publication evidence. The application sets status and renders final output. It does not accept a model-supplied success flag or fabricated trace. Optional scope fitting preserves mandatory work and necessary prerequisite closure. A capacity-fit result depends on estimates, not actual implementation cost.

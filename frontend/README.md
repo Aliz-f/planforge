@@ -10,6 +10,10 @@ React and TypeScript provide a local browser interface over the shared FastAPI s
 
 Dashboard contains Projects and Runs, plus the New plan action. Projects lists named persistent workspaces and immutable revisions. A project can be empty (revision 0); a run is an execution record, not a project version. Select the latest revision to open its roadmap, continue it or inspect associated runs. Run filters operate on the loaded page and project filtering uses the server; a page is not the total history. Comparing diagnostic runs is separate from comparing saved revisions.
 
+### Explore the existing sample projects
+
+Normal Docker mode starts empty on a fresh volume; the optional demo mode opens the reviewed historical sample workspace when the exact authorized seed is supplied. The five projects are Empty project, Task manager, Library catalog, Inventory tracker and Support desk, with 0/2/3/4/5 accepted revisions. Use Projects to open a roadmap or compare revisions, and Runs to inspect actual stored execution, tool and review records. Historical browsing needs no provider key, but generating a new plan does. The seed contains real historical planning records, not the synthetic Figma illustrations or preview fixtures. See [sample inventory and Docker launch instructions](../docs/DEMO_SAMPLES.md).
+
 ### New plan
 
 ![Planning form](../docs/images/new-plan.png)
