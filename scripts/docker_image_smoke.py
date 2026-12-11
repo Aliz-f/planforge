@@ -34,6 +34,22 @@ assert version("uvicorn") == "0.56.0"
 assert not os.access(ROOT, os.W_OK)
 assert not os.access(ROOT / "planforge", os.W_OK)
 assert not os.access(Path("/opt/venv"), os.W_OK)
+# Local restrictive checkout modes must never leak into packaged source/assets.
+for name in ("planforge", "prompts", "knowledge_base", "frontend"):
+    tree = ROOT / name
+    for path in (tree, *tree.rglob("*")):
+        info = path.lstat()
+        assert info.st_uid == info.st_gid == 0, path
+        assert not path.is_symlink(), path
+        mode = stat.S_IMODE(info.st_mode)
+        if path.is_dir():
+            assert mode == 0o755 and os.access(path, os.R_OK | os.X_OK), path
+        else:
+            assert path.is_file() and mode == 0o644 and os.access(path, os.R_OK), path
+        assert not os.access(path, os.W_OK), path
+from planforge.run_manager import WorkspaceLease
+from planforge.demo_bootstrap import initialize
+
 data = ROOT / "data"
 assert stat.S_IMODE(data.stat().st_mode) == 0o700
 assert os.access(data, os.W_OK)

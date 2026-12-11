@@ -109,3 +109,7 @@ LEHMUS_API_KEY= docker compose -p planforge-demo -f compose.yml -f compose.demo.
 ````
 
 Never use down --volumes for normal operation. Existing valid initialization is not overwritten or compared byte-for-byte against original seed after new writes. A partial staging directory or mismatched/missing marker/pair blocks startup; retain the volume for manual diagnosis and use a separate new demo project if necessary, never delete unknown data automatically. The demo overlay uses no automatic restart to avoid loops on initialization errors, and keeps normal empty workspace separate. The original seed remains the backup; 365-day/250-run/1024 MiB/32 MiB retention can still prune diagnostic history. No redistribution clearance claimed. Exact candidate CI and actual owner positive Docker startup/recreation remain pending.
+
+### Owner startup correction
+
+If startup fails with PermissionError reading /app/planforge/journal_capture.py, update the feature branch to the image-mode correction and rebuild with `docker compose -p planforge-demo -f compose.yml -f compose.demo.yml build --no-cache`, then repeat the same no-key `up -d --force-recreate --wait` using the existing seed mount and volume. Do not delete the volume or change original seed permissions. The image now normalizes immutable source modes independently of the host checkout; the private seed and runtime data keep their existing controls.

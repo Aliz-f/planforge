@@ -56,6 +56,11 @@ COPY knowledge_base/reliability/*.md ./knowledge_base/reliability/
 COPY knowledge_base/security/*.md ./knowledge_base/security/
 COPY knowledge_base/testing/*.md ./knowledge_base/testing/
 COPY --from=frontend-build /build/frontend/dist/ ./frontend/dist/
+# COPY can preserve restrictive permissions from an owner's local checkout.
+# Normalize only immutable, explicitly packaged application files; leave the
+# virtualenv executables, private data directory and runtime home untouched.
+RUN find /app/planforge /app/prompts /app/knowledge_base /app/frontend -type d -exec chmod 0755 {} + \
+    && find /app/planforge /app/prompts /app/knowledge_base /app/frontend -type f -exec chmod 0644 {} +
 USER 10001:10001
 EXPOSE 8501
 # Do not publish this port publicly. Compose will restrict host publication

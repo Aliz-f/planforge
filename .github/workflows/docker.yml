@@ -20,13 +20,17 @@ jobs:
           for image in node:22.16.0-bookworm-slim@sha256:048ed02c5fd52e86fda6fbd2f6a76cf0d4492fd6c6fee9e2c463ed5108da0e34 python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d; do
             docker buildx imagetools inspect "$image"
           done
-      - name: Build from clean checkout with harmless excluded-file probes
+      - name: Build from clean checkout with restrictive source modes and excluded-file probes
         run: |
           mkdir -p data knowledge_base/imported
           for path in .env frontend/.env.local data/private.sqlite3 knowledge_base/imported/private.md planforge/local-secret.txt; do
             test ! -e "$path"
             printf '%s\n' PLANFORGE_DOCKER_TEST_SENTINEL > "$path"
           done
+          # Reproduce owner checkout permissions, including the reported import failure.
+          chmod 0600 planforge/*.py planforge/api/*.py prompts/*.md
+          find knowledge_base -type f -name "*.md" -exec chmod 0600 {} +
+          find planforge prompts knowledge_base -type d -exec chmod 0700 {} +
           docker build --pull --no-cache --progress=plain -t "$IMAGE" .
           git diff --exit-code -- pyproject.toml uv.lock frontend/package.json frontend/package-lock.json
       - name: Inspect final image and locked runtime without network
