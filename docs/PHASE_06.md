@@ -67,3 +67,7 @@ Targets: 100% reference mandatory coverage on feasible completed cases, structur
 ## 06.2 integration and security
 
 [Coverage review](PHASE_06_SECURITY.md) maps exact existing regressions and accepted CI to issue #13 and adds four direct ASGI admission tests. No runtime change or new dependencies. Candidate CI pending; no fresh local execution, actual penetration test or exhaustive audit claimed.
+
+## 06.3 live acceptance preparation
+
+[Owner-local runbook](PHASE_06_LIVE.md) prepares exact #3 smoke and E02 difficult scope with disposable ignored stores and owner-only output. Live results remain pending. Reuse 06.4 matched cases for any conditional advanced mechanism; no duplicate inference. 06.0 documentation, 06.1 case design, 06.2 coverage and regression code, 06.3 runbook prepared; exact CI and human reference confirmation outstanding. #13/#3 stay open; no merge until final phase gate.

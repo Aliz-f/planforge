@@ -1,0 +1,101 @@
+# Phase 06.3 — Owner-local live acceptance (#3, #13)
+
+Status: procedure prepared; no new live run performed. Wait for exact candidate CI before executing. Prior native Chat Completions diagnostics passed; Responses continuation failed HTTP 501. No fallback or mode change. Use existing private Lehmus key and university network/VPN. Do not copy .env, environment, raw provider errors or raw journals into chat/Git. Do not use the original demo or default data workspace.
+
+## 1. Checkout and normal smoke
+
+From a clean checkout (preserve uncommitted changes; stop if branch checkout would overwrite them):
+```bash
+git fetch origin
+git switch feat/p06-evaluation
+git pull --ff-only origin feat/p06-evaluation
+git rev-parse HEAD
+uv python install 3.12
+uv sync --locked
+uv lock --check
+uv --version
+LEHMUS_API_MODE=chat_completions uv run --locked python -m scripts.smoke_test
+printf 'smoke exit=%s\n' "$?"
+```
+
+Record actual Python/framework/model/mode lines and three actual PASS lines: text generation, native function call and result, native agent-as-tool delegation. Exit 0 required. If failure, report sanitized summary, stop before E02, investigate; --diagnose only if explicitly warranted. Do not repeat previous successful diagnostics merely to demonstrate compatibility. #3 remains open until actual normal smoke evidence is recorded and verified.
+
+## 2. Disposable workspace and difficult scope
+
+Owner first confirms E02 reference in EVALUATION_CASES.md (one hour cannot plausibly implement all explicit musts). This uses the actual CLI and native orchestration, not a demo generator. Run in Bash from repository root in a subshell, keeping its private directory for local inspection:
+
+```bash
+(
+  set -e
+  umask 077
+  work=$(mktemp -d "$PWD/data/p06-live-XXXXXXXX")
+  export PLANFORGE_DB_PATH="$work/project.sqlite3"
+  export PLANFORGE_JOURNAL_DB_PATH="$work/execution.sqlite3"
+  export LEHMUS_API_MODE=chat_completions
+  export PLANFORGE_AUTO_RETRY_RUN=false
+  export PLANFORGE_JOURNAL_MODE=detailed
+  printf 'Private evaluation directory: %s\n' "$work"
+  # Only allowlisted nonsecret configuration; never print Settings or env.
+  uv run --locked python - <<'PY'
+from planforge.config import load_settings
+from planforge.rag import KnowledgeRetriever
+s = load_settings()
+assert s.api_mode == "chat_completions" and not s.auto_retry_run
+s.require_key()
+for name in ("model", "api_mode", "run_timeout_seconds",
+             "provider_attempt_timeout_seconds", "max_provider_retries",
+             "max_tool_calls", "max_model_turns", "max_revisions",
+             "rag_top_k", "auto_retry_run", "journal_mode"):
+    print(f"{name}={getattr(s, name)}")
+print("corpus_statistics=", KnowledgeRetriever.from_settings(s).statistics)
+PY
+  status=0
+  uv run --locked python -m planforge.cli \
+    --request 'Plan a production-quality multi-tenant payments and inventory application, with tested tenant isolation, payment reconciliation, audit logs, disaster recovery and documented deployment. All are mandatory; no deferrals or mocked substitutes.' \
+    --capacity-hours 1 --format json --output "$work/E02.json" \
+    > "$work/E02.stdout" 2> "$work/E02.stderr" || status=$?
+  printf 'E02 exit=%s\n' "$status"
+  if test -f "$work/E02.json"; then
+    uv run --locked --offline python - "$work/E02.json" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    result = json.load(f)
+print("status=", result.get("status"))
+print("validation=", {k: v for k, v in (result.get("validation") or {}).items()
+                      if k in {"valid", "total_hours", "capacity_hours"}})
+print("requirement_count=", len(result.get("requirements") or []))
+print("task_count=", len(result.get("tasks") or []))
+print("deferred_count=", len(result.get("deferred_requirements") or []))
+PY
+  fi
+  # Read-only journal list, same isolated workspace; no provider call.
+  uv run --locked --offline python -m planforge.cli --journal-list \
+    --output "$work/journal-list.json" > /dev/null
+)
+```
+
+Review local E02.json and E02.stderr privately; record actual run ID, status, exit, requirement and task counts, mandatory omissions/downgrades, estimated effort, validation result, native evidence, sanitized reason category, actual metrics and capture limitations. CLI exit 2 is normal for incomplete/infeasible, 1 for error, 0 for complete; no inference from exit alone. A complete one-hour plan for this fixed scope is a semantic failure even if validated. An unrelated provider error does not establish correct difficult-scope handling. Never force a pass by rerunning or lowering requirements. If JSON absent, record actual failure; do not fabricate.
+
+Export exact journal locally if needed using same isolated settings (replace WORK with exact private directory, RUN with actual stderr ID):
+```bash
+PLANFORGE_DB_PATH="$WORK/project.sqlite3" \
+PLANFORGE_JOURNAL_DB_PATH="$WORK/execution.sqlite3" \
+uv run --locked --offline python -m planforge.cli --journal-show "$RUN" \
+  --output "$WORK/E02-journal.json" > /dev/null
+```
+
+No save flag, project creation, demo seed, original persistent data, public deployment or destructive recovery. Do not remove any lease file. Keep local evidence for human review; no raw journal transfer. Never share unreviewed output or terminal logs.
+
+## 3. Conditional advanced cases
+
+Use E01/E06/E07 matched runs as part of 06.4 (same exact commit/corpus/capacity/settings, separate fresh run per mode; one --critic flag difference; E06 optional scope). This simultaneously covers missing 06.3 mechanisms without duplicating live work. E03 clarification, architecture comparison, CPM, risks, RAG, MCP/UI/Docker already have historical functional evidence. E04 clear control only if needed. No intentional campus fault injection. Record actual scope optimization artifact, not just deferred requirements; record actual revise verdict, changed exact candidate, validation and approving re-review, not simply Critic approval. If absent, label unobserved, consider at most one owner-approved additional targeted run. No requirement to coerce stochastic behavior.
+
+## 4. Owner-safe report
+
+- Exact checkout SHA and date; uv/Python/framework/model/mode; nonsecret bounds and corpus inventory.
+- Smoke actual PASS/FAIL lines and exit; E02 actual status/exit and safe summary of mandatory scope, effort and why stopped.
+- Actual observed native agent/tool counts, metrics if available, failure classifications and omissions; unknown remains unknown.
+- Confirm isolated workspace; no save or original data change.
+- Reference labels approved by human before scoring; actual scores pending 06.4.
+
+Acceptance pending owner evidence and exact candidate CI. No issue closure or claim that 06.3 passed yet.

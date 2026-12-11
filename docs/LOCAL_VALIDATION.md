@@ -61,7 +61,7 @@ Use synthetic answers, no credentials. Blank answer/EOF stops; up to two answere
 
 ## Later milestones
 
-Native RAG (#7/#85), MCP/project memory (#8–10) and React/FastAPI WEB.5 (#104/#116) are accepted. Streamlit retired; Docker is in development on #119. Use current README for compiled frontend launch; do not treat historical Streamlit procedures as current. Actual Docker acceptance remains pending. See ROADMAP, CONTRACTS and EVALUATION.
+Native RAG (#7/#85), MCP/project memory (#8–10) and React/FastAPI WEB.5 (#104/#116) are accepted. Streamlit retired; Docker #119 is accepted, including supplementary owner readback. Use current README for compiled frontend launch; do not treat historical Streamlit procedures as current. See ROADMAP, CONTRACTS and EVALUATION.
 
 ## Standalone retrieval (#6)
 
@@ -263,3 +263,8 @@ Run from the feature checkout on Docker Engine 28+ and Compose v2. `docker compo
 ## Docker validation (Phase 05)
 
 Use Docker Engine 28+ and Compose v2 with --wait. Normal `bash start.sh` and owner-local `bash start.sh --demo` (see [demo guide](DEMO_SAMPLES.md)) print the actual loopback browser address after readiness. Keep both databases and lease in the dedicated local volume; no down --volumes except isolated CI fixtures. With VPN and no provider key, owner container DNS/TCP/certificate TLSv1.3 passed. Offline CI uses actual native SDK/MCP/RAG/Critic with test-only loopback model responses, graceful/abrupt active-run lifecycle and immutable revision checks. Final code CI passed the post-native-commit SIGKILL test. The additional exact original demo GET-only readback subsequently passed; do not repeat solely for evidence. Do not regenerate or disclose raw seed/journals. Exact gate evidence and remaining limits: [PHASE_05.md](PHASE_05.md).
+
+
+## Phase 06 live gates
+
+Use [PHASE_06_LIVE.md](PHASE_06_LIVE.md) for owner-local normal smoke and difficult scope on a disposable workspace. Do not repeat accepted demo generation or WEB.5.

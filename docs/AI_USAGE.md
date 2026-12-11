@@ -275,3 +275,5 @@ Exact pre-remediation head d85560d529c8813c8af27e47625880ce2bd93a4a passed front
 - 2026-12-11 — ChatGPT drafted E01–E12 synthetic evaluation inputs, proposed reference anchors, scoring and matched Critic design. Human references not yet validated; no actual scores or live runs.
 
 - 2026-12-11 — ChatGPT mapped existing test names and CI to issue #13, reviewed HTTP middleware and added four focused ASGI admission regressions (synthetic only). No production code change or new dependency. Exact candidate CI pending; no independent pentest.
+
+- 2026-12-11 — ChatGPT prepared owner-only Phase 06.3 runbook using existing CLI/smoke interfaces and disposable ignored database paths; no live call, human labels, scores, private data or new demo generation. Exact candidate CI and owner acceptance pending. Draft PR to retain scope and evidence.

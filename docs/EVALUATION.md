@@ -119,3 +119,7 @@ Retain the fixed 40-query anchor dataset and original measured 90% Hit@5/.750833
 Phase 05 is complete: PR #119 merged at `0f88915f33fc4beebf31154147ac0f698adaf6e9`, source `5b3ca9f438b747643faf015750299d0695f055c0` retained, identical tree, exact PR and main CI passed, #12 closed completed. On 2026-12-11 the owner reported successful supplementary GET-only readback: 5 projects, 19 immutable snapshots, 35 journals, no historical save authority, zero provider calls, source unchanged, matching manifest pin. [PR evidence](https://github.com/Aliz-f/planforge/pull/119#issuecomment-7614220578), [issue evidence](https://github.com/Aliz-f/planforge/issues/12#issuecomment-7614221483). Earlier deferred statements are historical. No redistribution clearance.
 
 See [PHASE_06.md](PHASE_06.md) for current evaluation gates. No new provider execution or raw private data access.
+
+## Phase 06 staged evaluation
+
+See [cases and rubric](EVALUATION_CASES.md), [integration/security coverage](PHASE_06_SECURITY.md) and [owner live runbook](PHASE_06_LIVE.md). New cases/metrics are proposed, human labels and real runs pending. Do not treat functional CI as semantic scores.

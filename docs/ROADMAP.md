@@ -88,7 +88,7 @@ Historical legacy milestones:
 - [x] Supplementary owner-local exact 19-snapshot/35-journal readback passed; no new generation.
 ## Phase 06
 
-See [PHASE_06.md](PHASE_06.md) for staged gates 06.0–06.6; current scoped work 06.0–06.3. Live provider and semantic outcomes remain pending.
+See [PHASE_06.md](PHASE_06.md) for staged gates 06.0–06.6; 06.0 documentation, 06.1 proposed cases/rubric, 06.2 coverage/regressions and 06.3 live runbook prepared; exact CI, owner reference confirmation and live provider acceptance pending. 06.4–06.6 not implemented.
 - [ ] Offline/live functional, operational and safety tests; verify actual journal completeness, missing usage, redaction, cancellation, retries, limits, restart, UI and semantic Critic evaluation; record actual results.
 - [ ] Record separate normal provider smoke (#3) and difficult-scope live check; verify advanced planning live scenarios and integrated features. Do not rerun successful core sample solely to record evidence.
 - [ ] Confirm requirements and evaluation plan; freeze features.
