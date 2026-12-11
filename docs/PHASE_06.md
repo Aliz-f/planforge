@@ -63,3 +63,7 @@ Targets: 100% reference mandatory coverage on feasible completed cases, structur
 ## 06.1 case design
 
 [Evaluation cases v1](EVALUATION_CASES.md) defines E01–E12, proposed reference rubric, paired design, metrics and evidence worksheet. Owner independent reference confirmation and scoring remain pending; no generated outputs or demo data. Scope reduction and Critic revise/re-review are conditional observations, not guaranteed live outcomes.
+
+## 06.2 integration and security
+
+[Coverage review](PHASE_06_SECURITY.md) maps exact existing regressions and accepted CI to issue #13 and adds four direct ASGI admission tests. No runtime change or new dependencies. Candidate CI pending; no fresh local execution, actual penetration test or exhaustive audit claimed.
