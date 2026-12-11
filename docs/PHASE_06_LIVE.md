@@ -110,3 +110,6 @@ The first command section is now a reproducibility reference, not a required dup
 
 
 See [actual E02 evidence](PHASE_06.md#e02-actual-managed-attempts--2026-12-11). Do not increase limits or switch models again for E02 without reviewed justification. The 300/90 diagnostic did not pass. Use existing private SQLite records for remaining metrics, without new model calls.
+
+
+Historical correction: Phase 01.7 documents actual live revise/re-review, including an intervening rejected review and final exact approval. This is prior-provider evidence; fresh replacement-model revise/re-review and automatic capacity-only scope optimization remain unobserved. E01 timeout triggered stop rule; do not execute remaining pairs.

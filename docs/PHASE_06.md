@@ -51,7 +51,7 @@ Historical functional evidence is accepted, not a new test result. See VERIFICAT
 | FR14 | test_alternatives.py, prior live comparison | Human semantic review |
 | FR15 | test_planning_analysis.py, prior live CPM | Actual automatic scope reduction unobserved |
 | FR16 | test_risks.py, prior live risk register | Human risk relevance |
-| FR17 | test_critic.py, live approval | Major-gap recall, false approvals; live revision unobserved |
+| FR17 | test_critic.py, live approval | Major-gap recall, false approvals; fresh replacement-model revision unobserved |
 | FR18 | test_journal_capture.py | Capture/usage correctness |
 | FR19 | test_journal.py, #119 readback | Retention, replay, no save authority |
 | FR20 | test_run_manager.py, test_auto_recovery.py | Cancellation, bounded retries, no progress, duplicates |
@@ -109,3 +109,8 @@ Owner executed exact f63e0c329069b04e68e88627e1a4c73c72184351, selected model jw
 Shell wall 86.30s including CLI overhead; exit 1, status error, reason Provider execution stopped: provider_attempt_timeout., validation false, total_hours null, capacity 40.0, next_action Check provider latency and connectivity before retrying. Returned requirements/tasks/deferred_requirements/knowledge_sources counts all zero. These are final result counts, not proof no intermediate artifacts or native calls. Detailed journal not yet reviewed; exact failed agent, HTTP response stage, retries, token usage, journal duration and run ID unknown. No quality score; no accepted candidate. Independent human reference confirmation not supplied. E01 counts as attempted first Critic-off member, not a completed pair.
 
 Four current managed attempts (E02 three, E01 one), including one extended-timeout diagnostic, all failed with provider_attempt_timeout; three baseline-limit attempts and one diagnostic. Simple feasible E01 also fails, so problem not isolated to impossible E02; underlying cause not established, no population-level reliability or model-quality inference. Stop further live experiments (E01 Critic on, E06/E07 both modes not attempted), no additional retries, model switching or timeout increases. Matched comparison unavailable; precision, recall, false approval and quality deltas N/A/unmeasured, not zero. Preserve existing settings, source and demo data. Continue offline/recorded evidence and independent owner-local historical semantic review; record missing E08/E10 labels, no fabricated scores. No claim #13 fully satisfied. Exact docs-only 6d9010e all four CI passed (48755364889 / 48755364718 / 48755364723 / 48755364731); new docs candidate CI required.
+
+
+## 06.4 historical consolidation
+
+[PHASE_06_HISTORICAL.md](PHASE_06_HISTORICAL.md) reconciles historical live Critic revise/re-review, approved plan concerns, exact prior revision evidence, offline control test names and E01–E12 outcome matrix. Historical revise/re-review was observed; fresh replacement-model evidence is absent. 0 complete matched pairs; 1 attempted timeout, 5 not attempted. Human scores remain pending. No new live run, raw seed access, regeneration or runtime change. 06.5 next; #13 partial, keep open.

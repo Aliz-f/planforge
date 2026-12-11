@@ -132,3 +132,6 @@ Phase 06.4 starts with [historical and retrieval review](PHASE_06_SEMANTIC.md). 
 
 
 E01 feasible control also failed with provider_attempt_timeout (86.30s shell wall, 40h capacity, baseline 180/45 limits, expanded corpus, no accepted output). Four managed live attempts across E01/E02 all failed. Stop further live runs; matched Critic study unavailable and human semantic metrics unmeasured. See PHASE_06_SEMANTIC.md.
+
+
+See [historical Critic and revision consolidation](PHASE_06_HISTORICAL.md). Actual historical revise/re-review observed, with 27→29h and two security findings addressed; residual limitations remain. Historical demo 14/16 accepted final-batch attempts, no matched comparison or independent human quality score. Current paired experiment 0 complete pairs; 1 attempted timeout, 5 unattempted. Do not infer semantic recall/precision from anchor metrics or Critic findings.
