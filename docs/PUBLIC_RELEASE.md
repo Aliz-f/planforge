@@ -4,6 +4,8 @@
 
 PlanForge is intended to be readable and runnable by new GitHub visitors. A public source repository does not mean a public hosted service: deployment remains localhost-only. The owner has made the repository public. Both existing releases and their assets are publicly accessible. No project license has been selected and comprehensive historical privacy and sample redistribution review has not been confirmed. Public access must not be interpreted as clearance.
 
+<a name="1-before-making-the-repository-public"></a>
+
 ## 1. Public repository review and ongoing maintenance
 
 | Check | Required action |
@@ -66,6 +68,8 @@ printf '%s  %s\n' 856566a852b988a8043caf9d1c102de91bd948338331fb81b960396c8abbb3
 ~~~
 
 If a check fails, stop; do not replace the pinned digest or disable validation.
+
+<a name="4-finalize-the-software-release"></a>
 
 ## 4. Maintain the existing software releases
 
