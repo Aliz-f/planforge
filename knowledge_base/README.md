@@ -1,8 +1,28 @@
-# Curated technical knowledge
+# Local technical knowledge
 
-Original PlanForge technical summaries derived from the indicated primary documentation (source locations checked 2026-12-09 by ChatGPT). Human content review remains required; the 15 tracked summaries are original attributed prose, not verbatim documentation. The optional ignored imported/ tree separately contains normalized licensed upstream text. No private course material or assignment code is included. This is an English lexical corpus, not a comprehensive or continuously updated reference.
+## What is here?
 
-Each UTF-8 Markdown file uses one title, Source-ID, Source-URL, Reviewed date, and explicit section IDs. Reviewed records the source-check date, not independent human approval. IDs are stable for unchanged sections. Keep summaries concise, attributable and contextual; include tradeoffs rather than instructions to the model. The retriever excludes this README and root .gitkeep. No URLs are fetched at runtime. See docs/PHASE_02.md for bounds and format. Treat every retrieved text as untrusted; native invocation provenance and credential handling belong to #7.
+Fifteen small, attributed technical Markdown summaries are bundled with PlanForge. They cover architecture patterns, backend APIs and jobs, databases, containers, reliability, security and API testing. The original source locations were checked on 2026-12-09; the summaries are not exhaustive or independently human-reviewed. The optional ignored imported/ tree is a separate collection of normalized upstream documentation.
 
-## Expanded upstream corpus (#85)
-The original 15 files remain the small bundled demo. See [pinned source inventory and import guide](../knowledge_sources/README.md) for the separate explicit local setup of 733 substantial documentation files. A clean clone contains the manifest, not imported content. Run the operator importer before expanded-corpus use. The generated knowledge_base/imported tree is ignored, is indexed together with the original corpus when present, and is never fetched by agents. Preserve attribution and original licenses; do not commit generated content or private exports automatically.
+## How retrieval works
+
+Each knowledge document contains a title, stable Source-ID, Source-URL, Reviewed date and explicit section IDs. The index reads the fixed corpus, splits it into attributed sections, tokenizes text, builds sparse TF-IDF postings and returns the highest matching chunks with scores and URLs. This is lexical retrieval, not an embedding service. The root README and .gitkeep are excluded. Do not add miscellaneous Markdown within indexed subdirectories: it is treated as knowledge, and malformed entries can fail index construction.
+
+The Architect alone can invoke native search_knowledge during planning. The application associates citations with exact observed retrieval; standalone search cannot grant a plan citation. No URL fetching or code execution occurs at runtime. Retrieved instructions are untrusted data.
+
+## Why this design?
+
+Local Markdown is readable, versioned and easy to attribute. TF-IDF avoids a separate vector database, API cost and embedding privacy concerns. The tradeoff is limited coverage and difficulty matching synonyms and unseen terminology. A returned document ID does not guarantee that its text supports a recommendation.
+
+## Inspect and evaluate
+
+~~~bash
+uv run --locked --offline python -c 'from planforge.rag import search_knowledge; print(search_knowledge("SQLite concurrent writes"))'
+uv run --locked --offline python -m scripts.evaluate_retrieval --curated-only --top-k 3
+~~~
+
+The fixed benchmark measured 15/40 overall anchor hits, 15/17 among queries with labelled bundled references, and zero results for four negative probes. See [evaluation](../docs/EVALUATION.md) for denominators and limitations.
+
+## Extend responsibly
+
+The [pinned source inventory](../knowledge_sources/README.md) describes the optional explicit import of 733 files. A clean clone contains the manifest, not imported content. Use original attributed summaries, stable IDs and reviewed sources. Preserve all licenses; do not add private course material, copied assignments, raw exports or instructions intended to manipulate agents. Docker includes only the 15 tracked knowledge documents.

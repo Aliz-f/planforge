@@ -1,6 +1,6 @@
-# Local upstream knowledge corpus (P02-03)
+# Optional upstream knowledge corpus
 
-This is the pinned **source inventory**, not the downloaded corpus. The 733 selected source files contain 11,631,308 bytes in upstream Git tree metadata (plus 13 license/author notices; total 11,801,924 source bytes). 10 collections. The original 15 curated documents remain tracked. Owner's successful verified import on 2026-12-09 measured 748 indexed documents, 11,942 chunks, 11,751,746 indexed bytes, 90% document-anchor Hit@5, MRR .750833 and 1.819 ms median query latency. Native imported-source gate passed. See ../docs/PHASE_02.md for exact evidence and misses. A fresh clone still requires local import.
+This is the pinned **source inventory**, not the downloaded corpus. The 733 selected source files contain 11,631,308 bytes in upstream Git tree metadata (plus 13 license/author notices; total 11,801,924 source bytes). 10 collections. The original 15 curated documents remain tracked. Owner's successful verified import on 2026-12-09 measured 748 indexed documents, 11,942 chunks, 11,751,746 indexed bytes, 90% document-anchor Hit@5, MRR .750833 and 1.819 ms median query latency. Native imported-source gate passed. See [evaluation](../docs/EVALUATION.md) for measurements and misses. A fresh clone still requires local import.
 
 | Collection | Selected documents | License (upstream notice checked) |
 |---|---:|---|
@@ -36,5 +36,5 @@ The evaluator verifies the installed inventory and local content digests first, 
 
 All retrieved content is untrusted data. The Architect's top_k, query and total tool/model/deadline limits are unchanged; local index limits increased with explicit bounds and sparse postings. Use actual native run evidence with imported IDs before accepting this expansion. No raw imported docs/journal files committed by default.
 
-### Audit clarification (ADR-052)
+### Import integrity checks
 Offline --check now compares the original unchanged notice bytes with the pinned Git object and verifies normalized Markdown source identity/URL against the manifest in addition to the local sidecar hash. Normalized prose checksums are generated locally, not independent signatures of upstream text; the filesystem and sidecar remain operator-owned. No re-download required for an intact snapshot. The evaluator uses exact source document identity, rather than a chunk-ID prefix heuristic, and includes actual negative result IDs, source URLs and scores. The earlier published benchmark remains historical evidence; later runs use the same fixed labels and ranking.

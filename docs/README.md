@@ -1,0 +1,24 @@
+# Technical documentation
+
+Start with the [main README](../README.md) for installation, screenshots and a practical workflow. The following references explain the current product by responsibility, rather than development milestones.
+
+| Guide | Purpose |
+|---|---|
+| [Architecture](ARCHITECTURE.md) | Component relationships, agent pattern, technology choices and tradeoffs |
+| [Configuration](CONFIGURATION.md) | All application settings and validated defaults |
+| [Contracts](CONTRACTS.md) | Candidate, result, tool and ownership boundaries |
+| [HTTP API](WEB_API.md) | Versioned routes, commands, streams and security |
+| [Data](DATA.md) | Project versions, journals, MCP and recovery |
+| [Deployment](DEPLOYMENT.md) | Native and container operations |
+| [Security](SECURITY.md) | Local trust boundary, unsafe content, secrets and failure policy |
+| [Evaluation](EVALUATION.md) | Actual measured results, evidence and limitations |
+| [Evaluation cases](EVALUATION_CASES.md) | Reproducible test inputs and proposed independent scoring method |
+| [Demo samples](DEMO_SAMPLES.md) | Private reviewed sample installation and verification |
+| [Git integration history](BRANCH_HISTORY.md) | History-preserving maintenance |
+| [OpenAPI](openapi.json) | Machine-readable schema; used by generated TypeScript client |
+
+Component READMEs: [backend](../planforge/README.md), [API](../planforge/api/README.md), [frontend](../frontend/README.md), [prompts](../prompts/README.md), [knowledge](../knowledge_base/README.md), [source inventory](../knowledge_sources/README.md), [scripts](../scripts/README.md), [tests](../tests/README.md), [examples](../examples/README.md).
+
+## Historical evidence
+
+The earlier engineering notes, decision records, validation transcripts, handover and AI assistance log are no longer duplicated in the active documentation. They remain intact at the [immutable pre-cleanup documentation snapshot](https://github.com/Aliz-f/planforge/tree/ef15c3154c67ec6fa7553ffe5a5cca5179278779/docs). Use that snapshot and the original PR records for exact historical decisions, detailed evidence and the required course AI-use declaration. The history is not a list of steps readers must repeat. Do not use the historical notes as current setup instructions. No Git history has been rewritten.

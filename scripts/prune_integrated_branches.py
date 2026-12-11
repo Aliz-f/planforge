@@ -1,4 +1,4 @@
-"""Operator-only cleanup of the recorded, fully merged Phase 01 remote refs.
+"""Operator-only cleanup of the recorded, fully merged historical remote refs.
 
 Dry-run by default. Not an agent tool. Never edits local branches, working
 files, commits or main. Refuse an altered branch, unknown remote, shallow
@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "docs" / "PHASE_01_BRANCH_HISTORY.tsv"
+MANIFEST = ROOT / "docs" / "integrated-branches.tsv"
 BASELINE = "79f760f91dd2f8238125bbe097e01e5b3a5928fd"
 EXPECTED_REMOTE = re.compile(
     r"(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)aliz-f/planforge(?:\.git)?/?",

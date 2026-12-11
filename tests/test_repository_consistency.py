@@ -60,7 +60,9 @@ class RepositoryConsistencyTests(unittest.TestCase):
         files = [ROOT/"README.md",ROOT/"AGENTS.md",ROOT/"CONTRIBUTING.md",
                  ROOT/"examples"/"README.md",ROOT/"frontend"/"README.md",ROOT/"knowledge_base"/"README.md",
                  ROOT/"knowledge_sources"/"README.md"]
-        files.extend((ROOT/"docs").glob("*.md"))
+        files.extend((ROOT/"docs").rglob("*.md"))
+        files.extend(ROOT / name for name in ("planforge/README.md", "planforge/api/README.md",
+                                             "prompts/README.md", "scripts/README.md", "tests/README.md"))
         files.extend((ROOT/"prompts").glob("*.md"))
         files.extend((ROOT/".github").rglob("*.md"))
         for path in files:

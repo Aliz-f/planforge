@@ -1,11 +1,11 @@
-"""Phase 06: direct ASGI admission tests; no provider or persistent state."""
+"""Direct ASGI admission tests; no provider or persistent state."""
 import json
 import unittest
 
 from planforge.api.security import LocalSecurity, MAX_BODY
 
 
-class Phase06HTTPBoundaryTests(unittest.IsolatedAsyncioTestCase):
+class HTTPAdmissionTests(unittest.IsolatedAsyncioTestCase):
     async def exercise(self, headers, messages):
         dispatched = []
         sent = []

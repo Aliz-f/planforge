@@ -1,4 +1,4 @@
-"""Guided owner-only WEB.5 acceptance; the helper never submits a write or model call.
+"""Guided owner-only browser acceptance; the helper never submits a write or model call.
 
 The owner generates and explicitly saves each plan in the compiled browser UI.
 Local GETs and CLI read-only commands verify the exact native evidence. The
@@ -309,7 +309,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--resume", type=Path,
-                      help="Continue an original isolated WEB.5 workspace with exactly revision 1 committed")
+                      help="Continue an original isolated browser-acceptance workspace with exactly revision 1 committed")
     mode.add_argument("--verify-existing", type=Path,
                       help="Read-only final verification of an original workspace with both revisions committed")
     args = parser.parse_args(argv)
