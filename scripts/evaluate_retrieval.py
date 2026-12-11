@@ -47,13 +47,22 @@ def evaluate(index, dataset, top_k=5):
             "negative_results":negatives,"rows":rows}
 
 
-def run(root, dataset, top_k):
+def _curated_baseline(root, dataset, top_k):
     t = perf_counter()
-    curated = KnowledgeRetriever.from_directory(root,include_imported=False)
-    base_build = perf_counter()-t
-    baseline = {"statistics":curated.statistics,"index_build_seconds":round(base_build,3),
-                **evaluate(curated,dataset,top_k)}
-    del curated
+    curated = KnowledgeRetriever.from_directory(root, include_imported=False)
+    build = perf_counter()-t
+    # The eligible denominator is defined by the frozen curated labels.
+    # Refuse a missing labelled document instead of silently reporting a
+    # misleading ranking score for a different corpus.
+    labelled = {doc for case in dataset["cases"] for doc in case["curated"]}
+    if labelled - curated.document_ids:
+        raise ValueError("Benchmark curated anchor missing from indexed corpus")
+    return {"statistics":curated.statistics,"index_build_seconds":round(build,3),
+            **evaluate(curated,dataset,top_k)}
+
+
+def run(root, dataset, top_k):
+    baseline = _curated_baseline(root,dataset,top_k)
     t = perf_counter()
     expanded = KnowledgeRetriever.from_directory(root)
     full_build = perf_counter()-t
@@ -65,17 +74,7 @@ def run(root, dataset, top_k):
 
 def run_curated(root, dataset, top_k):
     """Measure only bundled documents, even if an imported corpus is installed."""
-    t = perf_counter()
-    curated = KnowledgeRetriever.from_directory(root, include_imported=False)
-    build = perf_counter()-t
-    # The eligible denominator is defined by the frozen curated labels.
-    # Refuse a missing labelled document instead of silently reporting a
-    # misleading ranking score for a different corpus.
-    labelled = {doc for case in dataset["cases"] for doc in case["curated"]}
-    if labelled - curated.document_ids:
-        raise ValueError("Benchmark curated anchor missing from indexed corpus")
-    baseline = {"statistics":curated.statistics,"index_build_seconds":round(build,3),
-                **evaluate(curated,dataset,top_k)}
+    baseline = _curated_baseline(root,dataset,top_k)
     eligible_ids = {case["id"] for case in dataset["cases"] if case["curated"]}
     eligible = [row for row in baseline["rows"] if row["id"] in eligible_ids]
     n = len(eligible)

@@ -13,7 +13,7 @@ from planforge.rag import KnowledgeRetriever, KnowledgeCorpusError, _counts, _ve
 from scripts.import_knowledge import (ImportFailure, blob_id, import_corpus, normalize,
                                       read_manifest, source_id, validate_manifest, verify_import,
                                       verified, _NoRedirect, pinned_url)
-from scripts.evaluate_retrieval import evaluate, run_curated, BENCHMARK
+from scripts.evaluate_retrieval import evaluate, run, run_curated, BENCHMARK
 from test_rag import document
 
 
@@ -289,5 +289,6 @@ class CorpusImportTests(unittest.TestCase):
     def test_curated_benchmark_refuses_missing_labelled_document(self):
         dataset = {"cases":[{"id":"q1","query":"sqlite","curated":["missing"],"upstream":[]}],
                    "negative_queries":[]}
-        with self.assertRaisesRegex(ValueError,"curated anchor missing"):
-            run_curated(self.root,dataset,5)
+        for benchmark in (run_curated, run):
+            with self.subTest(mode=benchmark.__name__), self.assertRaisesRegex(ValueError,"curated anchor missing"):
+                benchmark(self.root,dataset,5)
