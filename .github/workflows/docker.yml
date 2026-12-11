@@ -90,3 +90,5 @@ jobs:
           fi
           docker run --rm --network none --entrypoint /opt/venv/bin/python -v "${project}_demo_data:/app/data" "$IMAGE" -c 'from pathlib import Path; assert {p.name for p in Path("/app/data").iterdir()} == {".demo-init.manager.lock"}'
           test -z "$(ls -A "$seed")"
+      - name: Native planning, explicit save and active container signal recovery
+        run: python3 -m scripts.docker_lifecycle_smoke

@@ -181,3 +181,7 @@ Exact head 610db2b88b5d6dc5875c5486149bd2d12624ae80 passed all four workflows (P
 ### Phase 05.3 actual Compose and 05.4 candidate — 2026-12-11
 
 Exact head 752c40513a54211eee5d03c0edbad7856effb3b2 passed all four workflows (Python 48682239181, frontend 48682239168, advisory 48682239185, Docker 48682239170). Docker job 149635800956 logs: pinned image 436719431 bytes, no-key isolated startup and real Compose local publication, health, hardening, native MCP creation, exclusive lease, graceful idle shutdown and both databases after recreation. 05.4 code 15b98b9 adds stronger existing seed verification/discovery and test-only unit fixtures; actual owner source not accessed, exact new CI pending. No new dependency or provider execution. Active interruption, redistribution and bootstrap remain pending.
+
+### Phase 05.5 owner startup/reopen and 05.6 candidate
+
+Exact b2bb719 Python 48685756735, frontend 48685756693, advisory 48685756680, Docker 48685756638 all passed. Owner startup logs initialized then existing after stop/recreate, five projects visible before recreation. Post-recreation full readback not yet reported; actual owner VPN check pending. e935559 native SDK/RAG/Critic/save and active signal recovery test-only loopback fixture plus real container driver, exact CI pending. No local execution or raw seed access by assistant; no live provider call.

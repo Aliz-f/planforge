@@ -113,3 +113,7 @@ Never use down --volumes for normal operation. Existing valid initialization is 
 ### Owner startup correction
 
 If startup fails with PermissionError reading /app/planforge/journal_capture.py, update the feature branch to the image-mode correction and rebuild with `docker compose -p planforge-demo -f compose.yml -f compose.demo.yml build --no-cache`, then repeat the same no-key `up -d --force-recreate --wait` using the existing seed mount and volume. Do not delete the volume or change original seed permissions. The image now normalizes immutable source modes independently of the host checkout; the private seed and runtime data keep their existing controls.
+
+### Owner-local Docker acceptance evidence
+
+At b2bb719 all four exact CI workflows passed; owner reported successful initialized startup and five visible projects, then stopped/recreated and reported existing workspace plus application startup complete. Full readback of original revisions/journal after recreation remains to be confirmed. No new inference is needed. Verify through loopback only; do not broaden Host security or share raw journal exports. See PHASE_05.md.

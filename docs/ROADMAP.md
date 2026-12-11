@@ -96,3 +96,5 @@ Historical legacy milestones:
 Parallel A core, B RAG/UI, C MCP/memory/Docker after contracts are available and coordinated. Integrate via validated PRs with merge commits only; preserve original commit SHAs and record source/merge refs before authorized cleanup (ADR-047). Peer feedback optional. Optional features must not block mandatory core. Dates are planning targets, not verified deadlines.
 
 Expanded scope invalidates the previous detailed date targets; re-estimate with team and verify official submission deadline before committing calendar milestones. Prior dates were proposals, not verified deadlines. Prioritize functional course requirements and a working local application over cosmetic extras; do not defer approved capture/safety gates silently.
+
+Phase 05.5 exact CI and owner initialization/reopen evidence recorded in PHASE_05.md; full post-recreation history readback pending. Phase 05.6 native offline container planning/save and active SIGTERM/SIGKILL candidate e935559; actual new CI and owner VPN/TLS checks pending. No production model call or seed redistribution.
