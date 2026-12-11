@@ -5,11 +5,12 @@ import json
 import os
 from pathlib import Path
 import tarfile
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts.prepare_demo_seed import ARCHIVE, DemoError, NAMES, prepare
+from scripts.prepare_demo_seed import ARCHIVE, DemoError, NAMES, download_with_gh, prepare
 
 
 def sha(data):
@@ -96,3 +97,38 @@ class DemoPreparationTests(unittest.TestCase):
             os.environ.pop("PLANFORGE_DEMO_SEED", None)
             self.assertEqual(self.run_prepare(), selected)
         self.assertFalse(self.calls)
+
+    def fake_gh(self, code):
+        executable = self.root / "gh"
+        executable.write_text("#!" + sys.executable + "\n" + code, encoding="utf-8")
+        executable.chmod(0o700)
+        return executable
+
+    def test_authenticated_download_streams_without_provider_secret(self):
+        target = self.root / "download"
+        program = self.fake_gh(
+            "import os, sys\n"
+            "assert os.environ['GH_PROMPT_DISABLED'] == '1'\n"
+            "assert 'LEHMUS_API_KEY' not in os.environ\n"
+            "assert sys.argv[-2:] == ['--output', '-']\n"
+            "sys.stdout.buffer.write(b'archive bytes')\n")
+        with patch("scripts.prepare_demo_seed.shutil.which", return_value=str(program)), \
+                patch.dict(os.environ, {"LEHMUS_API_KEY": "test-not-a-real-key"}):
+            download_with_gh(target)
+        self.assertEqual(target.read_bytes(), b"archive bytes")
+
+    def test_authenticated_download_rejects_oversized_stream(self):
+        target = self.root / "download"
+        program = self.fake_gh("import sys\nsys.stdout.buffer.write(b'x' * 256)\n")
+        with patch("scripts.prepare_demo_seed.shutil.which", return_value=str(program)), \
+                patch("scripts.prepare_demo_seed.MAX_ARCHIVE", 32):
+            with self.assertRaisesRegex(DemoError, "exceeds size limit"):
+                download_with_gh(target)
+        self.assertLessEqual(target.stat().st_size, 32)
+
+    def test_authenticated_download_rejects_nonzero_exit(self):
+        target = self.root / "download"
+        program = self.fake_gh("import sys\nsys.exit(1)\n")
+        with patch("scripts.prepare_demo_seed.shutil.which", return_value=str(program)):
+            with self.assertRaisesRegex(DemoError, "release unavailable"):
+                download_with_gh(target)

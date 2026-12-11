@@ -67,23 +67,38 @@ printf '%s  %s\n' 856566a852b988a8043caf9d1c102de91bd948338331fb81b960396c8abbb3
 
 If a check fails, stop; do not replace the pinned digest or disable validation.
 
-## 4. Attach the asset to a GitHub Release
+## 4. Finalize the existing draft release
 
-Use a verified merged-main commit. After explicit privacy and redistribution approval, use the exact sample tag **demo-samples-v1** and exact archive filename. The launcher uses this fixed tag, rather than latest, to avoid silently switching datasets. With authenticated GitHub CLI:
+The release `demo-samples-v1` already contains both original assets. Do not create a duplicate release or re-compress/re-upload the sample archive. GitHub reports its SHA-256 matches the launcher's pin. The archive is not committed to source.
+
+After PR #122 has been merged and all four exact merged-main workflows pass, obtain the verified source commit:
 
 ~~~bash
 git switch main
 git pull --ff-only origin main
 git status --short
-# Confirm exact main CI passed, and that this tag does not exist
-gh release create demo-samples-v1 --repo Aliz-f/planforge \
-  --target "$(git rev-parse HEAD)" --draft \
-  --title "PlanForge demo samples v1" \
-  --notes "Optional reviewed PlanForge sample workspace. See README." \
-  data/planforge-demo-seed.tar.gz data/planforge-demo-seed.tar.gz.sha256
+sha=$(git rev-parse HEAD)
+gh release view demo-samples-v1 --repo Aliz-f/planforge
 ~~~
 
-Alternatively, create a draft via the GitHub Releases interface with the same tag and assets. Review the draft, test the exact local archive in a fresh isolated demo workspace, and test the download using authorized access before publishing. Publish only after explicit clearance. A draft might require authenticated access to its assets. The release tag must identify compatible source; do not overwrite existing release bytes. Repository visibility stays unchanged.
+Confirm that the working tree is clean, the SHA equals the verified main commit, and the draft assets and digest are still correct. Confirm the tag has not already been published or assigned to an incompatible commit. After the required privacy/redistribution review, edit the existing draft target to that exact SHA. Only then publish it:
+
+~~~bash
+gh release edit demo-samples-v1 --repo Aliz-f/planforge \
+  --target "$sha" --draft=false --latest=false
+~~~
+
+This publishes the sample release in the repository's current visibility; it does not make the repository public. Do not execute it until the owner clears the sample content for its intended audience. The pinned sample tag is independent from the application version.
+
+For a separate application source release, the current Python package version is 0.1.0. After the exact main gate and any required owner approval, create a draft `v0.1.0` release on that same commit (only if the tag is unused):
+
+~~~bash
+gh release create v0.1.0 --repo Aliz-f/planforge \
+  --target "$sha" --draft --title "PlanForge v0.1.0" \
+  --notes "Local AI planning workspace. See README, evaluation and the optional demo-samples-v1 release."
+~~~
+
+GitHub provides a source ZIP and tarball for a published tag. The application version release need not duplicate the sample assets. The offline CI now checks a clean ZIP of the tracked tree, extracts it into an isolated directory and tests the locked Python installation, CLI entry point and generated schema. Do not claim this gate passed before the actual workflow completes. Final report and agent-table deliverables are separate and have not been prepared here.
 
 ## 5. Reader workflow after an approved asset is published
 
@@ -103,4 +118,4 @@ A later launch reuses the demo volume; the original sample archive is not modifi
 
 ## 6. Release status
 
-Current state: pinned automatic sample preparation implemented; exact source CI is required for each final candidate. The original archive integrity has been checked, but sample privacy/licensing approval, project license, public-history review, actual release upload/download and fresh Docker acceptance remain outstanding. This guide deliberately does not claim that a public sample asset exists. See [evaluation](EVALUATION.md) for unresolved live/human quality criteria.
+Current state: pinned automatic sample preparation implemented; exact source CI is required for each final candidate. The original archive integrity has been checked; both files are already attached to the private draft `demo-samples-v1` release, and GitHub reports the expected archive digest. The owner confirmed local startup. Sample privacy/licensing approval, project license, public-history review, a fresh remote download test and publication remain outstanding. This guide deliberately does not claim that a public sample asset exists. See [evaluation](EVALUATION.md) for unresolved live/human quality criteria.

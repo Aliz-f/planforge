@@ -140,11 +140,11 @@ docker compose -p planforge -f compose.yml stop
 LEHMUS_API_KEY= bash start.sh --demo
 ~~~
 
-Demo preparation needs host Python 3.11+ and Linux `setfacl` (the `acl` package for the usual rootful Docker UID mapping). It automatically chooses a previously prepared explicit seed, a verified local cache, the original archive at `data/planforge-demo-seed.tar.gz`, or the pinned GitHub Release asset `demo-samples-v1`. The latter is not available until the reviewed archive is uploaded and published. For a private repository, the download can use an authenticated GitHub CLI (`gh`) if public HTTPS access fails.
+Demo preparation needs host Python 3.11+ and Linux `setfacl` (the `acl` package for the usual rootful Docker UID mapping). It automatically chooses a previously prepared explicit seed, a verified local cache, the original archive at `data/planforge-demo-seed.tar.gz`, or the pinned GitHub Release asset `demo-samples-v1`. The two assets are attached to a draft release; automatic retrieval by readers requires publication of the reviewed release. For a private repository, the download can use an authenticated GitHub CLI (`gh`) if public HTTPS access fails.
 
 The launcher verifies the pinned archive and manifest SHA-256 values, extracts exactly three regular files, checks both database hashes and prepares a private read-only mount. The container independently verifies the seed before initializing a new demo volume. Later launches reuse the cache and existing volume. There is no model call or regeneration.
 
-The archive is intentionally not tracked in Git or baked into Docker. Until the release exists, place your authorized exact archive in `data/planforge-demo-seed.tar.gz` and use the same command. An existing `PLANFORGE_DEMO_SEED` environment or literal .env path remains supported. See [sample guide](docs/DEMO_SAMPLES.md) for permissions, [release guide](docs/PUBLIC_RELEASE.md) for the upload and privacy review.
+The archive is intentionally not tracked in Git or baked into Docker. Until the release is published, place your authorized exact archive in `data/planforge-demo-seed.tar.gz` and use the same command. An existing `PLANFORGE_DEMO_SEED` environment or literal .env path remains supported. See [sample guide](docs/DEMO_SAMPLES.md) for permissions, [release guide](docs/PUBLIC_RELEASE.md) for the upload and privacy review.
 
 Omit the empty key override only if you intend to run new live planning with a valid local key and university network/VPN.
 
@@ -601,7 +601,7 @@ Each serves a different purpose. A journal is not an accepted plan, and a techni
 
 | Measurement | Observed result |
 |---|---:|
-| Python regression suite | 533 passed |
+| Python regression suite | 541 passed on the verified pre-release candidate ([CI](https://github.com/Aliz-f/planforge/actions/runs/48796799819)); original integrated baseline: 533 |
 | Frontend unit tests | 67 passed |
 | Exact implementation PR and main CI | Four workflows passed on each |
 | Bundled retrieval corpus | 15 documents / 45 chunks |
@@ -692,4 +692,4 @@ Local-only scope: PlanForge is not a public multi-user service, production authe
 
 ## 11. Public source and release
 
-The project is designed for public source distribution and local execution. Public visibility does not grant remote service access or a project license. A license and the complete Git/GitHub history, third-party notices, Figma assets and demo seed require owner review before publication. No public visibility change or demo release is claimed here. See [public release checklist](docs/PUBLIC_RELEASE.md) for the exact packaging, draft release and reader workflows. The original private demo is not a tracked database or a Docker image layer.
+The project is designed for public source distribution and local execution. Public visibility does not grant remote service access or a project license. A license and the complete Git/GitHub history, third-party notices, Figma assets and demo seed require owner review before publication. The sample release is staged as a draft; no public visibility change or publication is claimed here. See [public release checklist](docs/PUBLIC_RELEASE.md) for the exact packaging, draft release and reader workflows. The original private demo is not a tracked database or a Docker image layer.

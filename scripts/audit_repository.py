@@ -33,7 +33,7 @@ def tracked():
 
 def private(path):
     name = path.name
-    if name == ".env.example":
+    if path.as_posix() == ".env.example":
         return False
     return (name == ".env" or name.startswith(".env.") or name in PRIVATE_NAMES
             or name.endswith(PRIVATE_SUFFIXES)

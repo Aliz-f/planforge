@@ -64,7 +64,7 @@ The preparation script uses the following order:
 
 The launcher pins archive SHA-256 `856566a852b988a8043caf9d1c102de91bd948338331fb81b960396c8abbb357` and the original manifest hash above. It rejects changed archives, unsafe members, missing or extra files and changed database hashes. It prepares a private cache and grants read ACLs only to container UID 10001. A stable lock prevents cooperating launches from racing; no cache or volume is reset on failure. The container's original independent verification and immutable initialization marker remain unchanged.
 
-**Release availability:** The automatic retrieval code is prepared; the reviewed release asset must still be uploaded and published by the owner. Until then, copy the exact approved archive to data/planforge-demo-seed.tar.gz for offline use. The normal mode requires none of these host preparation dependencies.
+**Release availability:** The exact archive and checksum are attached to the draft `demo-samples-v1` release. The owner must review and publish that draft before ordinary reader downloads are available. Local startup was confirmed by the owner; a fresh remote download has not been independently verified. Until then, copy the exact approved archive to data/planforge-demo-seed.tar.gz for offline use. The normal mode requires none of these host preparation dependencies.
 
 For a nonstandard Docker user mapping, use the manual explicit prepared seed below. See [public release](PUBLIC_RELEASE.md) for packaging/upload requirements.
 

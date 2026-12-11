@@ -29,5 +29,31 @@ jobs:
         run: uv run --locked --offline python -m scripts.export_web_openapi --check
       - name: Verify installed framework imports
         run: uv run --locked --offline python -c "from agent_framework import Agent, tool; from agent_framework.openai import OpenAIChatClient, OpenAIChatCompletionClient; from dotenv import load_dotenv; from fastapi import FastAPI; import uvicorn; print('SDK imports OK')"
+      - name: Verify clean GitHub-style source archive and locked install
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp=$(mktemp -d "$RUNNER_TEMP/planforge-source.XXXXXX")
+          trap 'rm -rf -- "$temp"' EXIT
+          git archive --format=zip --output="$temp/source.zip" HEAD
+          python3 - "$temp" <<'PY'
+          import pathlib, subprocess, sys, zipfile
+
+          root = pathlib.Path(sys.argv[1])
+          expected = set(subprocess.check_output(["git", "ls-files", "-z"]).decode().rstrip("\0").split("\0"))
+          with zipfile.ZipFile(root / "source.zip") as archive:
+              names = [entry.filename for entry in archive.infolist() if not entry.is_dir()]
+              assert len(names) == len(set(names)) and set(names) == expected
+              assert all(not pathlib.PurePosixPath(name).is_absolute()
+                         and ".." not in pathlib.PurePosixPath(name).parts for name in names)
+              archive.extractall(root / "source")
+          print(f"Source ZIP contains exactly {len(expected)} tracked files.")
+          PY
+          cd "$temp/source"
+          uv lock --check
+          uv sync --locked --offline
+          uv run --locked --offline python -m planforge.cli --help >/dev/null
+          uv run --locked --offline python -m scripts.export_web_openapi --check
+          echo "Clean source archive locked installation and CLI/schema checks passed."
       - name: Verify lock unchanged
         run: git diff --exit-code -- pyproject.toml uv.lock

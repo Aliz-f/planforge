@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import re
+import selectors
 import shutil
 import stat
 import subprocess
@@ -83,6 +84,44 @@ def extract_archive(archive, target, archive_pin, manifest_pin):
     verify_directory(target, manifest_pin)
 
 
+def download_with_gh(target):
+    """Stream exactly one asset to a private file, with byte and time limits."""
+    executable = shutil.which("gh")
+    require(executable is not None,
+            "Demo release unavailable. Publish the reviewed release or place its archive in data/")
+    environment = {**os.environ, "GH_PROMPT_DISABLED": "1", "GH_NO_UPDATE_NOTIFIER": "1"}
+    # The GitHub CLI does not need the planning provider credential.
+    environment.pop("LEHMUS_API_KEY", None)
+    deadline = time.monotonic() + 120
+    with target.open("xb") as out, subprocess.Popen(
+            [executable, "release", "download", TAG, "--repo", REPO,
+             "--pattern", ARCHIVE, "--output", "-"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, env=environment) as process:
+        try:
+            count = 0
+            with selectors.DefaultSelector() as selector:
+                selector.register(process.stdout, selectors.EVENT_READ)
+                while True:
+                    left = deadline - time.monotonic()
+                    require(left > 0 and bool(selector.select(left)),
+                            "Demo download exceeded time limit")
+                    chunk = os.read(process.stdout.fileno(), 64 * 1024)
+                    if not chunk:
+                        break
+                    count += len(chunk)
+                    require(count <= MAX_ARCHIVE, "Demo download exceeds size limit")
+                    out.write(chunk)
+            left = deadline - time.monotonic()
+            require(left > 0, "Demo download exceeded time limit")
+            require(process.wait(timeout=left) == 0 and count > 0,
+                    "Demo release unavailable. Authenticate gh or place the archive in data/")
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+
+
 def download(target):
     # Public release works without authentication. A private repository can
     # use the operator's already-authenticated gh CLI; never print its output.
@@ -99,13 +138,7 @@ def download(target):
     except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError):
         if target.exists():
             target.unlink()
-    require(shutil.which("gh") is not None,
-            "Demo release unavailable. Publish the reviewed release or place its archive in data/")
-    result = subprocess.run(["gh", "release", "download", TAG, "--repo", REPO,
-                             "--pattern", ARCHIVE, "--dir", str(target.parent)],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
-    require(result.returncode == 0 and target.is_file(),
-            "Demo release unavailable. Authenticate gh or place the archive in data/")
+    download_with_gh(target)
 
 
 def grant_read_access(path):

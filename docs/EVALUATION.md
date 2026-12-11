@@ -77,3 +77,7 @@ uv run --locked --offline python -m scripts.evaluate_retrieval --curated-only --
 ~~~
 
 Do not regenerate demos or share private journals to reproduce these metrics. All exact historical evidence, original acceptance matrix, AI-use record and detailed verification are preserved in the [immutable archive](https://github.com/Aliz-f/planforge/tree/ef15c3154c67ec6fa7553ffe5a5cca5179278779/docs). No enterprise reliability/SLA, exhaustive security audit or course grade is claimed.
+
+## 8. Pre-release repository verification
+
+The documentation and automatic demo launcher candidate `c93dd08e41753d237e4fd24b24605c5905632d82` passed all four workflows: [541 Python tests](https://github.com/Aliz-f/planforge/actions/runs/48796799819) (81.895s), [frontend and Chromium](https://github.com/Aliz-f/planforge/actions/runs/48796799589), [Docker](https://github.com/Aliz-f/planforge/actions/runs/48796799732), [dependency advisories](https://github.com/Aliz-f/planforge/actions/runs/48796799629). The tracked inventory was 309 files and 112 compiling Python sources, with 44 packaged runtime modules and 15 curated documents. These are candidate-specific results, not a new live planning experiment. The owner confirmed local demo startup. GitHub reports the draft archive digest matches the pinned original; public/clean remote download and privacy/licensing clearance remain separate gates. The release corrective commit must pass its own exact CI; see PR #122 for current results.
