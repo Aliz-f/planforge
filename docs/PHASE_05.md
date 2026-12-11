@@ -1,6 +1,6 @@
 # Phase 05 — Dockerization and persistence (#12)
 
-Status: 05.1 offline CI verified; 05.2 Docker image candidate; actual image CI and final acceptance pending. Date: 2026-12-11. Owner: Aliz-f (unassigned work per CONTRIBUTING and STATUS). Scoped branch feat/p05-docker-persistence from main `ed8a0652043def166e723a20017e9b1034a6c205`. No code, lock, schema or runtime changes in this planning slice.
+Status: 05.2 actual image CI passed; observed base digests pinned on candidate; final pinned-image and Docker acceptance pending. Date: 2026-12-11. Owner: Aliz-f (unassigned work per CONTRIBUTING and STATUS). Scoped branch feat/p05-docker-persistence from main `ed8a0652043def166e723a20017e9b1034a6c205`. No code, lock, schema or runtime changes in this planning slice.
 
 ## Verified baseline
 
@@ -61,3 +61,13 @@ Planning head bb032d38c292a71a46ad463fd2acbf39a099960b passed all exact PR workf
 Image candidate 3db5ad0ad563984efaca90540e3652c04f3870f2: Dockerfile builds locked Node 22.16.0/npm 10.9.2 frontend (API generation check, typecheck, production build/isolation, lock hashes) and locked uv 0.13.9/Python 3.12 environment (uv sync --locked --no-dev, lock hashes) on shared Debian Bookworm slim Python base. Runtime uses direct /opt/venv/bin/python; no runtime uv/npm/Node or installs. Root-owned code/dependencies, UID/GID 10001, private /app/data and home, no copied local DBs/seed/imports/tests/scripts/preview source. Only curated Markdown and attribution; no optional imported corpus by default. Explicit runtime COPY allowlist and additional .dockerignore patterns. No environment/lock/schema/agent change. Python 3.12 patch updates allowed by DEVELOPMENT; initial image references are tags, NOT immutable digest pins. New CI records registry manifest digests and actual build output; verify and pin the resolved image digests before marking 05.2 complete (no guessed hashes).
 
 Docker image checks workflow builds from clean checkout with harmless excluded-file sentinel probes; checks actual final UID/GID, locked imports, no runtime build tools, writable private data/temp, read-only code, absent excluded paths, 15 curated RAG documents and actual retrieval, SQLite probe and compiled UI isolation. Starts actual application with network none/no key, checks /health, compiled root and workspace credential flag, stops and removes only its disposable container. This is a new image smoke gate, not Compose/host-bridge, persistent-volume, graceful active-run or VPN acceptance. No CI outcome for this candidate yet. Local environment has no Docker binary/GitHub/registry DNS, so build execution is delegated to GitHub CI. Next: verify all exact CI, resolve any build findings and freeze actual base digests; then 05.3 Compose/persistence and health checks.
+
+## Phase 05.2 actual build evidence and base pins — 2026-12-11
+
+Exact head `610db2b88b5d6dc5875c5486149bd2d12624ae80` all four workflows passed: [Python](https://github.com/Aliz-f/planforge/actions/runs/48681354268), [frontend](https://github.com/Aliz-f/planforge/actions/runs/48681354260), [advisories](https://github.com/Aliz-f/planforge/actions/runs/48681354263), [Docker](https://github.com/Aliz-f/planforge/actions/runs/48681354547). Actual Docker job 149632749265 logs: Docker Engine 29.4.2, clean build, runtime image size 436720267 bytes, nonroot/locked SDK/compiled UI/15 curated documents/SQLite checks passed, no-key application startup with network none passed. Successful build used the following index digests (matched both imagetools inspection and BuildKit FROM output):
+
+- `node:22.16.0-bookworm-slim@sha256:048ed02c5fd52e86fda6fbd2f6a76cf0d4492fd6c6fee9e2c463ed5108da0e34`
+- `python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64`
+- `ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d`
+
+Dockerfile and registry inspection workflow now use these immutable index references; repeat actual build on exact new PR head before accepting pin integration. Only Linux runner platform tested; no claim of byte-identical image across architectures or base-image vulnerability clearance. No actual user seed or provider tests. Compose is next.

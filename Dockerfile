@@ -1,5 +1,5 @@
 # Build-only frontend toolchain; the final image receives only dist/.
-FROM node:22.16.0-bookworm-slim AS frontend-build
+FROM node:22.16.0-bookworm-slim@sha256:048ed02c5fd52e86fda6fbd2f6a76cf0d4492fd6c6fee9e2c463ed5108da0e34 AS frontend-build
 WORKDIR /build/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN test "$(node --version)" = v22.16.0 \
@@ -17,11 +17,11 @@ RUN npm run verify:api && npm run typecheck && npm run build \
     && npm run verify:production && sha256sum -c /tmp/frontend-lock.sha256
 
 # Use the same Python base for dependency installation and runtime. Python
-# patch updates within the documented 3.12 line are allowed; record resolved
-# image digests from the clean CI build before claiming immutable pinning.
-FROM python:3.12-slim-bookworm AS python-base
+# patch updates within the documented 3.12 line are allowed only through
+# a reviewed digest update and regression build. Pins from CI 48681354547.
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS python-base
 FROM python-base AS python-build
-COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d /uv /usr/local/bin/uv
 ENV UV_PYTHON_DOWNLOADS=never \
     UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/opt/venv

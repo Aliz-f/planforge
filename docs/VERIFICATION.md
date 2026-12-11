@@ -173,3 +173,7 @@ Planning head bb032d38c292a71a46ad463fd2acbf39a099960b, draft #119: exact PR [Py
 ### Phase 05.1 offline CI and 05.2 candidate — 2026-12-11
 
 Exact head 418948659bb7c088ada8fcfd5e47cca649eb86a3: [Python](https://github.com/Aliz-f/planforge/actions/runs/48680411990), [frontend](https://github.com/Aliz-f/planforge/actions/runs/48680412661), [advisories](https://github.com/Aliz-f/planforge/actions/runs/48680412602) success. Python job 149629471563 logs: 495 tests in 67.009s, all six new launcher/security regressions passed. 05.2 code 3db5ad0 adds locked multi-stage Dockerfile, image smoke script and actual Docker CI; no image result yet, no immutable digest pin until observed. No local Docker/Lehmus/seed tests or dependency changes. Actual Compose, persistence, VPN, and owner acceptance remain pending.
+
+### Phase 05.2 image build evidence — 2026-12-11
+
+Exact head 610db2b88b5d6dc5875c5486149bd2d12624ae80 passed all four workflows (Python 48681354268, frontend 48681354260, advisories 48681354263, Docker 48681354547). Docker job 149632749265 logs verified: clean build, image 436720267 bytes, nonroot SDK/RAG/SQLite and no-key compiled app with network none. Base image digests observed in inspection and actual FROM output, pinned in follow-up; exact pinned build pending. No local or actual Lehmus/seed execution. See PHASE_05.md.
