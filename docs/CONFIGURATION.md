@@ -1,6 +1,6 @@
 # Configuration contract
 
-Copy .env.example to .env; OS environment overrides dotenv. Run from the repository root with uv run --locked; uv manages Python and dependencies, while load_settings() loads application dotenv explicitly. Do not use uv --env-file for unrelated processes or expose credentials to MCP. Only planforge/config.py reads app environment. Relative paths resolve to repo root. Unknown settings ignored. New settings need schema, example, docs and tests. Never commit credentials, pass API key to MCP subprocess, or log secrets. Phase 05 targets both databases and the stable lock in one data volume. Phase 05 implements an explicit container listener, pinned Docker image and persistent Compose deployment; actual bridge and offline lifecycle CI passed. Final integration acceptance remains tracked in PHASE_05.md. Host publication must remain loopback-only. See [pre-Docker audit](PRE_DOCKER_AUDIT.md).
+Copy .env.example to .env; OS environment overrides dotenv. Run from the repository root with uv run --locked; uv manages Python and dependencies, while load_settings() loads application dotenv explicitly. Do not use uv --env-file for unrelated processes or expose credentials to MCP. Only planforge/config.py reads app environment. Relative paths resolve to repo root. Unknown settings ignored. New settings need schema, example, docs and tests. Never commit credentials, pass API key to MCP subprocess, or log secrets. Phase 05 persists both databases and the stable lock in one data volume. Phase 05 implements an explicit container listener, pinned Docker image and persistent Compose deployment; actual bridge and offline lifecycle CI passed. Final integration acceptance remains tracked in PHASE_05.md. Host publication must remain loopback-only. See [pre-Docker audit](PRE_DOCKER_AUDIT.md).
 
 | Variable | Type | Default / required | Accepted range/format | Consumer |
 |---|---|---|---|---|
@@ -92,11 +92,11 @@ ADR-063 adds no environment variables. Workspace safe typed limits and provider-
 
 WEB.5F (ADR-080): legacy launcher removed; the same PLANFORGE_UI_PORT and other Settings remain unchanged. No database migration or new env setting. The compiled service remains localhost-only. Demo-specific 32,000-character / 120-second / 420-second overrides are operator settings, not changed global defaults.
 
-### Phase 05.1 container launcher (candidate)
+### Phase 05.1 container launcher
 
 No new environment setting. Native API and compiled UI still bind 127.0.0.1. The exact operator flag `--container` requires `--serve-ui` and binds 0.0.0.0 inside the container on the existing PLANFORGE_UI_PORT. No arbitrary host option, proxy-header trust, extra worker or reload. Do not run this mode directly on a host or publish to a LAN/public interface. Compose must publish only 127.0.0.1 on the same port, on a dedicated trusted bridge; local HTTP security still requires exact Host/Origin/CSRF. Actual local container networking acceptance passed in Docker CI (#12).
 
-### Phase 05.3 Compose runtime (candidate)
+### Phase 05.3 Compose runtime
 
 No new application environment variables. Compose reads the allowlisted existing Settings keys via shell/.env interpolation (shell takes precedence). Empty/unset values use documented defaults; LEHMUS_API_KEY may be empty. Unlike native launches, Compose fixes PLANFORGE_DB_PATH=data/planforge.sqlite3, PLANFORGE_JOURNAL_DB_PATH=data/execution.sqlite3 and PLANFORGE_KNOWLEDGE_DIR=knowledge_base to the container layout; never silently redirect the shared lease to another path. PLANFORGE_UI_PORT selects the same host/container port; host publication remains loopback-only. Do not print or share rendered Compose configuration or container inspection, which can include runtime credentials. Docker administrators are trusted; this is not a secret store or public auth. Read-only root, named local data volume and bounded private tmpfs; 45s stop grace, container-only 15s HTTP graceful shutdown timeout, existing 15s Workspace join. Health is local readiness only. See [Phase 05](PHASE_05.md) for acceptance.
 
