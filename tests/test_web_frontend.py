@@ -1,5 +1,7 @@
 """Compiled UI routing, containment and HTTP policy regressions."""
+from contextlib import redirect_stdout
 from dataclasses import replace
+from io import StringIO
 from pathlib import Path
 import tempfile
 import unittest
@@ -37,6 +39,36 @@ class WebFrontendTests(unittest.TestCase):
     def client(self, enabled=True):
         return TestClient(create_app(self.settings, frontend_root=self.dist if enabled else None),
                           base_url=self.origin)
+
+    def test_compiled_ui_announces_configured_loopback_url(self):
+        for port in (8501, 18501):
+            with self.subTest(port=port):
+                settings = replace(self.settings, ui_port=port)
+                output = StringIO()
+                with redirect_stdout(output):
+                    with TestClient(create_app(settings, frontend_root=self.dist),
+                                    base_url=f"http://127.0.0.1:{port}") as client:
+                        self.assertEqual(client.get("/health").json(), {"ready": True})
+                self.assertIn(f"PlanForge UI: Open http://127.0.0.1:{port} in your browser.",
+                              output.getvalue())
+                self.assertNotIn("0.0.0.0", output.getvalue())
+
+    def test_api_only_does_not_announce_ui(self):
+        output = StringIO()
+        with redirect_stdout(output):
+            with self.client(enabled=False):
+                pass
+        self.assertNotIn("PlanForge UI:", output.getvalue())
+
+    def test_failed_workspace_does_not_announce_ui(self):
+        def fail(_settings):
+            raise RuntimeError("Test-only workspace startup failure")
+        output = StringIO()
+        with redirect_stdout(output), self.assertRaises(RuntimeError):
+            with TestClient(create_app(self.settings, workspace_factory=fail, frontend_root=self.dist),
+                            base_url=self.origin):
+                pass
+        self.assertNotIn("PlanForge UI:", output.getvalue())
 
     def test_exact_document_routes_and_head(self):
         with self.client() as client:

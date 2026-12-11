@@ -1,6 +1,6 @@
 # Development environment — locked Python and web toolchain
 
-> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is retired in WEB.5F; historical code remains in retained Git commits. Existing native backend and data contracts remain. WEB.0–5 are integrated on main through PR #117. WEB.5 (#116) adds compiled same-origin serving, browser/security checks, consolidated dashboard and pre-Docker integration corrections. Owner real-provider acceptance and React-only cutover are accepted in PR #117; exact PR and merged-main CI passed. Phase 05 (#12) is next, not started.
+> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is retired in WEB.5F; historical code remains in retained Git commits. Existing native backend and data contracts remain. WEB.0–5 are integrated on main through PR #117. WEB.5 (#116) adds compiled same-origin serving, browser/security checks, consolidated dashboard and pre-Docker integration corrections. Owner real-provider acceptance and React-only cutover are accepted in PR #117; exact PR and merged-main CI passed. Phase 05 (#12) implementation and automated acceptance passed in PR #119; see [PHASE_05.md](PHASE_05.md).
 
 
 Canonical sources: pyproject.toml (direct dependencies and supported Python), uv.lock (resolved dependencies), .python-version (Python 3.12). uv creates .venv automatically. Do not commit .venv. CI uses uv 0.13.9; use the same release where practical, or a compatible uv release that accepts the committed lock without changes. Use the same lock on all team machines and CI; Python patch updates within 3.12 are permitted.
@@ -24,8 +24,8 @@ Initial sync requires network/package cache; after sync tests can run with uv ru
 
 These commands are examples for when a real dependency change is needed. Commit pyproject.toml and uv.lock together. Keep validated SDK pin unless new evidence warrants a documented ADR and live compatibility checks. Do not pre-add dependencies before their work items. Accepted native RAG uses stdlib; MCP, OpenAI and HTTPX are intentionally used from the existing SDK-pinned locked dependency graph as recorded in prior ADRs. Preserve these validated versions/import checks; new independent dependencies must be declared via uv. Prefer minimal dependencies. Avoid unrelated upgrades; coordinate lock changes, regenerate from reconciled manifest and re-test if merge conflicts arise. Never hand-edit lock contents. CI must reject a missing/stale lock in steady state.
 
-## Future Docker
-Use a pinned uv image/binary with Python 3.12, copy pyproject.toml and uv.lock before source for layer caching, uv sync --locked --no-dev, run application via uv or the managed interpreter. Keep .env out of images/build context. Mount data volume, do not install dependencies on every startup, and run in the locked environment. No second dependency manifest.
+## Docker build and local deployment (Phase 05)
+The root Dockerfile uses Node 22.16.0/npm 10.9.2 and uv 0.13.9 with Python 3.12 on Debian Bookworm slim. Build from the repository root with `docker build --pull -t planforge:local .`. The base image references now pin immutable manifest-index digests observed in successful Docker CI 48681354547; exact pinned build and Compose acceptance passed in CI. Existing npm and uv locks are checked before/after install, compiled frontend and explicit runtime source copied into a nonroot image (10001:10001), and startup uses /opt/venv/bin/python without installs. Never include .env, private data or imported corpus in the image. Use `bash start.sh` for the local Compose workspace or `bash start.sh --demo` after preparing the owner-local verified seed mount. Both print the actual URL after readiness and retain separate named volumes. Do not use a public bind, down --volumes for normal operation, or share runtime secrets. Actual pinned build, Compose, native lifecycle and owner VPN connectivity passed; final exact integration gates remain tracked. See [Phase 05](PHASE_05.md).
 
 ## References
 - https://docs.astral.sh/uv/concepts/projects/sync/
@@ -69,9 +69,9 @@ The existing `uv run --locked --offline python -m scripts.test_web_frontend_tran
 WEB.5C candidate: use the explicit `--serve-ui` launcher flag after `npm ci`, `npm run build`, `npm run verify:production` in frontend/. No new settings; the existing port and single-owner restrictions apply. Targeted HTTP tests: `uv run --locked --offline python -m unittest discover -s tests -p test_web_frontend.py -v`. Full compiled browser tests: `uv run --locked --offline python -m scripts.test_web_frontend_transport --compiled`. Default API-only + Vite workflow unchanged. ADR-070 describes CSP and snapshot limits.
 
 
-### Real demo seed for future Docker initialization
+### Real owner-local demo seed
 
-See [DEMO_SAMPLES.md](DEMO_SAMPLES.md) for the owner-authorized fixed five-project generation command, isolated review exports, and offline seed installer. Phase 05 must initialize only a fresh demo volume from a reviewed seed; this script does not change application startup or build a container.
+See [DEMO_SAMPLES.md](DEMO_SAMPLES.md) for the owner-authorized fixed five-project generation command, isolated review exports, and offline seed installer. Phase 05 initializes only a fresh dedicated demo volume from the independently pinned reviewed seed; owner initialization and recreation passed. The generation script remains owner-only, not an application startup or image build step. Do not regenerate or distribute the private seed.
 
 ## WEB.5F dependency removal
 

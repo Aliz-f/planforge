@@ -31,3 +31,19 @@ frontend/coverage
 frontend/playwright-report
 frontend/test-results
 **/.DS_Store
+# Additional build-context hygiene; explicit runtime COPY remains mandatory.
+**/.npmrc
+**/.netrc
+**/.pypirc
+**/.ssh
+**/*.sqlite
+**/*.sqlite-*
+**/*.log
+**/*.zip
+**/*.jsonl
+**/*.tar
+**/*.tar.gz
+**/*.pem
+**/*.crt
+**/*.p12
+**/*.pfx

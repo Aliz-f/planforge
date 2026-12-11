@@ -1,0 +1,114 @@
+name: Docker image checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      IMAGE: planforge:ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record Docker engine and resolved base image manifests
+        run: |
+          docker version
+          for image in node:22.16.0-bookworm-slim@sha256:048ed02c5fd52e86fda6fbd2f6a76cf0d4492fd6c6fee9e2c463ed5108da0e34 python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d; do
+            docker buildx imagetools inspect "$image"
+          done
+      - name: Build from clean checkout with restrictive source modes and excluded-file probes
+        run: |
+          mkdir -p data knowledge_base/imported
+          for path in .env frontend/.env.local data/private.sqlite3 knowledge_base/imported/private.md planforge/local-secret.txt; do
+            test ! -e "$path"
+            printf '%s\n' PLANFORGE_DOCKER_TEST_SENTINEL > "$path"
+          done
+          # Reproduce owner checkout permissions, including the reported import failure.
+          chmod 0600 planforge/*.py planforge/api/*.py prompts/*.md
+          find knowledge_base -type f -name "*.md" -exec chmod 0600 {} +
+          find planforge prompts knowledge_base -type d -exec chmod 0700 {} +
+          docker build --pull --no-cache --progress=plain -t "$IMAGE" .
+          git diff --exit-code -- pyproject.toml uv.lock frontend/package.json frontend/package-lock.json
+      - name: Inspect final image and locked runtime without network
+        run: |
+          test "$(docker image inspect --format '{{.Config.User}}' "$IMAGE")" = 10001:10001
+          docker image inspect --format 'Image ID={{.Id}} Size(bytes)={{.Size}}' "$IMAGE"
+          docker run --rm -i --network none --entrypoint /opt/venv/bin/python "$IMAGE" - < scripts/docker_image_smoke.py
+      - name: Start actual compiled application without key or external network
+        run: |
+          name=planforge-image-ci
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --network none "$IMAGE"
+          docker exec -i "$name" /opt/venv/bin/python - <<'PY'
+          import json
+          import time
+          from urllib.request import urlopen
+
+          base = "http://127.0.0.1:8501"
+          deadline = time.monotonic() + 60
+          while True:
+              try:
+                  with urlopen(base + "/health", timeout=2) as response:
+                      assert json.load(response) == {"ready": True}
+                  break
+              except OSError:
+                  if time.monotonic() >= deadline:
+                      raise
+                  time.sleep(1)
+          with urlopen(base + "/", timeout=5) as response:
+              assert response.status == 200 and b"<html" in response.read().lower()
+          with urlopen(base + "/api/v1/workspace", timeout=5) as response:
+              value = json.load(response)
+              assert value["credential_configured"] is False
+          print("Actual no-key compiled application and health passed inside isolated container.")
+          PY
+          docker stop --time 20 "$name"
+      - name: Actual Compose local workspace and persistent-volume acceptance
+        run: |
+          docker compose version
+          docker tag "$IMAGE" planforge:local
+          python3 scripts/docker_compose_smoke.py
+      - name: Host launcher prints actual URL after healthy detached start
+        run: |
+          # Controlled synthetic values only; no real .env or provider.
+          unset LEHMUS_API_KEY LEHMUS_BASE_URL LEHMUS_MODEL PLANFORGE_UI_PORT PLANFORGE_MAX_INPUT_CHARS
+          cat > .env <<'ENV'
+          LEHMUS_API_KEY=synthetic-compose-ci-only
+          LEHMUS_BASE_URL=https://offline.invalid/v1
+          LEHMUS_MODEL=offline-model
+          PLANFORGE_UI_PORT=18502
+          PLANFORGE_MAX_INPUT_CHARS=16000
+          ENV
+          trap 'docker compose -p planforge -f compose.yml down --volumes --remove-orphans; rm -f .env' EXIT
+          output="$(bash start.sh --no-build)"
+          printf '%s\n' "$output"
+          grep -Fx 'Open in your browser: http://127.0.0.1:18502' <<< "$output"
+          curl --noproxy '*' --fail --silent http://127.0.0.1:18502/health | grep -Fx '{"ready":true}'
+          docker compose -p planforge -f compose.yml exec -T planforge python -c 'from planforge.config import load_settings; s=load_settings(); assert s.api_key=="synthetic-compose-ci-only" and s.base_url=="https://offline.invalid/v1" and s.model=="offline-model" and s.ui_port==18502 and s.max_input_chars==16000'
+          # Explicit empty shell key overrides dotenv without rebuilding.
+          LEHMUS_API_KEY= bash start.sh --no-build
+          docker compose -p planforge -f compose.yml exec -T planforge python -c 'from planforge.config import load_settings; assert not load_settings().api_key'
+      - name: Demo bootstrap mechanics inside nonroot runtime
+        run: |
+          docker run --rm -i --network none --entrypoint /opt/venv/bin/python "$IMAGE" - < tests/test_demo_bootstrap.py
+      - name: Reject unapproved seed in actual disposable demo Compose deployment
+        run: |
+          project="planforge-demo-ci-${GITHUB_RUN_ID}"
+          seed="$(mktemp -d)"
+          chmod 755 "$seed"
+          export PLANFORGE_DEMO_SEED="$seed"
+          export LEHMUS_API_KEY=""
+          compose() { docker compose --env-file /dev/null -p "$project" -f compose.yml -f compose.demo.yml "$@"; }
+          trap 'compose down --volumes --remove-orphans; rmdir "$seed"' EXIT
+          if compose run --rm --no-deps planforge; then
+            echo "Unexpected acceptance of an unverified seed" >&2
+            exit 1
+          fi
+          docker run --rm --network none --entrypoint /opt/venv/bin/python -v "${project}_demo_data:/app/data" "$IMAGE" -c 'from pathlib import Path; assert {p.name for p in Path("/app/data").iterdir()} == {".demo-init.manager.lock"}'
+          test -z "$(ls -A "$seed")"
+      - name: Native planning, explicit save and active container signal recovery
+        run: python3 -m scripts.docker_lifecycle_smoke

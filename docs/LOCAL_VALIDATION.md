@@ -1,9 +1,9 @@
 # Local validation guide
 
-> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is retired in WEB.5F; historical code remains in retained Git commits. Existing native backend and data contracts remain. WEB.1–4 provide integrated local API and React frontend; WEB.5 candidate implements compiled serving, dashboard and offline browser acceptance. Owner real-provider acceptance was verified at 86904d7; final cutover CI/integration passed on PR #117; see [pre-Docker audit](PRE_DOCKER_AUDIT.md).
+> **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is retired in WEB.5F; historical code remains in retained Git commits. Existing native backend and data contracts remain. WEB.1–4 provide integrated local API and React frontend; WEB.5 accepted compiled serving, dashboard and offline browser acceptance. Owner real-provider acceptance was verified at 86904d7; final cutover CI/integration passed on PR #117; see [pre-Docker audit](PRE_DOCKER_AUDIT.md).
 
 
-Phases 01–03 functional acceptance is complete; no need to rerun successful samples solely for evidence. Historical commands, intermediate failures and earlier acceptance steps remain in the [immutable pre-audit validation log](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/LOCAL_VALIDATION.md).
+Phases 01–04 functional acceptance is complete; no need to rerun successful samples solely for evidence. The dated Phase 04 legacy validation sections below are historical, not runnable procedures in the current React-only checkout. Current native UI launch is documented in README; Phase 05 acceptance evidence and deferred owner readback in [PHASE_05.md](PHASE_05.md). Historical commands, intermediate failures and earlier acceptance steps remain in the [immutable pre-audit validation log](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/LOCAL_VALIDATION.md).
 
 ## Reproduce the locked baseline
 
@@ -61,7 +61,7 @@ Use synthetic answers, no credentials. Blank answer/EOF stops; up to two answere
 
 ## Later milestones
 
-Native RAG (#7/#85) and MCP/project memory (#8–10) are accepted; legacy UI integrated; #104 custom frontend acceptance and Docker remain pending. Use actual implementation/acceptance commands after each is merged. Do not claim project persistence or UI tests before code and evidence exist. See ROADMAP, CONTRACTS and EVALUATION.
+Native RAG (#7/#85), MCP/project memory (#8–10) and React/FastAPI WEB.5 (#104/#116) are accepted. Streamlit retired; Docker is in development on #119. Use current README for compiled frontend launch; do not treat historical Streamlit procedures as current. Actual Docker acceptance remains pending. See ROADMAP, CONTRACTS and EVALUATION.
 
 ## Standalone retrieval (#6)
 
@@ -174,7 +174,7 @@ uv run --locked python -m planforge.ui.launch
 
 Before the live run, optionally export fresh synthetic PLANFORGE_DB_PATH and PLANFORGE_JOURNAL_DB_PATH inside data/ (do not overwrite the accepted demo). Close any CLI manager using this journal. Open the configured loopback port. In Planner, choose New plan, enter a synthetic task manager with mandatory auth, CRUD, tests and 40h capacity; enable Critic, detailed capture, no interactive clarification. Start once; observe real state transitions, then inspect completed result and exact review. If incomplete, record actual diagnostic rather than claim success. Cancel/clarification/retry are tested offline; no deliberate live faults required. Reopen the retained run in another tab to verify no duplicate start. After stopping the app, export the actual redacted journal via CLI --journal-show RUN_ID; share synthetic evidence and exact HEAD, not .env or private data. Manual browser layout and keyboard access verification remain owner tasks. Full event replay and project writes are later phases. No additional Phase 03 live run required.
 
-## Phase 04.2 inspector validation (#55)
+## Historical Phase 04.2 inspector validation (#55)
 
 After exact branch CI passes:
 ```bash
@@ -188,7 +188,7 @@ uv run --locked python -m planforge.ui.launch
 
 Use the same synthetic UI journal from #11 for offline replay first. Navigate to Execution inspector and select fd235f3601c14dfb89b38cac3fe0ee7d. Verify actual 80 events, six artifacts, nine model turns, five successful tools, two cited retrieved chunks, 33,909 tokens, 36.146s measured wall duration, exact recorded Critic approval, and 38/40h recorded result. In Planner reopen retained run to verify elapsed ~36.1s. Activity search/filter, Conversations, Tools, Feedback & revisions, RAG evidence, Metrics, Recorded result, Export; explicitly prepare and download JSON, compare parsed object to CLI --journal-show for the same ID. Restart app and verify exact same retained data without a model call. Check resizing, Tab navigation and meaningful control labels. For actual live update evidence, start one fresh synthetic request with Critic and detailed capture; observe live graph/timeline grow during execution, then final summary and replay. If no provider or run fails, keep actual failure evidence, do not claim live acceptance. Share synthetic screenshots and journal only, not credentials or private data. No project write or plan export in #55.
 
-## Consolidated Phase 04 local acceptance (#55/#56)
+## Historical consolidated Phase 04 local acceptance (#55/#56)
 
 Owner requested complete Phase 04 implementation before local testing. Use integrated main after successful PR/main CI (or the exact passing PR #101 branch if integration pending). Stop all earlier app/CLI managers first.
 
@@ -229,7 +229,7 @@ Pre-WEB.2 audit verification: full locked unittest suite and generated OpenAPI e
 WEB.5C candidate offline: build frontend with locked npm, then run `uv run --locked --offline python -m scripts.test_web_frontend_transport --compiled`. Tests use temporary stores, not owner databases; actual native SDK/MCP loopback is not Lehmus. For owner use `uv run --locked python -m planforge.api --serve-ui` after build; do not start another manager against the same journal. Real-provider acceptance procedure follows WEB.5E.
 
 
-## Remaining WEB.5 owner acceptance
+## Historical WEB.5 owner acceptance (completed via #117)
 
 Follow the isolated-store procedure in [pre-Docker audit](PRE_DOCKER_AUDIT.md). Do not run two managers on one journal or expose course credentials. Record observed native RAG/Critic, actual save, restart, additive revision 2, immutable revision 1 and CLI read/export parity. Do not mark the gate complete on offline browser evidence alone.
 
@@ -251,3 +251,15 @@ The helper creates fresh private stores, chooses a local port, launches the real
 ### Current WEB.5 owner evidence and cutover regression
 
 Owner accepted at checkout 86904d761725f36ba0711933bd22fe9cd31fdf71 using recorded-pair mode. Native exact save/approval and R1/R2 readback confirmed, old R1 independently compared across two uploads, all 15 exports checked; CLI parity and owner inspection true. The second pre-save helper observation was missed and remains explicitly false. No additional inference required. For current offline checks use `uv sync --locked`, `uv run --locked --offline python -m unittest discover -s tests -v`, `uv run --locked --offline python -m scripts.export_web_openapi --check`, and the frontend locked build/browser workflows. See WEB5_ACCEPTANCE.md for exact evidence.
+
+## Phase 05.1 listener candidate (#12)
+
+Focused offline tests from repo root: `uv run --locked --offline python -m unittest discover -s tests -p test_container_launcher.py -v` and full suite (includes bridge-header security regression). Native launch remains `uv run --locked python -m planforge.api --serve-ui`. The new exact `--container` argument is reserved for the eventual Docker deployment with host-loopback publication; do not run it directly on the host. Actual bridge, host/adjacent-peer access and lifecycle tests are pending 05.6. No Lehmus or real seed access required for this slice.
+
+## Phase 05.2–05.3 image/Compose candidate
+
+Run from the feature checkout on Docker Engine 28+ and Compose v2. `docker compose up --build -d --wait`, open http://127.0.0.1:8501, `docker compose stop`, then `docker compose up -d --force-recreate --wait` to check retained data. `docker compose down` preserves named volumes; do not add --volumes for an actual workspace. The disposable CI script scripts/docker_compose_smoke.py uses random project name, port 18501, no API key and a dedicated temporary volume, which it removes after testing. No actual provider call. Do not run these commands against a live acceptance workspace or disclose rendered environment/config. The seed overlay is not implemented yet; no live provider/VPN test required for image and idle persistence checks. See [PHASE_05.md](PHASE_05.md).
+
+## Docker validation (Phase 05)
+
+Use Docker Engine 28+ and Compose v2 with --wait. Normal `bash start.sh` and owner-local `bash start.sh --demo` (see [demo guide](DEMO_SAMPLES.md)) print the actual loopback browser address after readiness. Keep both databases and lease in the dedicated local volume; no down --volumes except isolated CI fixtures. With VPN and no provider key, owner container DNS/TCP/certificate TLSv1.3 passed. Offline CI uses actual native SDK/MCP/RAG/Critic with test-only loopback model responses, graceful/abrupt active-run lifecycle and immutable revision checks. Final code CI passed the post-native-commit SIGKILL test. The additional exact original demo GET-only readback is deferred to the owner's next local session. Run it as documented in DEMO_SAMPLES.md; do not regenerate or disclose raw seed/journals. Exact gate evidence and remaining limits: [PHASE_05.md](PHASE_05.md).
