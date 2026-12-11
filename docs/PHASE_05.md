@@ -1,6 +1,6 @@
 # Phase 05 — Dockerization and persistence (#12)
 
-Status: planning only; implementation and acceptance pending. Date: 2026-12-11. Owner: Aliz-f (unassigned work per CONTRIBUTING and STATUS). Scoped branch feat/p05-docker-persistence from main `ed8a0652043def166e723a20017e9b1034a6c205`. No code, lock, schema or runtime changes in this planning slice.
+Status: 05.1 listener implementation candidate; actual Docker and final acceptance pending. Date: 2026-12-11. Owner: Aliz-f (unassigned work per CONTRIBUTING and STATUS). Scoped branch feat/p05-docker-persistence from main `ed8a0652043def166e723a20017e9b1034a6c205`. No code, lock, schema or runtime changes in this planning slice.
 
 ## Verified baseline
 
@@ -49,3 +49,7 @@ CI: locked full Python suite, compile/import and generated OpenAPI checks; front
 ## First-session evidence and next action
 
 GitHub connector verified repo identity, branch/tree, exact workflow conclusions, issue ownership and recent merged PRs; read AGENTS/README/CONTRIBUTING and targeted relevant documentation/source/test ranges. No exhaustive line-by-line code audit, local clone, Docker, provider, or actual seed DB access. Local GitHub DNS failure and no Docker binary. This spec is an implementation plan, not completed functionality. Next: reconcile stale active docs and add focused listener tests before implementation; do not alter core contracts.
+
+## Phase 05.1 candidate (2026-12-11)
+
+Planning head bb032d38c292a71a46ad463fd2acbf39a099960b passed all exact PR workflows: [Python](https://github.com/Aliz-f/planforge/actions/runs/48679542620), [frontend](https://github.com/Aliz-f/planforge/actions/runs/48679542420), [advisories](https://github.com/Aliz-f/planforge/actions/runs/48679542626). Tests-first commit dca3a46c146350cc0bc41b0836c849ca9be5c428 adds five launcher regressions (native API/UI, explicit container, rejected unsafe invocation, missing build) and one real ASGI HTTP-boundary regression (bridge Host, origin/port/CSRF and forwarded headers). No separate red test execution claimed. Launcher adds exact `--container` flag requiring `--serve-ui`; argparse abbreviations disabled. No Settings/env, middleware, API/schema, agent, storage or dependency changes. Same configured port, one worker, proxy headers disabled. New exact CI and actual Docker networking pending. This mode is not safe for native host/public exposure. Next after passing exact CI: 05.2 pinned multi-stage image.

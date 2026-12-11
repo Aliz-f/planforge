@@ -380,13 +380,20 @@ def create_app(settings: Settings | None = None, *, workspace_factory=Workspace,
 def main():
     import argparse
     import uvicorn
-    parser = argparse.ArgumentParser(description="PlanForge single local service")
+    parser = argparse.ArgumentParser(description="PlanForge single local service", allow_abbrev=False)
     parser.add_argument("--serve-ui", action="store_true", help="Serve the compiled React application with the API")
+    parser.add_argument("--container", action="store_true",
+                        help="Bind all container interfaces; requires --serve-ui and loopback-only host publication")
     args = parser.parse_args()
+    if args.container and not args.serve_ui:
+        parser.error("--container requires --serve-ui")
     settings = load_settings()
     try:
         app = create_app(settings, frontend_root=BUILD_ROOT if args.serve_ui else None)
     except FrontendBuildError as exc:
         parser.error(str(exc))
-    uvicorn.run(app, host="127.0.0.1", port=settings.ui_port,
+    # Docker bridge forwarding needs a non-loopback listener inside the
+    # container. Host publication must still be loopback-only; this is not
+    # authentication or a safe public listener. Keep LocalSecurity unchanged.
+    uvicorn.run(app, host="0.0.0.0" if args.container else "127.0.0.1", port=settings.ui_port,
                 workers=1, reload=False, proxy_headers=False, access_log=False)
