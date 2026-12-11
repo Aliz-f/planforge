@@ -245,7 +245,7 @@ class CorpusImportTests(unittest.TestCase):
         self.assertIsNone(subset["anchor_hit_rate"])
         self.assertIsNone(subset["anchor_mrr"])
 
-    def test_phase06_tracked_curated_benchmark(self):
+    def test_tracked_curated_benchmark(self):
         raw = BENCHMARK.read_bytes()
         dataset = json.loads(raw)
         for k in (3,5):
@@ -267,7 +267,7 @@ class CorpusImportTests(unittest.TestCase):
                 self.assertAlmostEqual(subset["anchor_hit_rate"],15/17)
                 self.assertAlmostEqual(subset["anchor_mrr"],14.5/17)
                 self.assertTrue(all(len(row["results"])<=k for row in baseline["rows"]))
-                print("PHASE06_CURATED " + json.dumps({
+                print("CURATED_BENCHMARK " + json.dumps({
                     "dataset_sha256":hashlib.sha256(raw).hexdigest(),
                     "top_k":k,"statistics":baseline["statistics"],
                     "cases":baseline["cases"],"anchor_hits":sum(row["hit"] for row in baseline["rows"]),

@@ -18,7 +18,7 @@ from planforge.demo_samples import SEED_FILES, sha256_file
 from planforge.demo_seed import EXPECTED, checked_sources, read_manifest
 from planforge.journal_store import JournalStore
 from planforge.memory import ProjectRepository
-from scripts.web5_owner_acceptance import api, read
+from scripts.browser_acceptance import api, read
 
 
 def check_readback(repo, store, get):

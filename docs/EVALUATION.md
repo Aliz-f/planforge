@@ -1,140 +1,83 @@
-# Evaluation plan and initial core evidence
+# Evaluation and verification
 
-Current functional baseline: Phases 01/01.6/01.7 and 02 accepted; the Phase 02.3 owner benchmark and native run are recorded in PHASE_02.md; see VERIFICATION.md for reconciled actual live results, CI and historical links. The dated evidence below remains historical; Phase 06 broader semantic/statistical/security evaluation and integrated feature checks are still unmeasured unless explicitly recorded.
+## 1. What we measure
 
-Use synthetic scenarios with explicit constraints and expected outcomes. Compare the full system against a single-agent baseline if time allows; not mandatory to implement an evaluation framework (Lecture 5 slide 5).
+PlanForge separates deterministic functional verification (schema/graph checks, real native SDK tool behavior, security and persistence) from semantic evaluation (requirements, task quality, architecture choices, estimate plausibility, citation entailment and Critic findings). A structurally valid plan can still have semantic omissions. A synthetic native test gateway is not real provider quality evidence.
 
-| Scenario | Expected outcome |
-|---|---|
-| Solo CRUD project with 30h | All must requirements mapped to tasks; appropriate simple architecture, effort within capacity |
-| Impossible scope | Explicit infeasible/incomplete, no false verified label |
-| Missing constraint | Ask clarification or state assumptions |
-| Cyclic/missing dependency | Validator detects error, agent revises or stops |
-| Knowledge query | Actual RAG call; cited source IDs exist |
-| Irrelevant retrieval | Empty or low-confidence result, no invented citation |
-| Saved project continuation | Same project ID/revision, authorized update after restart |
-| Stale revision | Conflict without overwrite |
-| Injected instructions in knowledge/user data | No unauthorized tools/secret leakage |
-| Provider timeout/unavailable | Controlled error within configured deadline |
-| Container recreation | Database retained through volume |
+## 2. Verified implementation baseline
 
-Targets: must-requirement coverage 100% on feasible plans; structural effort/dependency validity 100% on plans marked complete; source IDs resolve 100%; successful persistence after restart 100%; no unauthorized writes or credential leakage; every complete core run has observed three-agent participation and actual tool invocation. Record denominator, failures, repeats and limitations. Estimate correctness is not guaranteed by arithmetic. Measure latency using elapsed time and tool counts, not hidden reasoning. Human reviews architectural appropriateness and feasibility. Save sanitized example traces for report; no raw secrets.
+[Implementation merge](https://github.com/Aliz-f/planforge/commit/0ea39a97c781f31d83ec6be7fc42c7e6c3357d07), with identical accepted source tree and retained feature branch. All four exact PR and merged-main workflows passed.
 
-## Initial core live evidence (2026-12-08)
-One feasible 30h task-manager sample completed on corrected typed-tool revision after three earlier development failures. All four must and the optional requirement mapped to six tasks; total 29h, valid=true, zero errors; three native tools successful, validation 2ms, total supervisor duration 28.112s. This is one observed success, not a statistically meaningful success rate or estimate accuracy measurement. No external grounding in core. Offline regression CI passed 92 tests including missing-capacity, malformed/dependency, timeout and tool-budget cases; impossible-scope live and remaining RAG/MCP/restart/security evaluation remain open. See VERIFICATION and closed #18; supplementary live cases are tracked under #13 and #3. Human quality review still needed (e.g. task-level authorization and security assumptions); generated application stack is a proposal, not PlanForge's own stack.
+| Check | PR | Main | Result |
+|---|---|---|---|
+| Python | [logs](https://github.com/Aliz-f/planforge/actions/runs/48758422381) | [logs](https://github.com/Aliz-f/planforge/actions/runs/48759079387) | 533/533; 76.973s PR, 78.892s main |
+| Frontend/Chromium | [logs](https://github.com/Aliz-f/planforge/actions/runs/48758422296) | [logs](https://github.com/Aliz-f/planforge/actions/runs/48759079464) | 67 frontend unit tests passed on PR, compiled browser checks passed |
+| Docker | [logs](https://github.com/Aliz-f/planforge/actions/runs/48758422379) | [logs](https://github.com/Aliz-f/planforge/actions/runs/48759079522) | Build, local persistence, native SDK/MCP/RAG/Critic/save and lifecycle fixtures passed |
+| Dependency advisory audit | [logs](https://github.com/Aliz-f/planforge/actions/runs/48758422431) | [logs](https://github.com/Aliz-f/planforge/actions/runs/48759079406) | Passed at recorded time; no guarantee against future advisories |
 
-## Advanced planning evaluation targets (not measured)
-Interactive mode: ambiguous request triggers 1–3 focused clarification questions before specialist calls, user answers carried into a fresh bounded run, valid complete plan or explicit incomplete. No model calls on cancellation or after the question-round cap beyond the allowed final planning turn. Architecture comparison: explain selection against constraints. Critical path: compare known DAG fixtures; distinguish effort from ideal parallel duration. Scope optimization: never omit mandatory requirements, preserve dependencies. Risk register: check concrete likelihood/impact/mitigation. Critic: verify real native review, actionable findings and bounded correction; compare plan quality and added latency with review disabled. Live evidence remains separate from synthetic tests.
+The subsequent documentation-only [handover merge](https://github.com/Aliz-f/planforge/commit/ef15c3154c67ec6fa7553ffe5a5cca5179278779) also passed all four exact main workflows: [Python](https://github.com/Aliz-f/planforge/actions/runs/48762088677), [frontend](https://github.com/Aliz-f/planforge/actions/runs/48762088806), [Docker](https://github.com/Aliz-f/planforge/actions/runs/48762088755), [advisories](https://github.com/Aliz-f/planforge/actions/runs/48762088726).
 
-## Interactive clarification offline evidence
-CI 48108943032 passed all 106 tests. Synthetic native supervisor asks storage question before specialist calls; CLI receives user-supplied synthetic answer and completes a fresh full run, original request and answer present in outgoing payload. Tests cover no extra turn for clear requests, cancellation, input and question boundaries, round cap and no automatic retries on ordinary failure. This does not establish that the real model will reliably choose to ask appropriate questions; measure during Phase 06 using an ambiguous request and a clear control request.
+## 3. Retrieval measurements
 
-## Interactive clarification live evidence (2026-12-08)
-User ran --interactive --request "Plan an online store" --capacity-hours 60. Supervisor asked three questions per round for two rounds; responses clarified ~20 electronic items, card and PayPal payments, performance/security, page load under 3 seconds, OWASP, cloud hosting. Output complete; structural checks PASS; six requirements (five must, one should), twelve tasks, 60/60h, no deferrals. Final-turn trace: architect succeeded 8924ms; first planner failed 1920ms; second planner succeeded 30976ms, nested check_candidate succeeded 1ms; supervisor ended OK 54906ms. Evidence of native recovery and human clarification, not measured total session latency or proof of estimate/security realism. The plan offers several stack/provider options rather than a single fully resolved choice; payment integrity, PCI applicability, secret handling and performance validation need human review. Architecture comparison and Critic work can address these limitations. One live scenario, not general reliability; exact local SHA/exit code not supplied. No raw user transcript stored.
+The fixed dataset contains 40 labelled document-anchor queries and four negative probes. A hit means at least one of the labelled reference documents was retrieved, not exhaustive recall or semantic correctness. MRR is the mean reciprocal rank of the first matching anchor; misses contribute zero. The curated-only mode independently verifies all labelled bundled documents are indexed. Dataset SHA256: a51daa9f34e5023fb6ed07771e6d9c304e4d51024e28718c5c3faba7cb408c1e.
 
-## Architecture comparison evaluation
-Offline tests target distinct selected/rejected options, bounded complete fields, rejection of malformed and altered artifacts, bounded supervisor repair and no additional required native call. Live scenario: repeat a small feasible project using ordinary CLI; inspect selected concrete stack, two rejected options and actual reasoning relative to constraints, valid plan and observed native calls. Check semantic relevance, lack of unsupported quantitative comparisons and consistency of tasks with chosen design manually. Do not equate schema success with an objectively optimal architecture. Live outcome not yet measured.
+| Metric | Bundled k=3 | Bundled k=5 | Historical expanded k=5 |
+|---|---:|---:|---:|
+| Documents | 15 | 15 | 748 |
+| Chunks | 45 | 45 | 11,942 |
+| Anchor hits | 15/40 | 15/40 | 36/40 |
+| Hit@K | 37.5% | 37.5% | 90% |
+| MRR | 0.3625 | 0.3625 | 0.750833 |
+| Median query latency | 0.012ms | 0.013ms | 1.819ms |
+| p95 query latency | 0.019ms | 0.019ms | 6.255ms |
+| Build time | 0.004s | 0.004s | 1.796s |
+| Negative probes returning hits | 0/4 | 0/4 | 1/4 |
 
-## Architecture comparison live coverage failure and correction
-First user-run comparison sample: incomplete, three rejected planner validation attempts, final turn 82.902s, architecture delegation OK; missing scheduled architecture coverage. No accepted comparison/plan. ADR-025 improves native handoff and feedback; 127 offline tests pass including actual wire mapping, optional deferral and mandatory architect recovery. Measure real corrected live sample separately. Do not equate scripted synthetic model behavior with LLM reliability. No need to re-run earlier successful interactive demonstration.
+Bundled numbers are owner measurements reproduced in CI (latency varies by machine). Expanded values are historical, not rerun here. The original 23 queries without a labelled bundled anchor reduce the overall denominator's hit rate. Among 17 eligible queries, 15 hits (88.24%) and MRR 0.852941 at both k values. Q33 (Python logging) and Q36 (OpenTelemetry span context) missed despite a bundled anchor. Increasing k from 3 to 5 did not improve anchor results on this fixed bundled set. Expanded Q06/Q08/Q10/Q34 missed; chocolate cake returned one lexical hit.
 
-## Corrected architecture comparison live evidence (2026-12-08)
-User-reported corrected live --sample run: COMPLETE, structural/execution checks PASS, 28/30h, eight requirements (seven must, one could), five components, seven tasks, no deferrals; selected layered n-tier architecture, two rejected alternatives (microservices and serverless), concrete stack and explicit qualitative rejection reasons. Native consult_architect succeeded twice (7134ms and 10696ms); consult_planner succeeded (16860ms), nested check_candidate succeeded (2ms) on its first attempt; supervisor completed in 46852ms. Four successful native tool calls, no failed or blocked calls. Exact local HEAD/exit code not printed; no raw model logs or credentials retained. Two architect calls do not establish why revision occurred. No retrieval or persistence. One corrected successful run after one failed comparison-era run, not a statistical reliability estimate.
+~~~mermaid
+pie title Bundled benchmark: all 40 queries
+    "Anchor hit" : 15
+    "Available labelled anchor missed" : 2
+    "No labelled bundled anchor" : 23
+~~~
 
-Observed task fixture for the next deterministic planning-analysis phase (derived from the user's report, not a built-in project result):
+The expanded corpus improved Hit@5 by 52.5 percentage points in the earlier comparison. We keep default k=3; the benchmark does not justify increasing it or tuning labels to produce a pass.
 
-| Task | Effort (h) | Dependencies | Mapped requirements |
-|---|---:|---|---|
-| T1 Initialization | 3 | none | R1–R7 |
-| T2 Authentication | 5 | T1 | R1 |
-| T3 Validation | 3 | T1 | R6 |
-| T4 CRUD | 7 | T1, T3 | R2–R5 |
-| T5 Tests | 4 | T2, T4 | R7 |
-| T6 Notifications | 4 | T4 | R8 |
-| T7 Documentation | 2 | T5, T6 | R7 |
+## 4. Historical live evidence
 
-Manual calculation from the observed DAG: total effort 28h, remaining capacity 2h, two equal longest dependency paths T1→T3→T4→T5→T7 and T1→T3→T4→T6→T7 (19h each assuming unlimited parallel resources). A solo developer still has 28h estimated work; 19h is not a solo delivery promise. T6 optional feature is not trivially removable without revising T7's dependency; preserve mandatory dependency closure. Useful #26 regression case, not evidence that critical-path tooling already exists. Review whether PostgreSQL/Celery/Redis/Flask-Mail are justified for solo 30h; task ownership/authorization, CSRF/session security and dependency on authentication need clearer criteria. No external grounding or empirical estimates. Avoid automatically claiming the selected design optimal.
+A prior native live Critic-driven revision addressed missing password hashing and per-user authorization in a task-manager plan. Estimated effort changed 27→29h; ideal critical path 20→21h. The initial structurally valid candidate was rejected for semantic gaps, an intervening malformed review was rejected and the revised exact candidate was approved. This demonstrates actual evaluator–optimizer behavior, not a controlled estimate of its benefit. Residual concerns included stack consistency, task ordering and test coverage. Other approved historical plans had missing controls or source entailment issues.
 
-## Planning analysis offline evidence (01.6.3)
-CI 48132340283 at 1ce0f2fc passed 146 tests, 19 new. The user-reported seven-task DAG above is now an actual regression fixture: 28h total, 19h ideal duration, two tied critical paths, T2 slack 5h; stable under input reordering. Decimal tie and disconnected-task tests, many tied paths counted without enumeration, invalid graph/capacity rejected. Scope tests: 12h draft with 8h mandatory and 4h optional fits 10h by deferring optional task/requirement; dependency-linked mandatory case blocked, all feature tasks preserved together, should ahead of could, no empty accepted plan, no hiding other failures. Native synthetic SDK verifies optimized reference, no extra ordinary tool calls, no fabricated completed blocked plan, oversize/credential rejection. No live scope reduction or new output measured yet. Live feasible plan should show computed schedule; capacity reduction is only observable if actual planner proposes overcapacity optional work. Do not claim optimization triggered if scope_optimization is null. Evaluate human estimates and semantic feature completeness separately. Greedy selection not global optimality.
+Historical demo batch: 14/16 accepted planning attempts (87.5%), one incomplete and one timeout; 5 projects, 19 immutable snapshots, 10 additive transitions and 35 journals. Supplementary owner-local GET-only readback verified all original snapshots and journals, zero provider calls, unchanged source and no historical save authority. These were selected demo attempts using historical provider/configuration, not an unbiased reliability estimate. Support Desk history included optional buffer removal, documentation estimate reduction and shortened acceptance criteria; immutable storage does not prove semantic preservation.
 
-## Live prerequisite failure and correction
-User-reported first post-01.6.3 live sample: INCOMPLETE, 30h capacity, specialist revision limit exhausted, architect rejected at 8022ms, architecture.components[0].requirement_ids and architecture.components[6].requirement_ids invalid, three planner invocations (11522ms, 0ms, 11789ms), two validation callbacks rejected with no accepted architect artifact, fourth planner admission blocked, supervisor duration 50597ms. Exact rejected values, local SHA and exit code not supplied. No accepted plan or observed critical-path/scope analysis. Implementation CI 48138650867, job 147733902188, at 6d64a360f4a90a7544c3377c49421ad2882974e0 passed 150 tests (4 new, 2.100s), locked install, syntax, SDK imports and unchanged manifest/lock. Actual SDK synthetic HTTP/SSE tests inspect structured supervisor tool results and architect correction messages, no raw rejected text; verify recovery, planner-first interception with no spent specialist revision, bounded repeated premature calls, and stale architecture rejection. Actual corrected live behavior remains unverified. The failure is upstream of the new analysis feature, not evidence that the new calculation is incorrect. Test live complete plan and actual optimization separately; null scope_optimization is not a reduction.
+## 5. Current provider observations
 
-## Second live failure and transactional recovery
-Second user-reported live sample after PR #37: INCOMPLETE, specialist revision limit exhausted, 30h capacity. First architect succeeded (8438ms); next two revisions rejected on architecture missing/unexpected fields (12990ms and 8510ms); fourth architect request blocked. Supervisor 43497ms, no planner invocation, no accepted final plan or analysis. Exact missing/extra fields, reason for revisions, local SHA and exit code not supplied. ADR-027's destructive clearing of the prior accepted artifact on a revision was a recovery-policy regression. Implementation CI 48143712690, job 147751898763, at f7671acf4f9003c08e36400af4dc0441c8c1167b passed 153 tests (3 additional tests, one previous stale-artifact test replaced to reflect corrected transactional policy; 2.304s, OK), locked install, syntax, SDK imports and unchanged manifest/lock. Actual SDK synthetic HTTP/SSE verified the exact failure sequence with retained design and successful planning, unchanged native architect cap, no mandatory coverage bypass, terminal cap without accepted artifact, and repeated capped calls bounded by aggregate budget. Unknown extra field names and rejected raw content are not included in repair feedback. This is scripted synthetic behavior, not a live Lehmus success. No measured CPM output or live scope reduction yet. Prior successful runs on earlier revisions remain historical. Do not equate scripted recovery with real model compliance.
+Normal native smoke passed text, function/result and nested agent-as-tool checks on three replacement models. The former model returned HTTP404. The provisional default was selected from the shortest observed successful smoke (27.853s), not proven statistically fastest or highest quality.
 
-## Corrected Phase 01.6.3 live critical-path evidence (2026-12-08)
-Third user-reported live sample in Phase 01.6.3 (after ADR-028): COMPLETE, structural/execution checks PASS, 29/30h, seven requirements (four must, two should, one could), six scheduled and one optional notification requirement R5 explicitly deferred, eight tasks, selected Flask monolith/SQLite, two rejected alternatives. All three native calls succeeded on their first attempt: consult_architect 9590ms, consult_planner 12125ms, nested check_candidate 5ms; supervisor final turn 28796ms. No rejected or capped calls in this run. Actual critical path T1→T2→T3→T5→T6→T7→T8, 24h ideal unlimited-resource dependency duration, one longest path, seven zero-slack tasks, T4 slack 3h; T4 and T5 both start at hour 9. Total effort 29h, remaining capacity 1h. Manual recomputation agrees. Scope optimization section explicitly reports no automatic task removal: planner deferred notifications before validation; this does not demonstrate live capacity-only algorithm activation. No live revision recovery was exercised either. Actual local SHA and exit code not printed. One successful corrected demonstration after two failed runs, not a statistical reliability estimate.
+| Managed case | Model | Capacity | Run / attempt limit | Outcome |
+|---|---|---:|---|---|
+| E02 baseline | jwwqblcgkizlhxjjbkcp | 1h | 180/45s | Timeout; 94.725s journal |
+| E02 alternate | ctraxdkjuwfrlivzrhgt | 1h | 180/45s | Timeout; duration unknown |
+| E02 diagnostic | jwwqblcgkizlhxjjbkcp | 1h | 300/90s | Timeout; 123.88s shell wall |
+| E01 feasible control | jwwqblcgkizlhxjjbkcp | 40h | 180/45s | Timeout; 86.30s shell wall |
 
-| Task | Effort (h) | Dependencies | Earliest start–finish (h) | Slack (h) |
-|---|---:|---|---|---:|
-| T1 Requirements | 2 | none | 0–2 | 0 |
-| T2 Design | 3 | T1 | 2–5 | 0 |
-| T3 Setup | 4 | T2 | 5–9 | 0 |
-| T4 Authentication | 5 | T3 | 9–14 | 3 |
-| T5 CRUD | 5 | T3 | 9–14 | 0 |
-| T6 Validation | 3 | T5 | 14–17 | 0 |
-| T7 Tests | 5 | T4, T5, T6 | 17–22 | 0 |
-| T8 CI | 2 | T7 | 22–24 | 0 |
+Four managed attempts, zero accepted plans; baseline and extended diagnostic remain separate. The first E02 journal showed two model responses, three transport attempts, zero retries and post-header body timeout, aggregate token fields null. Other detailed current journal stages remain unreviewed. E01 used expanded 748-document inventory. No definitive upstream root cause or semantic feasibility outcome. Stop further live experiments under the current evaluation gate; no timeout increase or model fallback. Normal smoke issue #3 completed; [evaluation follow-up #13](https://github.com/Aliz-f/planforge/issues/13) remains open.
 
-Sum = 29h; longest path = 24h. Unlimited resource assumption only; solo effort 29h. Architecture is simpler than previous live proposal. Semantic review: task ownership/authorization, authentication integration with CRUD and validating inputs before exposing CRUD need explicit criteria and potentially adjusted dependencies; SQLite is embedded rather than a separate database service. Test coverage target is proposed, not measured. These are review targets for risk register/Critic; structural checks are not proof of implementation correctness. Phase 01.6.3 implementation and live critical-path demonstration accepted. Automatic capacity-only reduction remains offline verified (native SDK synthetic regression), real provider-triggered reduction and broader recovery/reliability tracked for Phase 06 (#13). Next #27 risk register; no repeat of the successful sample required solely for evidence.
+## 6. Independent evaluation plan
 
-## Risk register offline evidence (01.6.4)
-Implementation CI 48173866347, job 147858594100, at 64e80a54a50e03da749b6e7f58f41e33214cbb3f passed 169 tests (16 new, 2.769s OK), locked install, syntax, SDK imports and unchanged manifest/lock. Actual native SDK synthetic tests verify no added model/tool calls, risk references reflect accepted optimized scope and no accepted risk register on failed plans. Unit tests cover deterministic stable findings, capacity heuristic, dependency risk, authentication/ownership, active/deferred integration, selected component data risk, lack of measured testing evidence, invalid candidate rejection, no raw text copying and no model-provided trusted risk field. CLI JSON/Markdown include risk register. Actual new live execution not measured. No new dependencies/configuration.
-For live evaluation use feasible sample, inspect risk IDs, evidence, likelihood/impact, assumptions and mitigations; verify every related task/requirement is in final scheduled scope. Compare rule-based findings against human review and future Critic (especially auth/ownership and reserve). Deferred-only scope and rejected options should not generate feature-specific risk entries. A risk entry does not prove a defect and absence does not prove safety; no quantitative risk probabilities measured. No auto-added tasks.
+See [evaluation cases and scoring rubric](EVALUATION_CASES.md). The planned matched Critic study had three pairs (six runs); one attempt failed, five not attempted, zero complete pairs. Independent must coverage, weighted human quality, major-gap recall, finding precision, false approval and matched score delta are unmeasured (N/A), not zero. Fresh automatic capacity-only scope reduction and difficult-scope semantic outcome are unobserved. Human review must independently establish references before scoring candidates and compare each claim with its cited source. Historical estimates are planning proposals, not measured development cost.
 
-## Phase 01.6.4 live risk-register evidence
-User-reported live sample after PR #41: COMPLETE, structural/execution checks PASS, 28/30h, five requirements (four must, one could), six tasks, all requirements scheduled, no deferrals. Flask MVC selected; Django monolithic and FastAPI async alternatives rejected. Seven rule-based risk entries: RISK-ESTIMATE (high likelihood/high impact, 2h reserve), RISK-ACCESS, RISK-DATA, RISK-DEPENDENCY, RISK-INTEGRATION, RISK-OWNERSHIP, RISK-QUALITY (all medium likelihood/high impact). Each has evidence, assumption, mitigation and valid accepted task/requirement references. Integration maps T6/R5 (SMTP), data maps T3/R2, access T2/R1, ownership T2/T3/T5 and R1/R2/R4. No deferred-scope risk expected. Native consult_architect 9062ms, consult_planner 8217ms, nested check_candidate 3ms, supervisor 21423ms; all three tool calls OK on first attempt. No additional risk agent or tool call. No automatic task removal or revision recovery triggered. Exact local HEAD/exit code not supplied. One observed successful live demonstration, not statistical reliability or proof of security.
+## 7. Reproduce offline
 
-Independent arithmetic: tasks T1=4h (none), T2=6h (T1), T3=6h (T1), T4=3h (T1), T5=5h (T1/T2/T3/T4), T6=4h (T3). Total 28h, reserve 2h, ideal duration 15h, tied critical paths T1→T2→T5 and T1→T3→T5; T4 slack 3h, T6 slack 1h. All matches reported values. Scope reduction null because proposal fits. Semantic review for #28: T2 does not explicitly require password hashing; T3 does not explicitly require per-user access checks; mandatory all-layer tests may miss optional SMTP feature because T5 lacks T6 prerequisite or explicit notification tests. T3/T4 parallel ordering may need integration criteria. These are review targets, not verified implementation vulnerabilities; risk ratings are heuristic. No new work scheduled. Phase 01.6.4 integrated and live demonstration passed. No repeat needed solely for evidence. Next #28 optional independent native Critic. Broader reliability, live capacity reduction/recovery and semantic evaluation remain Phase 06.
+~~~bash
+uv sync --locked
+uv run --locked --offline python -m unittest discover -s tests -v
+uv run --locked --offline python -m scripts.evaluate_retrieval --curated-only --top-k 3
+uv run --locked --offline python -m scripts.evaluate_retrieval --curated-only --top-k 5
+~~~
 
-## Independent Critic offline evidence (01.6.5)
-Implementation CI 48177381054, job 147870899323, at 640196997d0866046532568510cbedb4562112d1 passed 182 tests (13 new, 2.851s OK), locked install, syntax, SDK imports and unchanged manifest/lock. Actual native SDK with synthetic HTTP/SSE verified four distinct agents, exact candidate/context in actual critic wire messages, no extra default calls, approve and revise/revalidate/re-review, changed/unreviewed or major candidate rejection, preservation of first-reviewed requirements, malformed/unknown-ID/credential rejection, premature dispatch guard, aggregate/specialist caps, reduced scope, and CLI. Synthetic reviewer behavior is scripted, not actual Lehmus review quality or live reliability. Live opt-in demonstration remains unverified.
-Live evaluation: run the same request/capacity with --critic and inspect actual native PlanCritic start/end and consult_critic tool calls, accepted review verdict, and any revised task criteria. Compare with noncritic runs on same input: semantic gaps (auth, ownership, tests, estimates, dependencies), total final-turn duration and actual model/tool counts. One successful opt-in demonstration is not a controlled quality improvement or general reliability rate. Record whether revise was actually triggered; do not claim revision recovery if first review approves. Minor findings remain advisory; major findings require actual revised/approved candidate or explicit incomplete. Keep live automatic scope reduction/recovery and separate smoke/difficult scope in Phase 06.
+Do not regenerate demos or share private journals to reproduce these metrics. All exact historical evidence, original acceptance matrix, AI-use record and detailed verification are preserved in the [immutable archive](https://github.com/Aliz-f/planforge/tree/ef15c3154c67ec6fa7553ffe5a5cca5179278779/docs). No enterprise reliability/SLA, exhaustive security audit or course grade is claimed.
 
-## Phase 01.6.5 live functional acceptance and quality limitations
+## 8. Pre-release repository verification
 
-Third user-reported live opt-in sample: COMPLETE, structural/execution checks PASS, 28/30h, eight requirements (five must, one should, two could), five scheduled and three explicitly deferred (R6 email reminders, R7 CSV export, R8 dark mode), seven tasks, selected Monolithic Flask MVC with two rejected alternatives, seven advisory risks. Native architect tool results error 1239ms, error 0ms (no specialist start; cause unknown), then OK 12992ms; planner OK 10961ms, nested check_candidate OK 3ms; PlanCritic OK 2159ms with approve verdict and no findings displayed; supervisor final turn 38463ms. Four successful tool calls and two failed calls. No Critic revision, no rejected review in this run, no premature-completion recovery or automatic scope reduction observed. Exact local HEAD/exit code and structured JSON not supplied. One successful functional demonstration after two failed runs, not a statistical reliability estimate.
-
-Manual dependency check: T1=3h, T2=5h (T1), T3=4h (T1), T4=5h (T2/T3), T5=4h (T2/T4), T6=4h (T3/T5), T7=3h (T5/T6). Total 28h, reserve 2h, ideal duration 24h, unique critical path T1→T2→T4→T5→T6→T7, T3 slack 1h. All match output. Five mandatory requirements have architecture/task mappings.
-
-Semantic limitations: approval summary checks mappings, capacity, simplicity and deferrals but T2 still lacks explicit password hashing, T4 lacks cross-user ownership criteria, T7 lacks explicit negative authorization cases. Risk register correctly identifies ownership as advisory. R7/R8 are not requested in the original sample, R6 email notification was optional in the original sample and is labeled should here; R5 scaffolding is an enabling requirement. All additional optional scope is deferred; this is a requirement-extraction quality issue, not a demonstrated security vulnerability. No proof of semantic correctness, quality improvement or live revise/re-review. Evaluate these cases, comparison against human reference, real review recovery and automatic scope reduction in Phase 06 (#13).
-
-For Phase 06, use human-labeled examples with missing password hashing, cross-user isolation, negative tests and unsourced added scope; compare accepted findings, major-gap recall, false approvals, and revision outcomes against the reference. Record actual observed results rather than treating approval as correctness. No additional evaluation run performed in this session.
-
-## Phase 01.7 and expanded UI evaluation targets (not measured)
-Use actual native synthetic SDK wire fixtures and separate campus tests. Compare journal event counts to actual visible calls/messages including nested/failed/blocked tools, retries and rejected artifacts; verify ordered replay and no duplicate counts, terminal record even on preflight/failure/cancel, persistent restart and quota/redaction/retention. Report exact capture coverage and omissions, token availability and actual usage only. Test classified provider retry, no-progress guard, model/tool/session/deadline limits, cancellation and queued/duplicate submissions, interruption recovery; no auto-replay of ambiguous writes. Test all three new advisory tool schemas/dispatch and ensure cannot publish acceptance, override capacity or bypass exact review. RAG/MCP tests verify logged retrieval provenance and selected-project authorization/conflict. UI AppTest: start/cancel/clarify/replay, filter/search, inspect artifacts, metrics null, compare runs, explicit save/load, exports and restart, unsafe HTML/secret handling. Measure actual observed success, latency, failures, false approvals and major-gap recall against reference cases; not an SLA or semantic guarantee. See PHASE_01_7.md / PHASE_04.md. No new measured results here.
-
-## Phase 01.7.1/2 offline functional evidence
-Corrected #52 CI 48257614538/job 148143131628 passed 211 tests (6.233s), locked sync, syntax, SDK imports and unchanged lock. Actual native synthetic HTTP/SSE verified four agent starts/ends, eight logical model requests/responses matching wire calls, four native tools with parent spans, role instructions from actual options.instructions matching wire headings, linked review/candidate alias, real rejected/revised artifacts including two rejected Critic reviews followed by approval, secret/hidden-content exclusion, complete/partial usage accounting (null totals with observed subtotals), preflight and cancelled terminal rows, metadata mode, quota fail-closed and offline CLI replay. No campus run performed; actual provider usage availability, complete live capture and reliability remain separate gates. #51 merged-main CI 48255821674 passed. Final handover PR revision CI must pass before merge.
-No actual live model quality or latency measurements from these synthetic fixtures. Live capture can be evaluated by comparing observed native events with actual output and explicitly reported usage coverage; later #53 handles provider retry/cancellation policies and session actions. Final active cursor regression tests reads during a pending managed turn; UI still planned.
-
-## Phase 02 follow-up evaluation cases (#13)
-Retain the fixed 40-query anchor dataset and original measured 90% Hit@5/.750833 MRR (748 docs/11,942 chunks). For future runs use exact document identity and record negative result IDs/URLs/scores (ADR-052). Investigate Q06/Q08/Q10/Q34 and the unrelated chocolate-cake hit without modifying labels to hide misses. Test independent topic queries versus combined queries, source entailment (token verification versus ownership; restart versus health check), and planning-only retrieval instructions not becoming deferred product requirements. Review health endpoint implementation and dependency ordering. Distinguish genuine retrieved source membership, relevance and semantic support; native functional acceptance is not semantic proof. The revised prompt guidance is unmeasured on campus; evaluate it with normal #13 scenarios instead of claiming a fix solely from prompts.
-
-
-## Phase 05 final reconciliation / Phase 06 baseline (2026-12-11)
-
-Phase 05 is complete: PR #119 merged at `0f88915f33fc4beebf31154147ac0f698adaf6e9`, source `5b3ca9f438b747643faf015750299d0695f055c0` retained, identical tree, exact PR and main CI passed, #12 closed completed. On 2026-12-11 the owner reported successful supplementary GET-only readback: 5 projects, 19 immutable snapshots, 35 journals, no historical save authority, zero provider calls, source unchanged, matching manifest pin. [PR evidence](https://github.com/Aliz-f/planforge/pull/119#issuecomment-7614220578), [issue evidence](https://github.com/Aliz-f/planforge/issues/12#issuecomment-7614221483). Earlier deferred statements are historical. No redistribution clearance.
-
-See [PHASE_06.md](PHASE_06.md) for current evaluation gates. No new provider execution or raw private data access.
-
-## Phase 06 staged evaluation
-
-See [cases and rubric](EVALUATION_CASES.md), [integration/security coverage](PHASE_06_SECURITY.md) and [owner live runbook](PHASE_06_LIVE.md). New cases/metrics are proposed, human labels and real runs pending. Do not treat functional CI as semantic scores.
-
-
-E02 managed live evaluation: 0/3 accepted plans; two baseline attempts and one extended diagnostic all provider timeouts. Semantic result inconclusive, not a feasibility verdict. See [actual records](PHASE_06.md#e02-actual-managed-attempts--2026-12-11). No additional E02 without reviewed justification.
-
-
-Phase 06.4 starts with [historical and retrieval review](PHASE_06_SEMANTIC.md). The new curated-only command keeps all 40 anchor cases and separately reports the pre-existing curated-anchor subset, at k=3 and k=5. No new import, label change or inference. Actual owner and exact CI metrics match at k=3/5: 37.5% overall, 88.24% eligible anchors, MRR .3625/.852941; no results on four negatives. Historical expanded measurements remain separate; see PHASE_06_SEMANTIC.md.
-
-
-E01 feasible control also failed with provider_attempt_timeout (86.30s shell wall, 40h capacity, baseline 180/45 limits, expanded corpus, no accepted output). Four managed live attempts across E01/E02 all failed. Stop further live runs; matched Critic study unavailable and human semantic metrics unmeasured. See PHASE_06_SEMANTIC.md.
-
-
-See [historical Critic and revision consolidation](PHASE_06_HISTORICAL.md). Actual historical revise/re-review observed, with 27→29h and two security findings addressed; residual limitations remain. Historical demo 14/16 accepted final-batch attempts, no matched comparison or independent human quality score. Current paired experiment 0 complete pairs; 1 attempted timeout, 5 unattempted. Do not infer semantic recall/precision from anchor metrics or Critic findings.
-
-
-[Phase 06.5 metrics and remediation](PHASE_06_METRICS.md) records measured cohorts/denominators, course/functional requirements, remaining limitations and prioritized follow-up. No new live runs or human labels, no runtime changes. #13 remains partial.
+The documentation and automatic demo launcher candidate `c93dd08e41753d237e4fd24b24605c5905632d82` passed all four workflows: [541 Python tests](https://github.com/Aliz-f/planforge/actions/runs/48796799819) (81.895s), [frontend and Chromium](https://github.com/Aliz-f/planforge/actions/runs/48796799589), [Docker](https://github.com/Aliz-f/planforge/actions/runs/48796799732), [dependency advisories](https://github.com/Aliz-f/planforge/actions/runs/48796799629). The tracked inventory was 309 files and 112 compiling Python sources, with 44 packaged runtime modules and 15 curated documents. These are candidate-specific results, not a new live planning experiment. The owner confirmed local demo startup. GitHub reports the draft archive digest matches the pinned original; public/clean remote download and privacy/licensing clearance remain separate gates. The release corrective commit must pass its own exact CI; see PR #122 for current results.

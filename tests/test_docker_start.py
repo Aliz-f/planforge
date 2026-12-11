@@ -35,7 +35,7 @@ class DockerStartTests(unittest.TestCase):
             executable.chmod(0o700)
             trace = root / "trace.jsonl"
             env = {**os.environ, "PATH": str(root) + os.pathsep + os.environ["PATH"],
-                   "DOCKER_TEST_TRACE": str(trace), **overrides}
+                   "DOCKER_TEST_TRACE": str(trace), "PLANFORGE_DEMO_SEED": str(root), **overrides}
             result = subprocess.run(["bash", str(ROOT / "start.sh"), *args],
                                     cwd=root, env=env, capture_output=True, text=True, timeout=10)
             commands = [json.loads(line) for line in trace.read_text().splitlines()] if trace.exists() else []
@@ -74,6 +74,17 @@ class DockerStartTests(unittest.TestCase):
                 result, _ = self.launch(DOCKER_TEST_BINDING=binding)
                 self.assertEqual(result.returncode, 1)
                 self.assertNotIn("http://", result.stdout)
+
+    def test_demo_preparation_failure_never_runs_docker(self):
+        result, calls = self.launch("--demo", PLANFORGE_DEMO_SEED="/nonexistent-planforge-seed")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(calls, [])
+        self.assertNotIn("PlanForge is ready", result.stdout)
+
+    def test_normal_ignores_invalid_demo_override(self):
+        result, calls = self.launch(PLANFORGE_DEMO_SEED="/nonexistent-planforge-seed")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(calls)
 
     def test_unknown_option_does_not_run_docker(self):
         result, calls = self.launch("--unexpected")

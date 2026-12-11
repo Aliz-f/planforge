@@ -1,4 +1,4 @@
-# Phase 05 must still use an explicit COPY allowlist.
+# Keep the explicit runtime COPY allowlist.
 .git
 .github
 **/.env
@@ -30,6 +30,7 @@ frontend/.vite
 frontend/coverage
 frontend/playwright-report
 frontend/test-results
+docs/images
 **/.DS_Store
 # Additional build-context hygiene; explicit runtime COPY remains mandatory.
 **/.npmrc

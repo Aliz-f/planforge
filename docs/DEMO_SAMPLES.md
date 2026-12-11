@@ -1,139 +1,114 @@
-# Real demo samples and portable seed (WEB.5 / Phase 05 handoff)
+# Sample projects and Docker demo
 
-The owner requested five prepopulated example projects for the final Docker demo. These are **synthetic project descriptions with real native Lehmus execution**, not preview fixtures or fabricated diagnostic evidence. The first example is deliberately empty at revision 0.
+The application normally starts with an empty workspace. Existing real samples are owner-local reviewed records, not synthetic preview fixtures and not bundled data. Historical verification found five projects at revisions 0/2/3/4/5, 14 accepted plans, 19 immutable snapshots and 35 journals. They are not approved for redistribution. Do not generate or modify them solely for documentation or testing.
 
-| Project | Latest saved revision | Planning feature sequence |
-|---|---:|---|
-| demo-01-empty | 0 | Empty project |
-| demo-02-tasks | 2 | Task creation/listing, search |
-| demo-03-library | 3 | Book catalog, search, lending |
-| demo-04-inventory | 4 | Inventory, adjustments, alerts, CSV |
-| demo-05-support | 5 | Tickets, priority/status, assignment, search, summary |
+## What the sample workspace contains
 
-## Generate and check now
+| Sample project | Stable project ID | Saved revisions | What the sample demonstrates |
+|---|---|---:|---|
+| Empty project | `demo-01-empty` | 0 | A newly created project with no accepted plan; start planning from an empty baseline. |
+| Task manager | `demo-02-tasks` | 1–2 | Flask/SQLite task creation and listing; continue with mandatory keyword search and tests. |
+| Library catalog | `demo-03-library` | 1–3 | Flask/SQLite book catalog; add title search, then lending and return status. |
+| Inventory tracker | `demo-04-inventory` | 1–4 | Flask/SQLite item registration/listing; add stock adjustments with validation, in-app low-stock alerts and CSV export. |
+| Support desk | `demo-05-support` | 1–5 | Flask/SQLite support tickets; add priority/status, assignment, search/filtering and an open/resolved summary. |
 
-From a clean updated checkout, connect to campus/VPN, configure the official Lehmus key locally, and run:
+Every project also has its original empty revision 0. Together the reviewed seed contains **5 projects, 19 immutable snapshots (5 empty + 14 accepted plans), 10 additive revision transitions and 35 execution/operation journals**. The final historical generation batch had 14 accepted Critic-approved plans out of 16 planning attempts (one incomplete and one provider timeout). The samples include actual recorded native agent/tool activity, validation, review, saved revisions and source evidence where present. They are planning records, not five implemented Flask applications. Historical records are inspectable and exportable without a model key; a new continuation or plan requires live provider access.
 
-```bash
-uv sync --locked
-uv run --locked python -m scripts.generate_demo_samples --approve-demo-saves
-```
+The original verified seed manifest has SHA-256 `c22f9e40e109eca6fb83dc51dab262dbba9062df839b13cdb937b82106161b61`. See [recorded verification](https://github.com/Aliz-f/planforge/pull/119#issuecomment-7614220578) and [evaluation](EVALUATION.md). The counts describe the original seed, not a mutable demo volume after new work or retention pruning.
 
-The explicit flag is batch consent for these fixed examples only. This makes 14 accepted planning runs (at most 28 attempts), 5 native project creates and 14 native MCP saves. The independent Critic is enabled for every planning run, using the existing manager and configured runtime limits. Each revision after the first preserves prior requirements/decisions/architecture and adds one mandatory mapped feature. The script restricts retrieval to the existing bundled database guidance, excluding operator-imported documents. No model-selected paths, credential exposure, manual database inserts, forged receipts, automatic ambiguous-write replay, changes to application defaults, or modifications to existing data. The command stops on any unverified write or invalid result; a settled incomplete plan may receive one explicitly batch-authorized fresh planning attempt. No automatic retry of writes. Live provider quotas and model variability mean completion is not guaranteed.
+## Choose a Docker mode
 
-Each invocation allocates a fresh owner-only directory under `data/demo-samples-*`. It prints the directory and progress. On success it checks all 19 immutable snapshots (including revision 0), exact saved records, linked native evidence, at least one accepted native RAG source, and readback after closing the manager. The script also checks the consistent SQLite backup pair.
+| Mode | Launch command | Workspace | Required data |
+|---|---|---|---|
+| Normal (without samples) | `bash start.sh` | `planforge` | No seed; new volume starts empty, existing volume persists |
+| Demo (with samples) | `bash start.sh --demo` | `planforge-demo` | Pinned release archive, local archive/cache or explicit verified seed |
 
-- `review.zip` contains summary, exact saved snapshots, and recorded plan artifacts for checking. Inspect for unexpected content before sharing; it excludes SQLite files and full diagnostic journals. On failure it contains available partial evidence.
-- `private-journals/` contains local redacted native journal exports; retain privately.
-- `seed/` contains the verified database backup pair and checksum manifest, for trusted owner-only offline installation. Do not share or commit this directory. The script prints the exact command to launch the existing compiled frontend using the isolated databases. No browser build or browser acceptance is performed by generation.
+Both modes use the same local-only application and image. They use different named volumes, not a flag that overwrites existing projects. Both default to port 8501. Stop the other deployment first unless distinct ports are configured. A fresh clone contains the launcher but not the sample databases; automatic downloading works once the reviewed release is published. No provider key is needed to browse historical demo records; new planning requires a key and network access. The synthetic frontend design preview is not this real recorded seed.
 
-The generation is a separate native batch test, not a substitute for explicitly exercising browser consent/save/export/keyboard/navigation and the guided WEB.5 owner acceptance gate.
+## Native inspection
 
-## Offline use and Docker handoff
+For an owner-reviewed complete seed:
 
-For an owner-reviewed complete seed, run:
+~~~bash
+uv run --locked --offline python -m scripts.generate_demo_samples --install-seed data/demo-samples-XXXX/seed
+~~~
 
-```bash
-uv run --locked python -m scripts.generate_demo_samples --install-seed data/demo-samples-XXXX/seed
-```
+The installer verifies the manifest and copies the two expected databases into a new isolated directory. It prints the launch command. No provider key is required; historical receipts are not restored. Do not overwrite any existing live workspace.
 
-The installer validates the checksum manifest, copies only the two exact expected database files into a newly allocated isolated directory, checks project/revision counts, immutable snapshot digests and retained linked evidence, and prints the launch command. No provider or API credential required for installation itself. Never install an untrusted seed or copy into an existing live workspace. Existing receipt authority is not restored from historical records.
+## Verify the original seed
 
-Current Docker handoff: Phase 05 Docker/Compose and atomic demo bootstrap are implemented and CI/owner startup/reopen verified in PR #119. The supplementary exact full original history readback subsequently passed. Its owner-reviewed demo startup should use these real seed files (or an explicitly mounted seed), initialize **only a fresh demo volume** once, set the existing DB path variables to the initialized directory, and never overwrite a populated volume, run generation on every startup, or include credentials/private journals in image layers. A normal empty workspace must remain available. Existing retention policies may remove aged diagnostic records, so verify demo journal retention at release/startup without rewriting recorded timestamps. Integration evidence is tracked in PR #119/#12; redistribution review remains outstanding. Generated data are ignored by Git and Docker build context by existing rules; no files are added to the image automatically.
+Stop services accessing the original backup. Use the actual seed directory, not the placeholder:
 
-## Verification boundary
-
-Unit tests are offline and cover sample counts, additive validation, review exclusion, credential detection, SQLite backup and invalid seed rejection. Actual generation, installation of a complete real seed, live browser acceptance and Docker lifecycle must be verified by the owner/CI separately. Share only the reviewed `review.zip`.
-
-
-### Context-budget correction and resume
-
-The first owner batch saved revision 1 of demo-02-tasks with actual native Critic and RAG evidence, then failed twice at revision 2: memory_context_too_large. Its projected record alone occupies 8,981 characters, above the 8,000 default shared request/memory limit. Demo-only settings now use the existing supported 32,000-character ceiling, checked before each run; no global default change, truncation or retry of deterministic context errors. Concise planning instructions distinguish planning constraints from product features. A larger revision may still exceed the bound, in which case generation stops safely.
-
-To preserve the original successful run, close any application using that isolated demo directory, then run:
-
-```bash
-uv run --locked python -m scripts.generate_demo_samples --approve-demo-saves --resume data/demo-samples-XXXX
-```
-
-Use the original directory printed by the failed script, not the ZIP or seed. The new command acquires the old workspace lease, copies both SQLite stores into a new isolated directory, validates the manifest against exact immutable digests and complete known journal identities, rejects any unexplained write or unsettled operation, reconstructs review exports, and continues the missing revisions only. It never writes into the previous stores. The existing model must match. A partially verified save is not resumable by this path. Use the printed launch command (now includes the demo context override). Final CI/live continuation remain pending.
-
-
-### Provider timeout recovery
-
-Second owner archive: four successfully saved plans (Task Manager revisions 1–2 and Library Catalog revisions 1–2), followed by a settled failed Library revision 3 with provider_attempt_timeout (62.869s, 3 transport attempts, 1 error, no provider retries, no validation callbacks). The exact underlying latency cause is unknown. All seven supplied snapshot digests match. Demo-only minimum timeout budgets now use the existing valid settings: 120 seconds per provider attempt and 420 seconds per full run (larger valid operator settings retained). Global application defaults remain unchanged. The native transport's automatic retry policy is not relaxed; a failed provider attempt may have consumed upstream resources. After checking VPN/provider, the same explicit --resume command permits this one additional class of failed planning record, only when its saved summary, terminal row and actual timeout event agree, the original revision history is unchanged, and the complete journal set has no extra operations. No failed save, authentication, quota, uncertain operation or arbitrary provider error is automatically retried. A repeated timeout stops with a specific resume instruction. Failed planning evidence is retained in the final seed, not erased. New CI and actual owner continuation pending.
-
-
-### Owner generation result (2026-12-11)
-
-Owner supplied completed review(3).zip: all five projects at 0/2/3/4/5, 14 Critic-approved accepted plans, all 19 snapshot hashes and exact recorded-plan artifacts independently verified, 10 additive transitions, restart/seed copy validation reported passed. 16 planning attempts in final batch, one provider timeout and one incomplete. No raw seed databases reviewed here or committed. Owner browser acceptance now independently passed on dedicated WEB.5 workspace; keep actual portable seed local for redistribution review and offline installation/retention verification in Phase 05. Do not regenerate.
-
-## Phase 05.4 — Verify the existing completed seed
-
-Do **not** run generation again. Stop any application accessing the original backup pair, switch to the feature branch and use the existing locked environment. The strengthened verifier searches completed manifests, not timestamps:
-
-```bash
+~~~bash
 uv run --locked --offline python -m scripts.verify_demo_seed
-````
-
-If multiple completed manifests exist, the command lists them and refuses automatic selection. Use the actual original directory from that list:
-
-```bash
 uv run --locked --offline python -m scripts.verify_demo_seed --seed data/demo-samples-XXXX/seed
-````
+~~~
 
-For an additional scan for the locally configured Lehmus key, add `--check-configured-key` (loads existing local Settings, no calls, never prints key). No key/VPN needed for the default verification. The verifier reads source files, checks hashes and SQLite sidecars, makes temporary private copies, checks integrity and exact recorded evidence including 14 Critic approvals and native consent/commits, 19 immutable snapshots and 35 expected journals, then rechecks original file hashes. It prints only local path, aggregate counts, hash identities and retention usage/age, not journal contents. The existing installer alone is not the final stronger verification gate. A pass establishes recorded-evidence consistency, not independent proof of authenticity, full secret detection or permission to redistribute. Raw-byte pattern checks may produce false positives and cannot find every unknown secret; inspect locally rather than editing the source or relaxing checks. Review provider/course data redistribution terms and actual private journal content with the owner, including residual DB bytes. Keep original backup intact and private. Share only inspected safe summary output; no raw SQLite, private journal or credentials. Demo volume initialization and independently reviewed manifest pin are implemented in 05.5. If the verifier fails, retain original data and diagnose privately; never regenerate or rewrite evidence to pass.
+If multiple completed manifests exist, select the exact original path. Optional --check-configured-key scans for the configured local key without printing it or calling a model. Verification checks manifest, hashes, sidecars, temporary copies, SQLite integrity and exact recorded native evidence; it does not grant redistribution rights or detect all possible secrets.
 
-## Phase 05.5 — Owner-local Docker demo
+## Automatic Docker demo
 
-Both owner-local verification runs passed (including configured-key scan). The independently recorded manifest hash is pinned in the bootstrap. This is permission to initialize the owner's local copy only, not to redistribute. No model calls are needed for bootstrap or browsing. Keep the original seed private and unchanged. Use Docker Engine 28+ and Compose v2, conventional Linux Docker UID mapping. Stop the normal deployment if it occupies the default port. From repo root on the Phase 05 branch, create a private **copy**, not a chmod of the original:
+Install host Python 3.11+ and the Linux acl package (setfacl); ordinary rootful Docker uses UID 10001. Stop the normal mode if it uses the same port.
 
-```bash
+~~~bash
+docker compose -p planforge -f compose.yml stop
+LEHMUS_API_KEY= bash start.sh --demo
+~~~
+
+The preparation script uses the following order:
+
+1. Explicit PLANFORGE_DEMO_SEED (shell or literal .env path); complex dotenv expressions must be exported explicitly.
+2. Existing data/demo-auto-seed (verify all three files again).
+3. Exact local data/planforge-demo-seed.tar.gz.
+4. Fixed GitHub Release tag demo-samples-v1, asset planforge-demo-seed.tar.gz; public HTTPS first, authenticated gh fallback for a private repo.
+
+The launcher pins archive SHA-256 `856566a852b988a8043caf9d1c102de91bd948338331fb81b960396c8abbb357` and the original manifest hash above. It rejects changed archives, unsafe members, missing or extra files and changed database hashes. It prepares a private cache and grants read ACLs only to container UID 10001. A stable lock prevents cooperating launches from racing; no cache or volume is reset on failure. The container's original independent verification and immutable initialization marker remain unchanged.
+
+**Release availability:** The exact archive and checksum are attached to the draft `demo-samples-v1` release. The owner must review and publish that draft before ordinary reader downloads are available. Local startup was confirmed by the owner; a fresh remote download has not been independently verified. Until then, copy the exact approved archive to data/planforge-demo-seed.tar.gz for offline use. The normal mode requires none of these host preparation dependencies.
+
+For a nonstandard Docker user mapping, use the manual explicit prepared seed below. See [public release](PUBLIC_RELEASE.md) for packaging/upload requirements.
+
+<a name="owner-local-docker-demo"></a>
+
+## Manual Docker demo override
+
+Use Docker Engine 28+, Compose v2 and the correct mapped container UID. Obtain an authorized copy of the three exact reviewed files before starting; this explicit override bypasses automatic download; no generation is performed. Verify the original first as above. Stop the normal deployment if it occupies the port. Create a private copy of the exact reviewed seed, not a chmod of the original:
+
+~~~bash
 umask 077
-seed="$PWD/data/demo-samples-e1_h3qv6/seed"
+# Replace XXXX with the actual reviewed directory
+seed="$PWD/data/demo-samples-XXXX/seed"
 mount_dir="$(mktemp -d "$PWD/data/demo-mount-XXXXXX")"
 cp -- "$seed/manifest.json" "$seed/project.sqlite3" "$seed/execution.sqlite3" "$mount_dir/"
 chmod 600 "$mount_dir/"*
-# Grant only the container's mapped UID read/traverse permission on the copy.
 setfacl -m u:10001:rx "$mount_dir"
 setfacl -m u:10001:r "$mount_dir/manifest.json" "$mount_dir/project.sqlite3" "$mount_dir/execution.sqlite3"
 export PLANFORGE_DEMO_SEED="$mount_dir"
 LEHMUS_API_KEY= bash start.sh --demo
-````
+~~~
 
-If ACL support is missing or rootless/userns remapping changes the host UID, stop and resolve the mapped UID/access privately; do not make the seed world-readable or run privileged. The bind mount is read-only and the dedicated demo_data volume owns mutable copies. Access http://127.0.0.1:8501; check five projects/revisions 0/2/3/4/5, historical journals and no historical save authority. To stop or recreate, use the same project/overlay and keep PLANFORGE_DEMO_SEED pointing at the copy:
+If ACL or user-namespace mapping differs, resolve the mapped UID privately; do not make a seed world-readable or run privileged. The mount is read-only and the dedicated demo volume owns mutable copies. Bootstrap accepts only the pinned reviewed original into a fresh workspace, then reopens the existing initialized volume without overwriting it. Partial staging or mismatched marker blocks startup. Use separate workspace rather than deleting unknown data.
 
-```bash
+~~~bash
 docker compose -p planforge-demo -f compose.yml -f compose.demo.yml stop
 LEHMUS_API_KEY= docker compose -p planforge-demo -f compose.yml -f compose.demo.yml up -d --force-recreate --wait
-````
+~~~
 
-Never use down --volumes for normal operation. Existing valid initialization is not overwritten or compared byte-for-byte against original seed after new writes. A partial staging directory or mismatched/missing marker/pair blocks startup; retain the volume for manual diagnosis and use a separate new demo project if necessary, never delete unknown data automatically. The demo overlay uses no automatic restart to avoid loops on initialization errors, and keeps normal empty workspace separate. The original seed remains the backup; 365-day/250-run/1024 MiB/32 MiB retention can still prune diagnostic history. No redistribution clearance claimed. Exact CI and actual owner positive Docker startup/recreation passed; supplementary full readback subsequently passed.
+Keep the exact mount location configured for all demo Compose commands, including subsequent launches, or store its private absolute path as PLANFORGE_DEMO_SEED in .env. The Compose overlay defaults to data/demo-auto-seed; keep the explicit custom path configured if using a manual mount. Omit the empty LEHMUS_API_KEY override only when intentionally enabling live planning with a valid local key. Do not use down --volumes. The demo overlay is distinct from normal data and has its own bounded journal retention; historical records can age out.
 
-### Owner startup correction
+## Read-only comparison
 
-If startup fails with PermissionError reading /app/planforge/journal_capture.py, update the feature branch to the image-mode correction and rebuild with `docker compose -p planforge-demo -f compose.yml -f compose.demo.yml build --no-cache`, then repeat the same no-key `up -d --force-recreate --wait` using the existing seed mount and volume. Do not delete the volume or change original seed permissions. The image now normalizes immutable source modes independently of the host checkout; the private seed and runtime data keep their existing controls.
+~~~bash
+uv run --locked --offline python -m scripts.verify_demo_readback --seed data/demo-samples-XXXX/seed
+~~~
 
-### Owner-local Docker acceptance evidence
+With the untouched original initialized demo running, this verifies exact identity and full equality of all original snapshots and journals through GETs, no historical save authority, zero provider calls and unchanged source hashes. Use --port for a different configured port. It is not appropriate after the demo has been modified. Owner previously passed this readback; do not repeat merely to create evidence.
 
-At b2bb719 all four exact CI workflows passed; owner reported successful initialized startup and five visible projects, then stopped/recreated and reported existing workspace plus application startup complete. Supplementary full readback was deferred at this historical checkpoint; later passed (see final reconciliation below). No new inference is needed. Verify through loopback only; do not broaden Host security or share raw journal exports. See PHASE_05.md.
+## Privacy and release
 
-The host launcher (`bash start.sh --demo`) waits for health and prints the actual loopback browser URL directly to the terminal; no docker logs command is needed. It keeps the same planforge-demo project and volume. Keep the existing PLANFORGE_DEMO_SEED mount configuration. Set LEHMUS_API_KEY= for no-key acceptance; otherwise existing shell/.env provider configuration remains in effect. The launcher never removes or resets a workspace.
-
-### Final read-only Docker history acceptance
-
-Keep the original seed separate. With the verified mount still configured and the demo idle, start without a provider key (no generation), then compare the running workspace to the original backup via GET-only loopback HTTP:
-
-```bash
-LEHMUS_API_KEY= bash start.sh --demo
-uv run --locked --offline python -m scripts.verify_demo_readback --seed data/demo-samples-e1_h3qv6/seed
-````
-
-For a different configured port, append --port PORT; for a different local original path, supply that exact directory instead. This acceptance expects the original untouched five-project demo, not a workspace where new plans or projects were already saved or history purged. It checks full equality of all 19 original snapshots and all 35 journal exports, the exact identity sets and absence of live save authority, checks source hashes before/after, prints counts only. No POST, model call, seed modification or new DB import. If it fails, do not reset anything; preserve the workspace and investigate privately. Share only the safe summary. To retain the mount across shell sessions, add PLANFORGE_DEMO_SEED=/absolute/path/to/private/copy to local .env, not the tracked example. Re-enable live provider configuration later with bash start.sh --demo --no-build. Human redistribution review remains separate.
+Keep the original seed and copies local. Review actual content, residual database bytes, provider/course terms and source licensing before distributing any sample. Raw journals can contain sensitive data despite redaction. A new checkout still works with empty projects and the bundled corpus; see [examples](../examples/README.md). Historical generation details and manifest evidence are preserved in the [engineering archive](https://github.com/Aliz-f/planforge/tree/ef15c3154c67ec6fa7553ffe5a5cca5179278779/docs).
 
 
-## Phase 05 final reconciliation / Phase 06 baseline (2026-12-11)
+## Optional distribution through GitHub Releases
 
-Phase 05 is complete: PR #119 merged at `0f88915f33fc4beebf31154147ac0f698adaf6e9`, source `5b3ca9f438b747643faf015750299d0695f055c0` retained, identical tree, exact PR and main CI passed, #12 closed completed. On 2026-12-11 the owner reported successful supplementary GET-only readback: 5 projects, 19 immutable snapshots, 35 journals, no historical save authority, zero provider calls, source unchanged, matching manifest pin. [PR evidence](https://github.com/Aliz-f/planforge/pull/119#issuecomment-7614220578), [issue evidence](https://github.com/Aliz-f/planforge/issues/12#issuecomment-7614221483). Earlier deferred statements are historical. No redistribution clearance.
-
-See [PHASE_06.md](PHASE_06.md) for current evaluation gates. No new provider execution or raw private data access.
+After explicit privacy, residual SQLite content, attribution, provider/course terms and redistribution review, package only the original manifest and two databases as a release asset plus checksum, not a Git commit or image layer. The current bootstrap pin must match the exact approved seed. If content must be sanitized, create a separately reviewed public-safe sample version with compatible verification rather than changing the original. [Public release checklist](PUBLIC_RELEASE.md) provides exact owner commands and the future reader download procedure. No public asset exists yet; normal mode requires none.

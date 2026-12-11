@@ -4,7 +4,7 @@ import unittest
 from copy import deepcopy
 from unittest.mock import patch
 
-from scripts.web5_owner_acceptance import (
+from scripts.browser_acceptance import (
     AcceptanceError, check_journal, verify_additive, probe_port, check_recorded_http,
 )
 
@@ -28,13 +28,13 @@ class OwnerAcceptanceTests(unittest.TestCase):
         record = {"id": "web5-acceptance", "revision": 2, "run_id": "r"}
         detail = {"result": None, "save_available": False}
         recorded = {"run": {"run_id": "r"}, "provenance": "recorded"}
-        with patch("scripts.web5_owner_acceptance.api", side_effect=[record, detail, recorded]):
+        with patch("scripts.browser_acceptance.api", side_effect=[record, detail, recorded]):
             check_recorded_http(1234, record)
         for responses in ([{**record, "revision": 1}, detail, recorded],
                           [record, {**detail, "save_available": True}, recorded],
                           [record, {**detail, "result": {}}, recorded],
                           [record, detail, {**recorded, "provenance": "live"}]):
-            with patch("scripts.web5_owner_acceptance.api", side_effect=responses):
+            with patch("scripts.browser_acceptance.api", side_effect=responses):
                 with self.assertRaises(AcceptanceError):
                     check_recorded_http(1234, record)
 

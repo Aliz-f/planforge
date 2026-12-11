@@ -1,143 +1,695 @@
 # PlanForge
 
-A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
+**AI-assisted software planning, from the first idea to a saved project roadmap.**
 
-**Current milestone:** Phases 00–05 functionally accepted; Phase 06 (#13, #3) evaluation has measured offline/historical results; current managed live evaluation stopped after four provider timeouts. Phase 06 corrective work merged in PR #120 and exact PR/main CI passed (533 Python tests); #3 completed, #13 live/human criteria remain open. [Phase 07 entry handover](docs/PRE_PHASE_07_HANDOVER.md) is prepared; report and submission are not yet assembled. See [Phase 06](docs/PHASE_06.md), [status](docs/STATUS.md) and [verification](docs/VERIFICATION.md). Phase 05 PR #119 merged and supplementary owner readback passed; seed remains private.
+PlanForge is a local workspace for planning software before implementation. Describe what you want to build and how much development time you have. A team of AI agents proposes requirements, architecture, tasks, dependencies, estimates and risks. Review the plan, inspect the actual execution and save an accepted version to continue later.
 
-## Implemented capabilities
+![PlanForge project dashboard — Figma design](docs/images/dashboard-projects.png)
 
-- Three native Microsoft Agent Framework roles (Supervisor, Architect, Planner); optional fourth independent Critic role using the same model.
-- Dynamic native agent-as-tool orchestration, typed deterministic validation, effort/dependency analysis, optional capacity-based scope reduction and advisory risk register.
-- Optional bounded clarification and review/revision, architecture alternatives, read-only planning diagnostics.
-- Shared local managed run lifecycle, bounded transport/workflow recovery, model/tool limits, cancellation and redacted SQLite execution history with offline export.
-- Native Architect-only local retrieval with pinned, attributed upstream documentation, sparse TF-IDF and exact observed-source membership through validation, publication and review; no runtime network retrieval.
-- CLI with deterministic Markdown/JSON, no autonomous implementation or external writes.
+*Original [Figma design](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y/PlanForge?node-id=28-51). Screenshots in this guide are design exports with synthetic data, not measured live application output.*
 
-## Quick start
+**Start here:** [Normal Docker](#run-without-samples--normal-workspace) · [Docker with samples](#run-with-samples--demo-workspace) · [Agent reference](docs/AGENT_REFERENCE.md) · [Component guides](docs/README.md)
 
-Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/getting-started/installation/), University of Oulu campus/VPN for real Lehmus calls. POSIX local filesystem required for the managed run lock.
+**Contents**
 
-```bash
+- [1. What PlanForge does](#section-1)
+  - [1.1. Key concepts](#section-1-1)
+- [2. Quick start](#section-2)
+  - [2.1. Docker installation](#section-2-1)
+    - [2.1.1. Run without samples — normal workspace](#section-2-1-1)
+    - [2.1.2. Run with samples — demo workspace](#section-2-1-2)
+      - [2.1.2.1. Sample project inventory](#section-2-1-2-1)
+    - [2.1.3. Stop the normal workspace](#section-2-1-3)
+  - [2.2. Native installation](#section-2-2)
+- [3. Configuration](#section-3)
+  - [3.1. Provider credentials and model](#section-3-1)
+  - [3.2. Main environment variables](#section-3-2)
+- [4. Using the application](#section-4)
+  - [4.1. Dashboard: projects and runs](#section-4-1)
+  - [4.2. Create a new plan](#section-4-2)
+  - [4.3. Inspect the agents at work](#section-4-3)
+  - [4.4. Review the project roadmap](#section-4-4)
+  - [4.5. Save an accepted plan](#section-4-5)
+  - [4.6. Continue a project](#section-4-6)
+  - [4.7. Settings, history and exports](#section-4-7)
+- [5. Command-line usage](#section-5)
+  - [5.1. Generate and inspect](#section-5-1)
+  - [5.2. Export plans and journals](#section-5-2)
+  - [5.3. Create and save a project](#section-5-3)
+- [6. Architecture and design choices](#section-6)
+  - [6.1. System architecture and technology stack](#section-6-1)
+  - [6.2. Complete agent specification](#section-6-2)
+  - [6.3. Tools used by each agent](#section-6-3)
+    - [6.3.1. RequirementsEngineer tools](#section-6-3-1)
+    - [6.3.2. SoftwareArchitect tools](#section-6-3-2)
+    - [6.3.3. ProjectPlanner tools](#section-6-3-3)
+    - [6.3.4. PlanCritic tools](#section-6-3-4)
+    - [6.3.5. Trusted host-only MCP operations (not agent tools)](#section-6-3-5)
+- [7. Knowledge and project memory](#section-7)
+  - [7.1. How the three data sources differ](#section-7-1)
+- [8. Testing and measured results](#section-8)
+  - [8.1. What these numbers mean](#section-8-1)
+- [9. Development guide](#section-9)
+  - [9.1. Start the development servers](#section-9-1)
+  - [9.2. Run checks before contributing](#section-9-2)
+- [10. Documentation map](#section-10)
+- [11. Public source and release](#section-11)
+
+---
+
+<a name="section-1"></a>
+<a name="what-planforge-does"></a>
+
+## 1. What PlanForge does
+
+| Capability | What it means for you |
+|---|---|
+| Requirements engineering | Extract mandatory, desirable and optional features from your request; state assumptions and ask bounded clarification questions when enabled. |
+| Architecture design | Propose a suitable pattern, components and technology stack, compare alternatives and explain tradeoffs. |
+| Grounded recommendations | Search a local technical knowledge base and attach the sources actually retrieved by the Architect. |
+| Development planning | Build tasks, dependencies, acceptance criteria and effort estimates; calculate critical path and remaining capacity. |
+| Scope control | Try to fit optional work into the available effort without removing mandatory work or necessary prerequisites. |
+| Independent review | Optionally ask a separate Critic agent to review the exact validated candidate and request corrections. |
+| Execution inspection | View actual agent activity, messages, tools, review changes, retrieval evidence and observed metrics. |
+| Persistent projects | Explicitly save accepted plans as immutable revisions and continue from the latest saved version. |
+| Export | Download plans as Markdown, JSON or task CSV, and separately export diagnostic execution records. |
+
+**What PlanForge does not do:** it does not build the proposed application, run generated code, install infrastructure or deploy projects. It checks the structure of a plan and whether the estimated hours fit the available effort. That does not prove that the estimates are realistic or that the proposed software is secure.
+
+<a name="section-1-1"></a>
+
+### 1.1. Key concepts
+
+| Term | Simple explanation |
+|---|---|
+| Agent | A model with a specific role, instructions and tools |
+| Candidate | A proposed plan that still needs application checks |
+| Capacity | The total hours available for development |
+| Revision | A saved, immutable version of an accepted plan |
+| RAG | Retrieval-Augmented Generation: find relevant local technical text before making a recommendation |
+| MCP | Model Context Protocol: a standard interface for controlled access to project data |
+| Journal | A separate record of what actually happened during a run |
+
+---
+
+<a name="section-2"></a>
+<a name="quick-start"></a>
+
+## 2. Quick start
+
+<a name="section-2-1"></a>
+<a name="option-a--docker-recommended-for-using-the-web-app"></a>
+
+### 2.1. Docker installation
+
+Requirements: Docker Engine 28 or later, Docker Compose v2 with --wait support, a trusted local Linux/POSIX environment. The first build needs access to pinned base images and dependencies.
+
+~~~bash
+git clone https://github.com/Aliz-f/planforge.git
+cd planforge
+test -f .env || cp .env.example .env
+~~~
+
+Choose normal or demo mode below. After startup, open the printed address (usually http://127.0.0.1:8501). The launcher builds the image, starts the container and waits until the application is ready. Use `bash start.sh --no-build` to reuse an existing image. The service is available only on your own machine. Until the source is published, cloning requires authorized repository access.
+
+You can create empty projects and inspect existing saved data without a model key. To generate a real plan, configure Lehmus and connect to the University of Oulu network/VPN.
+
+<a name="section-2-1-1"></a>
+<a name="run-without-samples--normal-workspace"></a>
+
+#### 2.1.1. Run without samples — normal workspace
+
+~~~bash
+bash start.sh
+~~~
+
+A fresh normal volume starts empty, ready for your own projects. A later launch reopens the existing normal volume rather than resetting it. No sample seed is required. This is the recommended mode for everyday use and for a fresh clone.
+
+<a name="section-2-1-2"></a>
+<a name="run-with-samples--demo-workspace"></a>
+
+#### 2.1.2. Run with samples — demo workspace
+
+The demo mode opens the five recorded sample projects, including their saved plans and execution history. It uses a separate Docker volume, not your normal workspace.
+
+~~~bash
+# Stop normal mode first if both use port 8501
+docker compose -p planforge -f compose.yml stop
+
+# Start with samples (no API key needed for historical browsing)
+LEHMUS_API_KEY= bash start.sh --demo
+~~~
+
+Demo preparation needs host Python 3.11+ and Linux `setfacl` (the `acl` package for the usual rootful Docker UID mapping). It automatically chooses a previously prepared explicit seed, a verified local cache, the original archive at `data/planforge-demo-seed.tar.gz`, or the pinned GitHub Release asset `demo-samples-v1`. The two assets are attached to a draft release; automatic retrieval by readers requires publication of the reviewed release. For a private repository, the download can use an authenticated GitHub CLI (`gh`) if public HTTPS access fails.
+
+The launcher verifies the pinned archive and manifest SHA-256 values, extracts exactly three regular files, checks both database hashes and prepares a private read-only mount. The container independently verifies the seed before initializing a new demo volume. Later launches reuse the cache and existing volume. There is no model call or regeneration.
+
+The archive is intentionally not tracked in Git or baked into Docker. Until the release is published, place your authorized exact archive in `data/planforge-demo-seed.tar.gz` and use the same command. An existing `PLANFORGE_DEMO_SEED` environment or literal .env path remains supported. See [sample guide](docs/DEMO_SAMPLES.md) for permissions, [release guide](docs/PUBLIC_RELEASE.md) for the upload and privacy review.
+
+Omit the empty key override only if you intend to run new live planning with a valid local key and university network/VPN.
+
+<a name="section-2-1-2-1"></a>
+<a name="what-is-included-in-the-sample-workspace"></a>
+
+##### 2.1.2.1. Sample project inventory
+
+| Sample project | Stable project ID | Saved revisions | What the sample demonstrates |
+|---|---|---:|---|
+| Empty project | `demo-01-empty` | 0 | A newly created project with no accepted plan; start planning from an empty baseline. |
+| Task manager | `demo-02-tasks` | 1–2 | Flask/SQLite task creation and listing; continue with mandatory keyword search and tests. |
+| Library catalog | `demo-03-library` | 1–3 | Flask/SQLite book catalog; add title search, then lending and return status. |
+| Inventory tracker | `demo-04-inventory` | 1–4 | Flask/SQLite item registration/listing; add stock adjustments with validation, in-app low-stock alerts and CSV export. |
+| Support desk | `demo-05-support` | 1–5 | Flask/SQLite support tickets; add priority/status, assignment, search/filtering and an open/resolved summary. |
+
+Every project also has its original empty revision 0. Together the reviewed seed contains **5 projects, 19 immutable snapshots (5 empty + 14 accepted plans), 10 additive revision transitions and 35 execution/operation journals**. The final historical generation batch had 14 accepted Critic-approved plans out of 16 planning attempts (one incomplete and one provider timeout). The samples include actual recorded native agent/tool activity, validation, review, saved revisions and source evidence where present. They are planning records, not five implemented Flask applications. Historical records are inspectable and exportable without a model key; a new continuation or plan requires live provider access.
+
+Use Projects to inspect current or prior revisions and compare the changes; use Runs and Execution Studio to read actual recorded activity and metrics. The historical records cannot be saved again merely by opening them. Sample startup does not regenerate plans or call the provider.
+
+| Mode | Command | Compose project | Data |
+|---|---|---|---|
+| Without samples | `bash start.sh` | `planforge` | Fresh empty normal volume, or your existing projects |
+| With samples | `bash start.sh --demo` | `planforge-demo` | Automatic verified release/cache preparation; separate demo volume |
+
+Both support `--no-build` to reuse an existing image. Stop the demo using `docker compose -p planforge-demo -f compose.yml -f compose.demo.yml stop`. The default mount is `data/demo-auto-seed`; keep a custom `PLANFORGE_DEMO_SEED` configured for Compose commands. Neither mode should delete the other's data; never use `down --volumes` for routine shutdown.
+
+<a name="section-2-1-3"></a>
+<a name="stop-the-normal-workspace"></a>
+
+#### 2.1.3. Stop the normal workspace
+
+~~~bash
+# Stop the application but keep its data
+docker compose -p planforge -f compose.yml stop
+# Remove containers/network but keep the named data volume
+docker compose -p planforge -f compose.yml down
+~~~
+
+Do not use down --volumes on a workspace you want to keep. See [deployment and storage](docs/DEPLOYMENT.md).
+
+<a name="section-2-2"></a>
+<a name="option-b--run-directly-on-your-computer"></a>
+
+### 2.2. Native installation
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Node.js 22 (22.16.0 and npm 10.9.2 are the pinned build environment). Python must be 3.12. Run from the repository root:
+
+~~~bash
 uv python install 3.12
 uv sync --locked
-uv run --locked --offline python -m unittest discover -s tests -v
 test -f .env || cp .env.example .env
-```
-
-Set your course credential locally in .env; use LEHMUS_API_MODE=chat_completions. Never commit or paste secrets. Initial sync requires dependency access/cache; offline tests use synthetic loopback calls rather than the campus provider.
-
-```bash
-uv run --locked python -m planforge.cli --sample
-uv run --locked python -m planforge.cli --sample --critic
-uv run --locked python -m planforge.cli --request "Plan a Python task manager with login and CRUD" --capacity-hours 30
-uv run --locked python -m planforge.cli --interactive --critic --request "Plan an online store" --capacity-hours 60
-```
-
-The sample is a real provider request, not a canned response. Explicit capacity is required for complete custom plans. Optional Critic mode requires an actual approving review of the exact latest validated/published candidate. Interactive mode permits at most two answered clarification rounds.
-
-## Output and history
-
-```bash
-mkdir -p outputs
-uv run --locked python -m planforge.cli --sample --format json --output outputs/plan.json
-uv run --locked python -m planforge.cli --journal-list
-uv run --locked python -m planforge.cli --journal-show RUN_ID --output outputs/journal-RUN_ID.json
-```
-
-Choose new filenames. Existing files are never overwritten; new exports are owner-only on POSIX. Stdout is one final document and diagnostics/run IDs go to stderr. Exit codes: 0 complete, 2 incomplete/infeasible or invalid usage, 1 execution/export error, 130 interrupted. History reads do not call the model; list returns up to 100 latest runs. Detailed local capture is default; use --journal-mode metadata to omit message/artifact payloads. Treat all exports as private, even after redaction. Journal status describes capture, not plan validity.
-
-Optional whole-workflow recovery is off by default. Enable with PLANFORGE_AUTO_RETRY_RUN=true and PLANFORGE_MAX_RUN_RETRIES=1 for one eligible linked retry. Explicit unsuccessful-run retry requires a fresh request and --retry-run RUN_ID. Neither mode resumes a crashed model/tool execution from the journal.
-
-## Documentation
-
-| Purpose | Reference |
-|---|---|
-| Current project state and next work | [STATUS](docs/STATUS.md), [ROADMAP](docs/ROADMAP.md), [BACKLOG](docs/BACKLOG.md) |
-| Course report evidence and actual results | [VERIFICATION](docs/VERIFICATION.md), [PHASE_01_AUDIT](docs/PHASE_01_AUDIT.md), [AI_USAGE](docs/AI_USAGE.md), [EVALUATION](docs/EVALUATION.md) |
-| Current architecture and interfaces | [ARCHITECTURE](docs/ARCHITECTURE.md), [CONTRACTS](docs/CONTRACTS.md), [SPECIFICATION](docs/SPECIFICATION.md), [DECISIONS](docs/DECISIONS.md) |
-| Development and validation | [DEVELOPMENT](docs/DEVELOPMENT.md), [CONFIGURATION](docs/CONFIGURATION.md), [LOCAL_VALIDATION](docs/LOCAL_VALIDATION.md), [examples](examples/README.md) |
-| Phase 03 project memory | [Phase 03](docs/PHASE_03.md) |
-| Historical milestone design | [Phase 01](docs/PHASE_01.md), [01.6](docs/PHASE_01_6.md), [01.7](docs/PHASE_01_7.md), [Phase 04 target](docs/PHASE_04.md) |
-| Team workflow and cleanup | [AGENTS](AGENTS.md), [CONTRIBUTING](CONTRIBUTING.md), [REPOSITORY_AUDIT](docs/REPOSITORY_AUDIT.md), [BRANCH_HISTORY](docs/BRANCH_HISTORY.md) |
-
-Use scoped PRs with passing CI, standard merge commits and preserved original commit SHAs. Explicit verified cleanup of fully merged historical refs is allowed under ADR-047; never rewrite history or delete active work. Alireza owns unclaimed implementation work until explicitly delegated. Three-person course project, no copied assignment code, no student IDs, credentials, raw private logs or personal reflections committed. Each student writes their own reflection without AI.
-
-## Standalone knowledge retrieval
-
-    uv run --locked --offline python -c 'from planforge.rag import search_knowledge; print(search_knowledge("SQLite concurrent writes"))'
-
-Read [Phase 02 specification](docs/PHASE_02.md) and [corpus guide](knowledge_base/README.md). Standalone search does not call a model or itself authorize citations; only actual native Architect retrieval during a planning run grants eligible source evidence.
-
-## Large local RAG corpus (Phase 02.3)
-
-The bundled 15 curated documents are a fallback/demo. Phase 02.3 adds a pinned inventory of 733 documentation files from 10 licensed upstream collections. Download the actual source text explicitly to local knowledge_base/imported/ before using the expanded corpus:
-
-    uv sync --locked
-    uv run --locked --offline python -m scripts.import_knowledge
-    uv run --locked --offline python -m scripts.import_knowledge --check
-    uv run --locked --offline python -m scripts.evaluate_retrieval --top-k 5
-
-The explicit importer uses public HTTPS; normal retrieval is local and offline (live planning still calls Lehmus). If imported/ already exists, use --check instead of rerunning the importer; do not overwrite or delete the local snapshot. No API key, embedding service or new dependency. See [source guide](knowledge_sources/README.md) for licensing, limits and benchmark interpretation. Functionally accepted: owner verified 733 imports (748 documents / 11,942 chunks total), 90% anchor Hit@5 on 40 queries, 1.819 ms median warm retrieval; actual native imported-source run COMPLETE with three exact citations and Critic approval. See docs/PHASE_02.md for limitations. A new clone still needs the explicit import.
-
-## Persistent project repository (Phase 03.1)
-
-The standalone trusted Python repository stores accepted candidate snapshots and their revision/run linkage in `data/planforge.sqlite3`, separate from `data/execution.sqlite3`. No new provider or dependency; CLI and native Supervisor read integration are available in Phase 03.3. See [repository contract and tests](docs/PHASE_03.md). Do not use the diagnostic journal as accepted project memory.
-
-## Scoped MCP stdio (Phase 03.2)
-The existing locked MCP SDK 2.3.0 provides actual subprocess discovery and invocation. A trusted host selects one project and optionally grants the exact create or accepted save operation; no authorization from tool arguments, no provider key in the server. See [Phase 03](docs/PHASE_03.md). Phase 03.3 exposes only selected-project read tools to the Supervisor; writes remain host-authorized.
-
-## Selected-project continuation (Phase 03.3)
-
-Create explicitly, plan with a selected project, and inspect revision history. The model has native read-only MCP tools. A save is a separate trusted operation after full plan review and typing SAVE; --save alone does not grant authorization. Omit --save for read-only planning. Project list/show are independent existing-only readers, with no journal initialization or manager lease. Project creation also accepts `--journal-mode metadata` under the operator capture policy.
-
-    uv run --locked --offline python -m planforge.cli --project-create example --project-name "Example project"
-    uv run --locked --offline python -m planforge.cli --project-list
-    uv run --locked python -m planforge.cli --project example --sample --critic --save
-    uv run --locked --offline python -m planforge.cli --project-show example --revision 1
-
-Use an unused ID, review before approval, and check persistence status independently of planning status. No automatic replay. Continuation is additive; prior requirements, decisions and existing architecture selection/stack are protected. Selected-project interactive clarification and automatic workflow recovery are not supported. See [live validation](docs/LOCAL_VALIDATION.md); actual live continuation and immutable history verified; broader semantic evaluation remains partial (see Phase 06 metrics).
-
-## Interactive application (React + FastAPI)
-
-The approved local frontend replaces Streamlit. The earlier implementation remains available in retained Git history, not in this checkout. The CLI and both SQLite stores remain supported without data migration. Run one manager at a time against the same journal.
-
-### Custom web API (WEB.1)
-
-The approved local web transport is integrated. Run `uv sync --locked` and `uv run --locked python -m planforge.api` (loopback configured port). `/health` and `/api/v1/openapi.json` expose readiness and the versioned schema. See [WEB_API](docs/WEB_API.md) for trusted local write protocol. The production React frontend uses the same API.
-
-**WEB.2 frontend foundation (accepted):** #110 / PR #111, [Workspace handover](docs/WEB2_WORKSPACE.md). Real project library, creation, history, settings and explicit planning admission now consume the typed local API. Offline Chromium exercised actual local Vite/FastAPI and temporary stores; Execution Studio is accepted in WEB.3 #112/#113 and Project Roadmap is accepted in WEB.4 #114/#115, owner live/browser evidence and integration accepted in WEB.5. The dev-only preview is synthetic. See PR CI for exact-head and integration evidence.
-
-**WEB.3 Execution Studio:** [implementation handover](docs/WEB3_EXECUTION.md). Eight real evidence views and explicit live controls accepted in PR #113 with exact PR/main CI. No new backend authority, provider call from browser or dependency.
-
-**WEB.4 Project Roadmap:** [implementation handover](docs/WEB4_ROADMAP.md). Seven real plan/revision views and exact native receipt save accepted in PR #115. Exact PR and merged-main CI passed (47 frontend and 478 Python tests, actual Chromium/native loopback agent/MCP save and restart). Owner live and compiled serving/security verified in WEB.5.
-
-**WEB.5:** [#116](https://github.com/Aliz-f/planforge/issues/116) — [acceptance and cutover plan](docs/WEB5_ACCEPTANCE.md). The owner real-provider and parity evidence passed; legacy presentation code has been removed. Exact PR and merged-main CI passed.
-
-### Run the compiled React application
-
-Close any existing local API or CLI manager using the same journal first. From the repository root:
-
-```bash
-uv sync --locked
 (cd frontend && npm ci && npm run build && npm run verify:production)
 uv run --locked python -m planforge.api --serve-ui
-```
+~~~
 
-Open http://127.0.0.1:8501 (or the configured PLANFORGE_UI_PORT). One local service serves both the compiled frontend and API; no Vite server required. Missing build fails before starting the owner. Restart after rebuilding. Without --serve-ui the launcher remains API-only for development. Do not run two managers on the same journal. See ADR-070, ADR-080 and WEB5_ACCEPTANCE.md for owner acceptance and the cutover evidence.
+Open http://127.0.0.1:8501 or the configured port. FastAPI serves the compiled React application and API on the same origin. Stop the service before using a managed CLI command against the same journal. The native workspace and Docker volume are separate; switching launch mode does not move your data.
 
-To inspect the real five-project demo seed without new model calls, use the owner-reviewed local seed installer described in [DEMO_SAMPLES.md](docs/DEMO_SAMPLES.md). Generated seed files are not tracked or automatically distributed yet; Docker initialization is accepted; redistribution review is Phase 07 (#15).
+---
 
-### Docker Compose
+<a name="section-3"></a>
+<a name="configure-your-environment"></a>
 
-Requires Docker Engine 28+ (older releases have localhost publication caveats) and Compose v2 with --wait support. Use a trusted local machine and a dedicated Compose project; do not attach untrusted containers to its network. From the checkout containing Phase 05:
+## 3. Configuration
 
-```bash
-bash start.sh
-# After successful readiness: Open in your browser: http://127.0.0.1:8501
-# The launcher prints the actual published port, including custom .env settings.
-docker compose -p planforge -f compose.yml stop
-# Or remove the containers/network while preserving the named data volume:
-docker compose -p planforge -f compose.yml down
-```
+<a name="section-3-1"></a>
+<a name="set-up-lehmus"></a>
 
-No API key or VPN is needed for startup, project creation or historical inspection. For live planning, set the existing LEHMUS_API_KEY in your private local .env (or export it in your shell) and use campus/VPN with working container DNS/TLS. Compose reads only the allowlisted existing settings from shell/.env; both database paths and curated corpus path are fixed within the container. Host port and internal port are the same, only 127.0.0.1 is published. Do not share rendered Compose config, docker inspect output or environment: runtime keys may be visible to local Docker administrators. No public/multi-user service. The named data volume retains both databases and the stable manager lease; never use down --volumes for normal operation. Existing native data is not automatically imported. For the owner-local demo, prepare the verified seed mount as described in [DEMO_SAMPLES.md](docs/DEMO_SAMPLES.md), then run `bash start.sh --demo`. For a persistent demo mount setting, add PLANFORGE_DEMO_SEED=/absolute/path/to/your/private/readable/seed-copy to your local .env (deployment-only setting, not an application Settings key). Both launch modes leave containers running in the background and print the browser URL in the invoking terminal after readiness, without a separate logs command. Use `--no-build` only if you intend to reuse the existing image. The launcher uses fixed project names planforge and planforge-demo; existing differently named deployments must be managed explicitly to avoid port or volume confusion. Raw Compose commands remain supported. Current acceptance evidence and limitations are in [Phase 05](docs/PHASE_05.md).
+### 3.1. Provider credentials and model
+
+Edit your own ignored .env file, never the tracked .env.example. For live planning use a valid course API key and a supported model on the university network/VPN:
+
+~~~dotenv
+LEHMUS_API_KEY=
+LEHMUS_BASE_URL=https://api.lehmus-ai.oulu.fi/v1
+LEHMUS_MODEL=jwwqblcgkizlhxjjbkcp
+LEHMUS_API_MODE=chat_completions
+~~~
+
+The empty key above is a placeholder. Enter your own key privately. The default model is the provisional replacement that passed native text, function and nested-agent smoke checks. Availability can change; a passing smoke test is not a guarantee of successful full planning. Managed execution uses Chat Completions, not Responses. Set an alternative model only after checking compatibility. There is no automatic model fallback.
+
+<a name="section-3-2"></a>
+<a name="main-settings"></a>
+
+### 3.2. Main environment variables
+
+| Setting | Default | Why it matters |
+|---|---|---|
+| PLANFORGE_RUN_TIMEOUT_SECONDS | 180 | Overall execution deadline |
+| PLANFORGE_PROVIDER_ATTEMPT_TIMEOUT_SECONDS | 45 | Deadline for each provider attempt |
+| PLANFORGE_MAX_PROVIDER_RETRIES | 2 | Shared bounded transport retry budget |
+| PLANFORGE_MAX_TOOL_CALLS | 16 | Limits native calls, including delegations |
+| PLANFORGE_MAX_MODEL_TURNS | 40 | Limits model turns across agents |
+| PLANFORGE_MAX_REVISIONS | 2 | Bounds specialist corrections and validation |
+| PLANFORGE_RAG_TOP_K | 3 | Default number of retrieved chunks |
+| PLANFORGE_JOURNAL_MODE | detailed | Observable evidence; metadata mode omits payloads |
+| PLANFORGE_UI_PORT | 8501 | Local browser/API port |
+| PLANFORGE_AUTO_RETRY_RUN | false | No automatic workflow recovery by default |
+
+Shell variables take precedence over .env; application settings have validated ranges. Restart the service after changing settings. Docker fixes the corpus and database paths inside its own workspace; it does not read arbitrary host paths. See [all settings and their ranges](docs/CONFIGURATION.md). Never paste your key, rendered Compose environment, or unreviewed logs into a public issue.
+
+---
+
+<a name="section-4"></a>
+<a name="using-the-application"></a>
+
+## 4. Using the application
+
+<a name="section-4-1"></a>
+<a name="1-dashboard-projects-and-runs"></a>
+<a name="dashboard-projects-and-runs"></a>
+
+### 4.1. Dashboard: projects and runs
+
+A **project** is a named place to store your plans, not an actual code repository or running application. Create a project using a unique ID and a readable name. It starts at revision 0 (no accepted plan).
+
+| View | What you find there |
+|---|---|
+| Projects | Saved projects and their latest accepted plans |
+| Runs | Recorded executions, including failures |
+
+Opening a historical record does not call an AI model.
+
+<a name="section-4-2"></a>
+<a name="2-create-a-new-plan"></a>
+<a name="create-a-new-plan"></a>
+
+### 4.2. Create a new plan
+
+![New plan form — Figma design](docs/images/new-plan.png)
+
+Choose Standalone to explore an idea without a persistent project, or Existing project to plan a new revision. Write your goal, mandatory features, optional features, constraints and effort in hours. For example:
+
+> Plan a local task manager for one developer. It must support login, secure password hashing, per-user CRUD, SQLite persistence, negative authorization tests and a README. Notifications are optional. Keep the architecture simple.
+
+Enter 40 hours as the available effort. This is the estimated time a developer can spend building the proposed software, not the time the model has to answer.
+
+| Option | Meaning |
+|---|---|
+| Critic | Ask a separate agent to review the validated plan |
+| Clarification | Let the Supervisor ask focused questions in eligible standalone runs |
+| Detailed journal | Record visible messages, tools and artifacts, after redaction |
+| Metadata journal | Record activity while omitting detailed payloads |
+
+The operator's capture policy still applies. Selected-project continuation does not support interactive clarification or automatic recovery of the whole workflow.
+
+Click Generate plan once. Admission means the request was accepted into the execution lifecycle, not that a complete plan already exists.
+
+<a name="section-4-3"></a>
+<a name="3-inspect-the-agents-at-work"></a>
+<a name="inspect-the-agents-at-work"></a>
+
+### 4.3. Inspect the agents at work
+
+![Execution Studio overview — Figma design](docs/images/execution-overview.png)
+
+Execution Studio shows what happened during planning. It displays recorded activity, not an invented explanation of the model's hidden reasoning.
+
+| Tab | What to inspect |
+|---|---|
+| Overview | Run status, agent activity and recorded metrics |
+| Event stream | Events in actual order |
+| Messages | Captured visible model and tool messages |
+| Tools | Real native tool calls, results and retrieved sources |
+| Changes | Candidate revisions, rejected proposals and review feedback |
+| Metrics | Recorded duration, counts and reported tokens |
+| Export | Diagnostic records from finished runs |
+
+![Tools and retrieved sources — Figma design](docs/images/execution-tools.png)
+
+During a run, the interface may offer cancellation or clarification controls. Cancellation is cooperative; the provider may still finish an upstream request. A retry is a new bounded attempt, not a replay of earlier side effects. Missing evidence is displayed as unavailable rather than replaced with synthetic data. Historical runs are read-only.
+
+<a name="section-4-4"></a>
+<a name="4-review-the-project-roadmap"></a>
+<a name="review-the-project-roadmap"></a>
+
+### 4.4. Review the project roadmap
+
+![Roadmap — Figma design](docs/images/roadmap.png)
+
+A completed candidate can be inspected in Project Roadmap. Review the task dependency graph, effort estimates, requirements, architecture and alternatives, risks and any Critic findings. The critical path is an ideal schedule assuming unlimited parallel resources; it is not a delivery date. A plan that cannot be accepted may instead finish as incomplete, infeasible or error. Do not treat an unvalidated or partially generated candidate as an accepted roadmap.
+
+<a name="section-4-5"></a>
+<a name="5-save-an-accepted-plan"></a>
+<a name="save-an-accepted-plan"></a>
+
+### 4.5. Save an accepted plan
+
+![Explicit save and export — Figma design](docs/images/save-plan.png)
+
+Generating a plan does not automatically save it. For an eligible live plan linked to a selected project:
+
+1. Review the accepted plan, estimates and any review findings.
+2. Give explicit consent and click **Save revision**.
+3. Check the recorded operation outcome.
+
+The server checks that the current project revision has not changed and that this is the exact validated candidate. Only then does it authorize the MCP write. A save can be committed, rejected, cancelled, failed or uncertain. If the connection drops, check the actual revision before trying again.
+
+~~~mermaid
+flowchart LR
+    A["Project revision 0"] --> B["Generate and review"]
+    B --> C{"Valid live candidate + consent?"}
+    C -->|No| D["No saved revision"]
+    C -->|Yes| E["Save revision 1"]
+    E --> F["Continue from revision 1"]
+    F --> G["Review and save revision 2"]
+    E -. "Revision 1 remains unchanged" .-> G
+~~~
+
+The new immutable revision contains the accepted requirements, architecture, tasks, assumptions, decisions and relevant source/run linkage. Earlier revisions are not overwritten. Standalone plans can be exported; choose a project before generating if you intend to persist a revision. Historical exports and reopening a run never grant save authority.
+
+<a name="section-4-6"></a>
+<a name="6-continue-a-project"></a>
+<a name="continue-a-project"></a>
+
+### 4.6. Continue a project
+
+![Revision comparison — Figma design](docs/images/revision-comparison.png)
+
+From Projects, choose **Continue latest revision** and describe the new mandatory or optional work. The Supervisor loads the actual latest accepted plan through a read-only MCP tool.
+
+Continuation adds work to the existing plan. Earlier requirement records, decisions, architecture pattern and existing technologies are protected. Compare revisions to inspect changed tasks, estimates and acceptance criteria. The saved history tells you what changed; it does not prove that every change is a good decision.
+
+<a name="section-4-7"></a>
+<a name="7-settings-history-and-exports"></a>
+<a name="settings-history-and-exports"></a>
+
+### 4.7. Settings, history and exports
+
+![Settings and help — Figma design](docs/images/settings.png)
+
+Settings displays safe effective configuration and journal controls. Credentials and private paths are never exposed to the browser. Review and explicitly confirm journal deletion/purge; project revisions are a separate store. Export usable plans separately from diagnostic journals. Treat all exports as private, even after redaction. See [frontend guide](frontend/README.md) for screen-by-screen details.
+
+---
+
+<a name="section-5"></a>
+<a name="command-line-usage"></a>
+
+## 5. Command-line usage
+
+Use the same backend without opening the browser. Run from the repository root with the locked Python environment.
+
+<a name="section-5-1"></a>
+
+### 5.1. Generate and inspect
+
+The CLI shares the same runtime as the web app. Use a synced Python environment; real requests need a key and working provider connection. Stop any other manager using the same journal.
+
+~~~bash
+# Real native planning request
+uv run --locked python -m planforge.cli --sample
+uv run --locked python -m planforge.cli --request "Plan a local task manager with login and CRUD" --capacity-hours 40 --critic
+# Opt-in clarification, for standalone use
+uv run --locked python -m planforge.cli --interactive --request "Plan an online store" --capacity-hours 60
+# Inspect history without model calls
+uv run --locked --offline python -m planforge.cli --journal-list
+~~~
+
+<a name="section-5-2"></a>
+
+### 5.2. Export plans and journals
+
+For export, choose a new path; existing files are not overwritten:
+
+~~~bash
+mkdir -p outputs
+uv run --locked python -m planforge.cli --sample --format json --output outputs/plan.json
+uv run --locked --offline python -m planforge.cli --journal-show RUN_ID --output outputs/run.json
+~~~
+
+<a name="section-5-3"></a>
+
+### 5.3. Create and save a project
+
+Create a project and explicitly save a reviewed accepted result:
+
+~~~bash
+uv run --locked --offline python -m planforge.cli --project-create example --project-name "Example project"
+uv run --locked python -m planforge.cli --project example --sample --critic --save
+uv run --locked --offline python -m planforge.cli --project-show example --revision 1
+~~~
+
+Use an unused ID. Type SAVE only after reviewing the live result. The sample flag makes a real provider call; it is not a prerecorded answer. Exit codes: 0 complete, 2 incomplete/infeasible or invalid usage, 1 execution/export error, 130 interrupted. More examples: [examples](examples/README.md).
+
+---
+
+<a name="section-6"></a>
+<a name="architecture-and-design-choices"></a>
+
+## 6. Architecture and design choices
+
+<a name="section-6-1"></a>
+<a name="a-modular-monolith-with-native-ai-agents"></a>
+
+### 6.1. System architecture and technology stack
+
+~~~mermaid
+flowchart TB
+    UI["React browser"] --> API["FastAPI / typed REST and SSE"]
+    CLI["Python CLI"] --> W["Shared workspace"]
+    API --> W
+    W --> RM["Single RunManager"]
+    RM --> S["RequirementsEngineer"]
+    S <-->|native agent-as-tool| A["SoftwareArchitect"]
+    S <-->|native agent-as-tool| P["ProjectPlanner"]
+    S <-->|optional review| C["PlanCritic"]
+    A --> R["Local TF-IDF knowledge"]
+    P --> V["Deterministic validation"]
+    S -. model calls .-> L["Lehmus Chat Completions"]
+    A -. model calls .-> L
+    P -. model calls .-> L
+    C -. model calls .-> L
+    RM --> J[("Execution journal")]
+    RM --> M["Scoped MCP subprocess"]
+    M --> D[("Project revisions")]
+~~~
+
+We chose a modular monolith because the application is a trusted local, single-user workspace. Keeping one application owner avoids distributed locks, service discovery and unnecessary network hops. Modules still separate planning, retrieval, storage, observability and presentation, so each part can be tested independently. The MCP subprocess is an intentional trust boundary, not a separately deployed microservice.
+
+The Supervisor can delegate to actual Microsoft Agent Framework agents rather than a fixed sequence of raw LLM calls. The Architect, Planner and optional Critic have different roles and instructions but use the same configured model. The application, not the LLM, owns validation and the final outcome.
+
+| Technology | Reason |
+|---|---|
+| Python 3.12, Microsoft Agent Framework 1.26.0 | Native role-specific agents, function calling, agent-as-tool and middleware |
+| FastAPI / Uvicorn | Typed local HTTP boundary; generated OpenAPI and streaming evidence |
+| React 19, TypeScript, Vite | Structured interactive dashboard, typed client and reproducible build |
+| SQLite | Local durable persistence without an external database service; separate project and journal stores |
+| Sparse TF-IDF | Fast explainable offline retrieval without an embedding service or vector database |
+| MCP stdio | Explicit scoped project operations through a native tool protocol |
+| Docker Compose | Repeatable isolated local deployment with persistent volumes |
+| uv.lock / package-lock.json | Reproducible locked Python and frontend dependencies |
+
+See [architecture and design rationale](docs/ARCHITECTURE.md) and [backend guide](planforge/README.md).
+
+<a name="section-6-2"></a>
+<a name="complete-agent-specification"></a>
+
+### 6.2. Complete agent specification
+
+For individual role walkthroughs, full input/output shapes, diagrams and worked examples, see the [detailed agent reference](docs/AGENT_REFERENCE.md).
+
+The table follows the eight fields in the course agent-specification template. Each agent is a native Microsoft Agent Framework agent with a distinct role and prompt. All use the configured Lehmus model; they are not four separate model providers.
+
+| Agent | Purpose / responsibility | Inputs | Success / stop criteria | Capabilities: tools, skills, MCP | External knowledge (e.g., RAG)? | Memory? | Guardrails? |
+|---|---|---|---|---|---|---|---|
+| **RequirementsEngineer** (Supervisor) | Understand the request, assign requirement IDs/priorities and coordinate specialists. Decide whether to clarify, revise or finish. | Request, trusted capacity, mode options, actual specialist results, run status, eligible clarification and selected-project context. | Select the actual validated and published plan; require native Architect/Planner evidence and exact Critic approval when enabled. Otherwise stop with a clear reason. Python sets the final status. | `consult_architect`, `consult_planner`, `get_run_status`; optional `consult_critic`; selected-project MCP reads `list_projects`, `get_project`. No separate skill plugin. | No direct search; receives the Architect's attributed design. | Current run and optional clarification history; scoped latest saved project. No unrestricted long-term memory. | One nonblank task field per delegation; protect musts, load actual baseline before continuing, obey budgets. No arbitrary writes, forged references or self-assigned capacity. |
+| **SoftwareArchitect** | Choose a suitable architecture, components and technologies. Explain tradeoffs and compare alternatives. | All requirements, assumptions, constraints, capacity and correction request; host-supplied baseline and eligible current-run sources when applicable. | Return valid complete Architecture JSON with mapped mandatory IDs, preserved baseline, two distinct alternatives (three allowed) and actual retrieved source IDs. Correct within budget or stop. | `check_architecture_coverage`, `search_knowledge`. No MCP, file, execution or separate skill tool. | Local TF-IDF search of attributed Markdown. No live web browsing. | Current invocation, bounded supplied baseline and current-run evidence. No own persistent store. | Strict schema, known IDs, coverage and citation checks; bounded retrieval and revisions. Treat retrieved text as data. |
+| **ProjectPlanner** | Create tasks, estimates, dependencies, tests and acceptance criteria for the selected design. Preserve required scope. | All requirements, assumptions, constraints, trusted capacity, exact accepted design; baseline, previous candidate and review feedback when applicable. | Actual `check_candidate` must succeed; return `{"publish":true}` for application-controlled publication. Request targeted correction or stop with reason and next action when blocked. | `check_candidate`, `analyze_task_schedule`. No direct search, MCP, writes or separate skill tool. | Uses the accepted design and source IDs checked by Python; no direct search. | Current invocation, supplied design, baseline and revision context. No independent persistent store. | Strict types, positive finite hours, acyclic graph, mandatory coverage, protected scope and estimate-revision rules. No self-issued publication or arbitrary writes. |
+| **PlanCritic** (optional) | Independently review requirement coverage, security, dependencies, estimates, scope, tests and overall plan quality. | Exact validated candidate, original request, clarification history, capacity, schedule, risks and cited evidence; safe correction feedback when applicable. | Return valid approve/revise JSON with summary and up to five findings using actual IDs. Approve only without major issues; revise requires a major finding. New candidate needs fresh validation and review. Stop within budget. | No direct tools, skills or MCP. Supervisor invokes `consult_critic` only when enabled. | Receives exact cited chunks from the application; cannot search. | Current review context only. No own memory or project access. | Strict review fields, existing IDs, bounded finding length/count and exact candidate association. No write authority or claims of executed tests. Approval is advice, not proof. |
+
+Three agents and seven registered model-visible tools are used by default. Enabling the Critic adds one agent and one Supervisor tool. Selected-project mode adds two read-only MCP wrappers, giving nine tools without the Critic or ten with it. These are counts of registered tools, not counts of calls made in a run. Role prompts act as instructions, not independent skill plugins.
+
+<a name="section-6-3"></a>
+<a name="tools-used-by-each-agent"></a>
+
+### 6.3. Tools used by each agent
+
+Tools are native framework functions or native agents exposed as tools. Each row describes the exact model-facing inputs, the result and why the tool exists. A diagnostic tool gives advice. It cannot approve a plan.
+
+<a name="section-6-3-1"></a>
+<a name="requirementsengineer-tools"></a>
+
+#### 6.3.1. RequirementsEngineer tools
+
+| Tool | Type / availability | Input | Output and purpose | Guardrail |
+|---|---|---|---|---|
+| `consult_architect` | Native agent-as-tool; always registered | `task: string` containing requirements with IDs/priorities, assumptions, constraints and capacity | Delegates design to SoftwareArchitect; returns the checked architecture, or a rejection with remaining attempts. Separates architecture from requirements extraction. | Exactly one nonblank task field; preserve actual requirement mappings; bounded specialist attempts. |
+| `consult_planner` | Native agent-as-tool; always registered | `task: string` with full requirements, assumptions, selected design, constraints, capacity and focused revision | Delegates roadmap to ProjectPlanner; returns the published candidate reference or a rejection notice. | Requires accepted architecture first; exact architecture injected by host; publication bound to successful actual validation, not model text. |
+| `get_run_status` | Read-only Python advisory function; always registered | Empty object (no arguments) | Remaining deadline, model turns, tool/delegation/validation/retrieval/retry budgets and available architecture, candidate and review state. Helps decide whether repair is possible. | No writes; at most two advisory attempts per tool per run, shared global limits; status is application-controlled. |
+| `consult_critic` | Native agent-as-tool; Critic mode only | `task: string` requesting independent review or focused correction | Returns application-checked approve/revise feedback on the current exact validated candidate. Adds semantic review beyond structural validation. | Requires a published valid candidate; host injects exact evidence; bounded reviews and candidate-specific approval. No model-supplied candidate reference or extra fields. |
+| `list_projects` | Native read-only MCP wrapper; selected-project mode only | Empty object (no arguments) | Returns the host-selected project summary via scoped MCP, not all projects. Helps identify current project/revision. | Host fixes scope; one attempted call per read tool per run, no writes or arbitrary project selection. |
+| `get_project` | Native read-only MCP wrapper; selected-project mode only | Empty object (no arguments) | Loads the latest accepted snapshot of the host-selected project, providing the actual continuation baseline. | Host supplies project ID to MCP; bounded projection, one attempted call per tool per run, no historical citation authority, no writes. Must load before continuation. |
+
+<a name="section-6-3-2"></a>
+<a name="softwarearchitect-tools"></a>
+
+#### 6.3.2. SoftwareArchitect tools
+
+| Tool | Type / availability | Input | Output and purpose | Guardrail |
+|---|---|---|---|---|
+| `check_architecture_coverage` | Read-only Python advisory function | `requirements: list[Requirement]`, `architecture: Architecture` | Lists covered, unmapped and unknown requirement IDs; checks draft citations and structure. Helps repair architecture before delegation returns. | Strict schema and verify cited IDs against actual retrieval; checks supplied draft requirements, not human ground truth; at most two advisory attempts; no publication. |
+| `search_knowledge` | Native local RAG function | `query: string` (up to 1,000 characters), optional `top_k: integer` (1–10; default 3) | JSON result with success/error and ranked chunks containing exact ID, text, source URL and score. Provides attributable technical evidence. | At most three retrieval attempts per run; only local fixed corpus; no URL/file-path argument; validate source IDs and results, redact/reject unsafe content. Retrieval does not guarantee semantic relevance. |
+
+<a name="section-6-3-3"></a>
+<a name="projectplanner-tools"></a>
+
+#### 6.3.3. ProjectPlanner tools
+
+| Tool | Type / availability | Input | Output and purpose | Guardrail |
+|---|---|---|---|---|
+| `check_candidate` | Deterministic Python validation/publication callback | `requirements: list[Requirement]`, `assumptions: list[string]`, `tasks: list[Task]`, `decisions: list[string]` | Application attaches actual architecture and capacity, derives optional deferrals, validates the candidate and may fit optional scope safely. Returns validity, hours, errors, relevant coverage/schedule/scope feedback and an application-controlled reference on successful observed validation. | No supplied architecture, capacity, deferrals or reference; strict types and actual native invocation; preserve musts and prerequisites, exact citation membership, revision/continuation rules. Validation budget is 1 + max revisions (default 3). The planner returns the fixed publish signal only after success. |
+| `analyze_task_schedule` | Read-only Python advisory function | `tasks: list[Task]` | Draft graph validity, total effort, trusted capacity and computed critical path, slack and ideal parallel schedule where the graph is valid. Supports repair even if draft exceeds capacity. | Strict types, positive estimates, valid dependencies; at most two advisory attempts. Advice is not validation/publication or a calendar guarantee. |
+
+<a name="section-6-3-4"></a>
+<a name="plancritic-tools"></a>
+
+#### 6.3.4. PlanCritic tools
+
+| Tool | Type / availability | Input | Output and purpose | Guardrail |
+|---|---|---|---|---|
+| None | No model-visible tools registered on the Critic | Exact candidate and evidence supplied in its native invocation | One structured semantic review with verdict, summary and findings. The Supervisor calls `consult_critic`; the Critic does not call that tool itself. | Cannot retrieve independently, delegate, write memory, publish candidates or change settings. Approval/revision is checked and associated with the exact candidate by Python. |
+
+<a name="section-6-3-5"></a>
+<a name="trusted-host-only-mcp-operations-not-agent-tools"></a>
+
+#### 6.3.5. Trusted host-only MCP operations (not agent tools)
+
+| Operation | Input | Purpose and authorization |
+|---|---|---|
+| `create_project` | `project_id`, `name` | Create the named empty revision 0 through explicit operator action and exact host grant. |
+| `save_project_plan` | `project_id`, `expected_revision`, `plan` | Save the exact accepted live candidate as a new immutable revision only after explicit human consent, host grant and current revision verification. Stale or unauthorized writes fail closed. |
+
+The MCP server exposes four protocol operations in total (the two scoped reads and these two writes). For the model-facing read tools, the host chooses the actual project ID. The agent therefore passes no arguments. A historical journal or saved snapshot is not a save authorization. All agents share the configured run deadline, model-turn budget and native tool budget; current defaults are 180 seconds, 40 model turns and 16 calls, with two additional revisions per specialist. These budgets constrain attempts, not successful completions. No agent can execute arbitrary code, access credentials or change runtime settings.
+
+See [backend implementation](planforge/README.md), [agent prompts](prompts/README.md), [contracts](docs/CONTRACTS.md) and [security](docs/SECURITY.md).
+
+---
+
+<a name="section-7"></a>
+<a name="knowledge-and-project-memory"></a>
+
+## 7. Knowledge and project memory
+
+The 15 bundled Markdown documents are a small, attributed technical reference corpus. The Architect searches it locally; only observed native retrieval can authorize a candidate citation. Optional expanded local knowledge is imported explicitly using a pinned manifest of 733 upstream documents. It is not downloaded by agents or included in the Docker image.
+
+~~~bash
+uv run --locked --offline python -m scripts.evaluate_retrieval --curated-only --top-k 3
+uv run --locked --offline python -m scripts.evaluate_retrieval --curated-only --top-k 5
+# Optional explicit network import, followed by verification
+uv run --locked --offline python -m scripts.import_knowledge
+uv run --locked --offline python -m scripts.import_knowledge --check
+~~~
+
+The explicit importer requires public HTTPS access, not Lehmus. Read [source inventory and licenses](knowledge_sources/README.md) before importing or sharing anything. The database is not the knowledge corpus: project memory stores accepted versions, and the execution journal records diagnostic activity. See [project and execution data](docs/DATA.md).
+
+<a name="section-7-1"></a>
+
+### 7.1. How the three data sources differ
+
+| Data source | Contents | Who uses it |
+|---|---|---|
+| Local knowledge corpus | Technical Markdown summaries and optional imported docs | Architect, through the retrieval tool |
+| Project database | Accepted plans and immutable revisions | Scoped MCP project reads and approved saves |
+| Execution journal | Observed messages, tools, errors, artifacts and usage | Local diagnostics and history views |
+
+Each serves a different purpose. A journal is not an accepted plan, and a technical reference is not persistent user memory.
+
+---
+
+<a name="section-8"></a>
+<a name="testing-and-measured-results"></a>
+
+## 8. Testing and measured results
+
+| Measurement | Observed result |
+|---|---:|
+| Python regression suite | 541 passed on the verified pre-release candidate ([CI](https://github.com/Aliz-f/planforge/actions/runs/48796799819)); original integrated baseline: 533 |
+| Frontend unit tests | 67 passed |
+| Exact implementation PR and main CI | Four workflows passed on each |
+| Bundled retrieval corpus | 15 documents / 45 chunks |
+| Overall bundled anchor Hit@3 and Hit@5 | 15/40 (37.5%) |
+| Bundled queries with labelled reference present | 15/17 hits (88.24%) |
+| Historical expanded anchor Hit@5 | 36/40 (90%) |
+| Bundled negative probes with hits | 0/4 |
+| Historical demo accepted planning attempts | 14/16 |
+| Historical immutable project snapshots | 19 |
+| Recent managed replacement-model attempts | 0/4 accepted; provider timeouts |
+
+These measurements have different denominators, configurations and dates. The expanded corpus result is historical; the bundled benchmark was reproduced locally and in CI. The recent timeout experiments do not establish the model's quality of the proposed plan. Independent human scoring and a matched Critic comparison remain unmeasured. Read [evaluation evidence and limitations](docs/EVALUATION.md) for exact run links, latency, MRR and scope.
+
+<a name="section-8-1"></a>
+
+### 8.1. What these numbers mean
+
+Functional regression tests check application behavior. Retrieval hit rates measure matching labelled documents. Historical demo acceptance describes one recorded batch, not a guarantee of future reliability. Independent semantic review is still needed. Read the [detailed evaluation](docs/EVALUATION.md) before comparing different datasets or provider runs.
+
+---
+
+<a name="section-9"></a>
+<a name="development-guide"></a>
+
+## 9. Development guide
+
+Both interfaces use the same Python backend.
+
+<a name="section-9-1"></a>
+
+### 9.1. Start the development servers
+
+The web and CLI share one backend. For development, run the API in one terminal and the local Vite server in another:
+
+~~~bash
+uv sync --locked
+uv run --locked python -m planforge.api
+# In another terminal
+cd frontend
+npm ci
+npm run dev
+~~~
+
+Open http://127.0.0.1:5173. Do not run Vite as a public server. If the API port changes, set the same PLANFORGE_UI_PORT in the Vite shell. The design-only preview at /preview.html is synthetic and excluded from production.
+
+<a name="section-9-2"></a>
+
+### 9.2. Run checks before contributing
+
+Before contributing:
+
+~~~bash
+uv lock --check
+uv run --locked --offline python -m unittest discover -s tests -v
+uv run --locked --offline python -m compileall -q planforge scripts
+uv run --locked --offline python -m scripts.export_web_openapi --check
+(cd frontend && npm ci && npm run verify:api && npm test && npm run typecheck && npm run build && npm run verify:production)
+~~~
+
+Use GitHub pull requests, locked dependencies and standard merge commits. No direct pushes to main or history rewriting. See [contribution workflow](CONTRIBUTING.md) and [testing guide](tests/README.md). Live tests are separate from synthetic-provider tests.
+
+---
+
+<a name="section-10"></a>
+<a name="documentation-map"></a>
+
+## 10. Documentation map
+
+| Part | Guide |
+|---|---|
+| Backend: agents, validation, lifecycle, RAG and storage | [planforge](planforge/README.md) |
+| HTTP interface and security | [planforge/api](planforge/api/README.md), [API reference](docs/WEB_API.md) |
+| User interface and frontend internals | [frontend](frontend/README.md) |
+| Agent instructions | [prompts](prompts/README.md) |
+| Local technical summaries | [knowledge_base](knowledge_base/README.md) |
+| Source manifest, import and licensing | [knowledge_sources](knowledge_sources/README.md) |
+| Utilities and maintenance | [scripts](scripts/README.md) |
+| Test organization | [tests](tests/README.md) |
+| CLI and sample inputs | [examples](examples/README.md) |
+| Requirements, architecture, config, contracts, data, deployment, security and evaluation | [docs](docs/README.md) |
+
+Local-only scope: PlanForge is not a public multi-user service, production authentication system or autonomous implementation agent. Keep credentials, raw journals, imported documents and private demo databases out of distributed source archives. See [security](docs/SECURITY.md).
+
+---
+
+<a name="section-11"></a>
+<a name="public-source-and-release"></a>
+
+## 11. Public source and release
+
+The project is designed for public source distribution and local execution. Public visibility does not grant remote service access or a project license. A license and the complete Git/GitHub history, third-party notices, Figma assets and demo seed require owner review before publication. The sample release is staged as a draft; no public visibility change or publication is claimed here. See [public release checklist](docs/PUBLIC_RELEASE.md) for the exact packaging, draft release and reader workflows. The original private demo is not a tracked database or a Docker image layer.

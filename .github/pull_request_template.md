@@ -1,5 +1,7 @@
 ## Scope and linked issue
-Closes #
+Related issue: #
+
+Use closing keywords only if the issue is fully satisfied and automatic closure is intended.
 
 ## Changes / decisions
 ## Acceptance criteria
@@ -16,4 +18,4 @@ Closes #
 ## Risks, blockers and next action
 ## AI assistance
 ## Optional peer feedback
-Peer review and formal approval are not required. Merge after CI and relevant acceptance checks pass. Use a standard merge commit and record the source tip and verify ancestry before any separately authorized cleanup; never squash or rebase (ADR-047).
+Peer review and formal approval are not required. Merge after CI and relevant acceptance checks pass. Use a standard merge commit and record the source tip and verify ancestry before any separately authorized cleanup; never squash or rebase.

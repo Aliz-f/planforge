@@ -33,7 +33,7 @@ def tracked():
 
 def private(path):
     name = path.name
-    if name == ".env.example":
+    if path.as_posix() == ".env.example":
         return False
     return (name == ".env" or name.startswith(".env.") or name in PRIVATE_NAMES
             or name.endswith(PRIVATE_SUFFIXES)
@@ -55,7 +55,8 @@ def main():
     for probe in IGNORE_PROBES:
         assert subprocess.run(["git", "check-ignore", "-q", "--no-index", probe],
                               cwd=ROOT).returncode == 0, "Private output not ignored: " + probe
-    runtime = [name for name in entries if name.startswith("planforge/")]
+    documentation = {"planforge/README.md", "planforge/api/README.md"}
+    runtime = [name for name in entries if name.startswith("planforge/") and name not in documentation]
     for name in runtime:
         assert re.fullmatch(r"planforge/(?:api/)?[^/]+\.py", name), "Review runtime allowlist: " + name
     dockerfile = (ROOT / "Dockerfile").read_text()

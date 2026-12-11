@@ -24,7 +24,7 @@ from planforge.memory import ProjectRepository
 from planforge.orchestration import _result
 from planforge.run_manager import RunManager
 from planforge.workspace import Workspace
-from scripts.web5_owner_acceptance import api as acceptance_read, saved_evidence, verify_additive
+from scripts.browser_acceptance import api as acceptance_read, saved_evidence, verify_additive
 
 
 def main(compiled=False):

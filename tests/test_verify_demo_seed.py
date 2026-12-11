@@ -11,7 +11,7 @@ from planforge.demo_seed import (
     verify_seed, verify_recorded_plan,
 )
 from scripts.generate_demo_samples import sha256_file
-from scripts.web5_owner_acceptance import AcceptanceError
+from scripts.browser_acceptance import AcceptanceError
 
 
 class DemoSeedVerificationTests(unittest.TestCase):
@@ -113,7 +113,7 @@ class DemoSeedVerificationTests(unittest.TestCase):
     def test_exact_recorded_acceptance_rejects_changed_plan_and_missing_consent(self):
         # Minimal test-only evidence shapes exercise the real existing
         # verify_saved predicate; these are not provider execution evidence.
-        from scripts.web5_owner_acceptance import FIELDS
+        from scripts.browser_acceptance import FIELDS
         rid, sid, pid = "plan-test", "save-test", "project-test"
         def journal(run_id, snapshot, parent, events):
             return {"run": {"run_id": run_id, "project_id": pid,

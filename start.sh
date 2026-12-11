@@ -4,7 +4,7 @@ set -euo pipefail
 
 usage() {
     printf '%s\n' 'Usage: bash start.sh [--demo] [--no-build]' \
-        '  --demo      Use the dedicated owner-local demo workspace.' \
+        '  --demo      Prepare the verified sample seed and use the separate demo workspace.' \
         '  --no-build  Use the existing local image instead of rebuilding.'
 }
 
@@ -24,6 +24,14 @@ done
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 compose=(docker compose -p planforge -f compose.yml)
 if "$demo"; then
+    # A Docker-only normal launch does not need host Python or ACL tooling.
+    # Demo preparation runs before Compose, with no provider call.
+    if ! command -v python3 >/dev/null 2>&1; then
+        printf '%s\n' 'Demo mode requires host Python 3.11+ for seed preparation.' >&2
+        exit 1
+    fi
+    PLANFORGE_DEMO_SEED=$(python3 scripts/prepare_demo_seed.py)
+    export PLANFORGE_DEMO_SEED
     compose=(docker compose -p planforge-demo -f compose.yml -f compose.demo.yml)
 fi
 
