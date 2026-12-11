@@ -45,3 +45,8 @@ Record case ID, attempt number, timestamp, commit, provider/model/mode, Python/f
 ### E02 execution deviation (2026-12-11)
 
 Original planned one E02 attempt expanded to a second baseline attempt with alternate smoke-verified model and one explicitly separate longer-timeout diagnostic to investigate provider latency. All three failed with provider_attempt_timeout; record all, no further attempts planned. No human quality labels fabricated; reference review remains separate. See PHASE_06.md. Before proceeding with live paired runs, agree fixed settings; a feasible E01 control counts as planned first member if settings match. Offline/historical analyses do not depend on provider recovery.
+
+
+### E01 control outcome / stop rule (2026-12-11)
+
+E01 Critic-off attempted once, provider timeout. No accepted candidate, no matched pair. E01-on and E06/E07 both modes not attempted. Preserve failed run, no rerun to chase success, stop live study as planned. Human references and independent semantic scores still pending; see PHASE_06_SEMANTIC.md.

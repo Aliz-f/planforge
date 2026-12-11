@@ -129,3 +129,6 @@ E02 managed live evaluation: 0/3 accepted plans; two baseline attempts and one e
 
 
 Phase 06.4 starts with [historical and retrieval review](PHASE_06_SEMANTIC.md). The new curated-only command keeps all 40 anchor cases and separately reports the pre-existing curated-anchor subset, at k=3 and k=5. No new import, label change or inference. Actual owner and exact CI metrics match at k=3/5: 37.5% overall, 88.24% eligible anchors, MRR .3625/.852941; no results on four negatives. Historical expanded measurements remain separate; see PHASE_06_SEMANTIC.md.
+
+
+E01 feasible control also failed with provider_attempt_timeout (86.30s shell wall, 40h capacity, baseline 180/45 limits, expanded corpus, no accepted output). Four managed live attempts across E01/E02 all failed. Stop further live runs; matched Critic study unavailable and human semantic metrics unmeasured. See PHASE_06_SEMANTIC.md.
