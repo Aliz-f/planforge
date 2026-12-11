@@ -34,48 +34,19 @@ class RepositoryConsistencyTests(unittest.TestCase):
                 self.assertEqual(documented[key], value, key)
 
     def test_compose_explicit_environment_matches_settings(self):
-        # The base Compose mapping is deliberately simple, explicit and
-        # interpolation-only except for fixed in-container storage paths.
+        # Base Compose maps only documented application settings.
         text = (ROOT / "compose.yml").read_text()
         block = text.split("    environment:\n", 1)[1].split("    volumes:\n", 1)[0]
-        env = dict(re.findall(r'^      ([A-Z0-9_]+): "([^"]*)"
-        files = [ROOT/"README.md",ROOT/"AGENTS.md",ROOT/"CONTRIBUTING.md",
-                 ROOT/"examples"/"README.md",ROOT/"frontend"/"README.md",ROOT/"knowledge_base"/"README.md",
-                 ROOT/"knowledge_sources"/"README.md"]
-        files.extend((ROOT/"docs").glob("*.md"))
-        files.extend((ROOT/"prompts").glob("*.md"))
-        files.extend((ROOT/".github").rglob("*.md"))
-        for path in files:
-            for target in re.findall(r"\]\(([^)\s]+)\)",path.read_text()):
-                target = target.split("#",1)[0]
-                if not target or re.match(r"^[A-Za-z]+:|^/|^<",target):
-                    continue
-                with self.subTest(path=path.relative_to(ROOT),target=target):
-                    self.assertTrue((path.parent/target).exists())
-, block, re.M))
+        env = dict(re.findall(r'^      ([A-Z0-9_]+): "([^"]*)"$', block, re.M))
         example = dict(line.split("=", 1) for line in (ROOT / ".env.example").read_text().splitlines()
                        if line and not line.startswith("#"))
         self.assertEqual(set(env), set(example))
         fixed = {"PLANFORGE_DB_PATH", "PLANFORGE_JOURNAL_DB_PATH", "PLANFORGE_KNOWLEDGE_DIR"}
         for key, value in example.items():
-            self.assertEqual(env[key], value if key in fixed else "${" + key + ":-" + value + "}", key)
+            self.assertEqual(env[key], value if key in fixed else "$" + "{" + key + ":-" + value + "}", key)
         demo = (ROOT / "compose.demo.yml").read_text()
         block = demo.split("    environment:\n", 1)[1].split("    volumes:\n", 1)[0]
-        overrides = dict(re.findall(r'^      ([A-Z0-9_]+): "([^"]*)"
-        files = [ROOT/"README.md",ROOT/"AGENTS.md",ROOT/"CONTRIBUTING.md",
-                 ROOT/"examples"/"README.md",ROOT/"frontend"/"README.md",ROOT/"knowledge_base"/"README.md",
-                 ROOT/"knowledge_sources"/"README.md"]
-        files.extend((ROOT/"docs").glob("*.md"))
-        files.extend((ROOT/"prompts").glob("*.md"))
-        files.extend((ROOT/".github").rglob("*.md"))
-        for path in files:
-            for target in re.findall(r"\]\(([^)\s]+)\)",path.read_text()):
-                target = target.split("#",1)[0]
-                if not target or re.match(r"^[A-Za-z]+:|^/|^<",target):
-                    continue
-                with self.subTest(path=path.relative_to(ROOT),target=target):
-                    self.assertTrue((path.parent/target).exists())
-, block, re.M))
+        overrides = dict(re.findall(r'^      ([A-Z0-9_]+): "([^"]*)"$', block, re.M))
         self.assertTrue(set(overrides) <= set(example))
         self.assertFalse(any(key.startswith("LEHMUS_") for key in overrides))
         self.assertEqual(overrides["PLANFORGE_DB_PATH"], "data/demo/project.sqlite3")
