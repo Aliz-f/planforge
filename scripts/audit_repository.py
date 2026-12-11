@@ -3,6 +3,7 @@
 This is a deterministic repository consistency gate, not a secret scanner,
 penetration test or exhaustive semantic review. No provider or Docker calls.
 """
+import hashlib
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
@@ -10,6 +11,10 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE_SUFFIXES = (".sqlite", ".sqlite3", ".db", ".manager.lock", ".log",
                     ".zip", ".tar", ".tar.gz", ".jsonl", ".pem", ".key", ".p12", ".pfx")
+BUNDLED_DEMO = {
+    "data/planforge-demo-seed.tar.gz": "856566a852b988a8043caf9d1c102de91bd948338331fb81b960396c8abbb357",
+    "data/planforge-demo-seed.tar.gz.sha256": "8700aece94f5cdf5820358296df60d9d4bc9513e0346cf70e0a388e26e9b43da",
+}
 PRIVATE_NAMES = {".npmrc", ".netrc", ".pypirc"}
 IGNORE_PROBES = ("data/demo-copy/manifest.json", "data/demo-copy/project.sqlite3",
                  ".env", "frontend/.env.local", "local.sqlite", "local.sqlite-wal",
@@ -33,7 +38,7 @@ def tracked():
 
 def private(path):
     name = path.name
-    if path.as_posix() == ".env.example":
+    if path.as_posix() == ".env.example" or path.as_posix() in BUNDLED_DEMO:
         return False
     return (name == ".env" or name.startswith(".env.") or name in PRIVATE_NAMES
             or name.endswith(PRIVATE_SUFFIXES)
@@ -51,6 +56,11 @@ def main():
         path = PurePosixPath(name)
         assert not private(path), "Private/generated path tracked: " + name
         assert mode in {"100644", "100755"}, "Unexpected tracked mode: " + name
+    for name, expected in BUNDLED_DEMO.items():
+        assert entries.get(name) == "100644", "Missing or unexpected bundled demo file: " + name
+        assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == expected, "Bundled demo checksum mismatch: " + name
+        assert subprocess.run(["git", "check-ignore", "-q", "--no-index", name],
+                              cwd=ROOT).returncode == 1, "Bundled demo file is ignored: " + name
     assert entries.get("start.sh") == "100755"
     for probe in IGNORE_PROBES:
         assert subprocess.run(["git", "check-ignore", "-q", "--no-index", probe],
@@ -76,7 +86,7 @@ def main():
     subprocess.run(["bash", "-n", str(ROOT / "start.sh")], check=True)
     print(f"Tracked inventory: {len(entries)} files; {len(python)} Python sources compile; "
           f"{len(runtime)} packaged runtime modules; {len(docs)} reviewed knowledge documents; "
-          "private-path, Git-ignore and startup syntax checks passed.")
+          "bundled demo digests, private-path, Git-ignore and startup syntax checks passed.")
 
 
 if __name__ == "__main__":
