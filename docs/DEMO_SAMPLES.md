@@ -1,6 +1,6 @@
 # Sample projects and Docker demo
 
-The application normally starts with an empty workspace. Existing real samples are owner-local reviewed records, not synthetic preview fixtures and not bundled data. Historical verification found five projects at revisions 0/2/3/4/5, 14 accepted plans, 19 immutable snapshots and 35 journals. Public redistribution clearance has not been established. Do not generate or modify them solely for documentation or testing.
+The application normally starts with an empty workspace. Existing real samples are recorded historical plans, not synthetic preview fixtures. The exact compressed archive and checksum are bundled in data/. Historical verification found five projects at revisions 0/2/3/4/5, 14 accepted plans, 19 immutable snapshots and 35 journals. The archive is publicly downloadable; comprehensive redistribution clearance has not been established. Do not generate or modify them solely for documentation or testing.
 
 ## What the sample workspace contains
 
@@ -21,9 +21,9 @@ The original verified seed manifest has SHA-256 `c22f9e40e109eca6fb83dc51dab262d
 | Mode | Launch command | Workspace | Required data |
 |---|---|---|---|
 | Normal (without samples) | `bash start.sh` | `planforge` | No seed; new volume starts empty, existing volume persists |
-| Demo (with samples) | `bash start.sh --demo` | `planforge-demo` | Pinned release archive, local archive/cache or explicit verified seed |
+| Demo (with samples) | `bash start.sh --demo` | `planforge-demo` | Bundled archive, verified cache or explicit seed |
 
-Both modes use the same local-only application and image. They use different named volumes, not a flag that overwrites existing projects. Both default to port 8501. Stop the other deployment first unless distinct ports are configured. A fresh clone contains the launcher but not the sample databases; automatic downloading uses the published private release for authorized readers (authenticate gh while access is restricted). No provider key is needed to browse historical demo records; new planning requires a key and network access. The synthetic frontend design preview is not this real recorded seed.
+Both modes use the same local-only application and image. They use different named volumes, not a flag that overwrites existing projects. Both default to port 8501. Stop the other deployment first unless distinct ports are configured. A fresh clone contains the launcher and the exact sample archive in data/; the launcher extracts verified databases automatically. No provider key is needed to browse historical demo records; new planning requires a key and network access. The synthetic frontend design preview is not this real recorded seed.
 
 ## Native inspection
 
@@ -59,12 +59,12 @@ The preparation script uses the following order:
 
 1. Explicit PLANFORGE_DEMO_SEED (shell or literal .env path); complex dotenv expressions must be exported explicitly.
 2. Existing data/demo-auto-seed (verify all three files again).
-3. Exact local data/planforge-demo-seed.tar.gz.
-4. Fixed GitHub Release tag demo-samples-v1, asset planforge-demo-seed.tar.gz; public HTTPS first, authenticated gh fallback for a private repo.
+3. Exact bundled data/planforge-demo-seed.tar.gz (included in a fresh clone).
+4. Fallback for older checkouts: fixed GitHub Release tag demo-samples-v1, asset planforge-demo-seed.tar.gz; public HTTPS first, authenticated gh fallback for a private repo.
 
 The launcher pins archive SHA-256 `856566a852b988a8043caf9d1c102de91bd948338331fb81b960396c8abbb357` and the original manifest hash above. It rejects changed archives, unsafe members, missing or extra files and changed database hashes. It prepares a private cache and grants read ACLs only to container UID 10001. A stable lock prevents cooperating launches from racing; no cache or volume is reset on failure. The container's original independent verification and immutable initialization marker remain unchanged.
 
-**Release availability:** The exact archive and checksum are published in the [demo-samples-v1 release](https://github.com/Aliz-f/planforge/releases/tag/demo-samples-v1), currently accessible to authorized repository readers. Authenticate GitHub CLI if required. The owner reported successful fresh-workspace readback on 11 December 2026; actual network transport/cache state was not independently observed. For offline use, copy the exact authorized archive to data/planforge-demo-seed.tar.gz. The normal mode requires none of these host preparation dependencies.
+**Release availability:** The exact archive and checksum are published in the [demo-samples-v1 release](https://github.com/Aliz-f/planforge/releases/tag/demo-samples-v1), publicly accessible without GitHub authentication. The owner reported successful fresh-workspace readback on 11 December 2026; actual network transport/cache state was not independently observed. A fresh clone already includes the exact archive, so sample preparation needs no network. The normal mode requires none of these host preparation dependencies.
 
 For a nonstandard Docker user mapping, use the manual explicit prepared seed below. See [public release](PUBLIC_RELEASE.md) for packaging/upload requirements.
 
@@ -110,9 +110,9 @@ If Docker reports that data/demo-auto-seed does not exist, stop and check the pr
 
 ## Privacy and release
 
-Keep the original seed and extracted copies private. Review actual content, residual database bytes, provider/course terms and source licensing before distributing any sample. Raw journals can contain sensitive data despite redaction. A new checkout still works with empty projects and the bundled corpus; see [examples](../examples/README.md). Historical generation details and manifest evidence are preserved in the [engineering archive](https://github.com/Aliz-f/planforge/tree/ef15c3154c67ec6fa7553ffe5a5cca5179278779/docs).
+Keep local seed copies and any new personal data secure. Review actual content, residual database bytes, provider/course terms and source licensing before distributing any sample. Raw journals can contain sensitive data despite redaction. A new checkout still works with empty projects and the bundled corpus; see [examples](../examples/README.md). Historical generation details and manifest evidence are preserved in the [engineering archive](https://github.com/Aliz-f/planforge/tree/ef15c3154c67ec6fa7553ffe5a5cca5179278779/docs).
 
 
 ## Optional distribution through GitHub Releases
 
-After explicit privacy, residual SQLite content, attribution, provider/course terms and redistribution review, package only the original manifest and two databases as a release asset plus checksum, not a Git commit or image layer. The current bootstrap pin must match the exact approved seed. If content must be sanitized, create a separately reviewed public-safe sample version with compatible verification rather than changing the original. [Public release checklist](PUBLIC_RELEASE.md) provides the existing release workflow and public distribution gates. The published sample release is private, not a public download; normal mode requires none.
+After explicit privacy, residual SQLite content, attribution, provider/course terms and redistribution review, package only the original manifest and two databases as the pinned archive plus checksum. The owner requested bundling these two exact files in Git; extracted databases and new user data must never be tracked or baked into an image. The current bootstrap pin must match the exact approved seed. If content must be sanitized, create a separately reviewed public-safe sample version with compatible verification rather than changing the original. [Public release checklist](PUBLIC_RELEASE.md) provides the existing release workflow and public distribution gates. The existing sample release remains public as a fallback; normal mode requires none. Public availability alone does not establish redistribution permission.

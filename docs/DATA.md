@@ -49,8 +49,10 @@ Read history offline through CLI or the browser. Journal capture status is disti
 
 One active operation and bounded queue under a stable POSIX lease prevent competing managers. Provider failures produce classified errors, not fabricated plans. Cancellation is cooperative. Restart records interrupted operations rather than resuming a native call. A retry is a fresh bounded linked run where allowed, not duplicate tool execution. An ambiguous write must be reconciled by reading current project and exact next snapshot/operation evidence; never assume a lost response means no commit. Do not blindly retry.
 
-## 5. Private sample data
+<a name="5-private-sample-data"></a>
 
-The repository includes sample input instructions but no real sample databases. Existing owner-local reviewed seed contains five projects, 19 immutable snapshots and 35 journals, verified by read-only checks. The original seed is also available in the private sample release; public redistribution clearance has not been established. The five are Empty project (revision 0), Task manager (latest revision 2), Library catalog (3), Inventory tracker (4) and Support desk (5). Normal Docker uses its own empty-or-existing volume; the demo flag uses a dedicated volume initialized from the authorized verified seed, automatically prepared from the pinned archive or an explicit local override. See [demo sample details and startup](DEMO_SAMPLES.md). All exports and imported data remain private unless separately reviewed.
+## 5. Sample data
+
+The repository includes the exact compressed sample archive and checksum in data/; extracted or mutable databases are never tracked. Existing owner-local reviewed seed contains five projects, 19 immutable snapshots and 35 journals, verified by read-only checks. The original seed is available in the public sample release; comprehensive redistribution clearance has not been established. The five are Empty project (revision 0), Task manager (latest revision 2), Library catalog (3), Inventory tracker (4) and Support desk (5). Normal Docker uses its own empty-or-existing volume; the demo flag uses a dedicated volume initialized from the authorized verified seed, automatically prepared from the bundled pinned archive or an explicit local override. See [demo sample details and startup](DEMO_SAMPLES.md). All exports and imported data remain private unless separately reviewed.
 
 See [security](SECURITY.md), [configuration](CONFIGURATION.md) and [deployment](DEPLOYMENT.md).

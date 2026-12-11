@@ -53,3 +53,8 @@ outputs/
 .netrc
 .pypirc
 .ssh/
+
+# Only the two exact versioned demo distribution files may be tracked.
+**/planforge-demo-seed.tar.gz.sha256
+!/data/planforge-demo-seed.tar.gz
+!/data/planforge-demo-seed.tar.gz.sha256

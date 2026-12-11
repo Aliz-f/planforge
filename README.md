@@ -102,7 +102,7 @@ PlanForge is a local workspace for planning software before implementation. Desc
 
 ### 2.1. Docker installation
 
-Choose how you want to use PlanForge. Both modes use the same application release; only the initial data differs.
+Choose how you want to use PlanForge. Both modes use the same application source; only the initial data differs.
 
 | Mode | Best for | Startup command |
 |---|---|---|
@@ -111,16 +111,14 @@ Choose how you want to use PlanForge. Both modes use the same application releas
 
 **Step 1 — Download the application (once for either mode).**
 
-Download **Source code (zip)** from [PlanForge v0.1.0](https://github.com/Aliz-f/planforge/releases/tag/v0.1.0), extract it under your home directory and open a terminal in the extracted folder (the folder containing `start.sh`).
-
-Alternatively, clone the same released version:
+Clone the latest `main` branch (recommended):
 
 ~~~bash
-git clone --branch v0.1.0 https://github.com/Aliz-f/planforge.git
+git clone https://github.com/Aliz-f/planforge.git
 cd planforge
 ~~~
 
-Both releases are currently private; sign in with an authorized GitHub account to download or clone them.
+Alternatively, [download the latest main branch ZIP](https://github.com/Aliz-f/planforge/archive/refs/heads/main.zip), extract it under your home directory and open a terminal in the folder containing `start.sh`. For versioned archives, see [GitHub Releases](https://github.com/Aliz-f/planforge/releases/latest). The repository is public; no GitHub account or authentication is required to clone or download.
 
 **Step 2 — Check prerequisites and prepare configuration.**
 
@@ -156,41 +154,15 @@ Open the address printed by the launcher (default: http://127.0.0.1:8501). A new
 
 Explore five recorded projects, including their saved plans and agent execution history. You do not need an LLM API key to browse these records.
 
-**Step 3 — Prepare the demo prerequisites.** In addition to Docker, install host Python 3.11+ and the Linux `acl` package (provides `setfacl` for standard rootful Docker). Check that they are available:
+**Step 3 — Start the demo.**
 
-~~~bash
-python3 --version
-command -v setfacl
-~~~
-
-**Step 4 — Choose how to obtain the sample data.**
-
-**Option A: Automatic download (recommended).** The launcher retrieves the fixed sample archive from [PlanForge Demo Samples](https://github.com/Aliz-f/planforge/releases/tag/demo-samples-v1) if it is not already available locally. While the repository is private, install GitHub CLI and authenticate an account with repository access:
-
-~~~bash
-gh auth login
-~~~
-
-**Option B: Manual download (if automatic retrieval is unavailable).** Download these two assets from the [sample release](https://github.com/Aliz-f/planforge/releases/tag/demo-samples-v1):
-
-- `planforge-demo-seed.tar.gz`
-- `planforge-demo-seed.tar.gz.sha256`
-
-Create the `data/` directory in the application folder if needed, place both files there and verify the checksum:
-
-~~~bash
-mkdir -p data
-# Place both downloaded files in data/ before running this check.
-(cd data && sha256sum --check planforge-demo-seed.tar.gz.sha256)
-~~~
-
-Keep the original filenames and do not extract or regenerate the archive. If verification fails, stop and obtain the exact original asset.
-
-**Step 5 — Start the demo.** If normal mode is already running on the same port, stop it first (see [stopping and switching modes](#section-2-1-3)).
+Demo mode needs host Python 3.11+ and the Linux `acl` package (provides `setfacl`). If normal mode is already running on the same port, [stop it first](#section-2-1-3).
 
 ~~~bash
 LEHMUS_API_KEY= bash start.sh --demo
 ~~~
+
+The sample archive and checksum are included in the repository's `data/` folder. No separate sample download or GitHub authentication is needed.
 
 Open the printed address (default: http://127.0.0.1:8501). The launcher verifies the pinned archive, manifest and database hashes, prepares a private read-only seed mount, and initializes a separate demo volume. No new plans are generated. Later launches reuse the verified cache and existing demo workspace.
 
@@ -731,7 +703,7 @@ Use GitHub pull requests, locked dependencies and standard merge commits. No dir
 | CLI and sample inputs | [examples](examples/README.md) |
 | Requirements, architecture, config, contracts, data, deployment, security and evaluation | [docs](docs/README.md) |
 
-Local-only scope: PlanForge is not a public multi-user service, production authentication system or autonomous implementation agent. Keep credentials, raw journals, imported documents and private demo databases out of distributed source archives. See [security](docs/SECURITY.md).
+Local-only scope: PlanForge is not a public multi-user service, production authentication system or autonomous implementation agent. Keep credentials, raw journals, imported documents and mutable or extracted databases out of distributed source archives. Only the exact pinned demo archive and checksum are bundled. See [security](docs/SECURITY.md).
 
 ---
 
@@ -740,4 +712,4 @@ Local-only scope: PlanForge is not a public multi-user service, production authe
 
 ## 11. Public source and release
 
-The project is designed for public source distribution and local execution. Public visibility does not grant remote service access or a project license. A license and the complete Git/GitHub history, third-party notices, Figma assets and demo seed require owner review before publication. Both existing releases are published within the private repository: [v0.1.0](https://github.com/Aliz-f/planforge/releases/tag/v0.1.0) is the application and [demo-samples-v1](https://github.com/Aliz-f/planforge/releases/tag/demo-samples-v1) is the optional sample archive. See [GitHub Releases](https://github.com/Aliz-f/planforge/releases) for current availability and [public release checklist](docs/PUBLIC_RELEASE.md) for publication and reader workflows. The dated [evaluation record](docs/EVALUATION.md#8-pre-release-repository-verification) distinguishes verified source, owner-reported acceptance and unresolved privacy review. The original private demo is not a tracked database or a Docker image layer.
+The repository is publicly accessible; the application remains local-only. Public visibility does not grant remote service access or a project license. Comprehensive review of Git/GitHub history, third-party rights, Figma assets and sample redistribution remains unconfirmed; see the release checklist. The two existing public releases are: [v0.1.0](https://github.com/Aliz-f/planforge/releases/tag/v0.1.0) is the application and [demo-samples-v1](https://github.com/Aliz-f/planforge/releases/tag/demo-samples-v1) is the optional sample archive. See [GitHub Releases](https://github.com/Aliz-f/planforge/releases) for current availability and [public release checklist](docs/PUBLIC_RELEASE.md) for publication and reader workflows. The dated [evaluation record](docs/EVALUATION.md#8-pre-release-repository-verification) distinguishes verified source, owner-reported acceptance and unresolved privacy review. The exact sample archive is included in data/ and remains available from the separate sample release. Extracted databases and user data are ignored by Git and excluded from the Docker image.
