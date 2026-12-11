@@ -210,3 +210,8 @@ Owner-reported live normal smoke (2026-12-11, Python 3.12.13, agent-framework 1.
 
 
 Phase 06 exact replacement candidate 33f2670b4750cd11ebe8c68233b07b520da085f1 all four CI passed (48750553557 / 48750553377 / 48750553348 / 48750553345). Owner E02 three timeouts, including extended diagnostic; see PHASE_06.md for actual data and missing measurements. No semantic pass.
+
+
+## Phase 06 final integration — 2026-12-11
+
+PR #120 exact source 8f5a09d91013b137291bf36a84fd02a436a5d435, merged 0ea39a97c781f31d83ec6be7fc42c7e6c3357d07, identical tree ad9f68deb0c2d5559380b184e249c85df5fabc63, ancestry and branch retention verified. Exact PR Python 48758422381 (533 tests, 76.973s), frontend 48758422296 (67 tests and Chromium), Docker 48758422379, advisory 48758422431; exact main Python 48759079387 (533 tests, 78.892s), frontend 48759079464, Docker 48759079522, advisory 48759079406; all success. Curated metrics reproduced. #3 closed completed after exact main gate. #13 still open; see [pre-Phase 07 handover](PRE_PHASE_07_HANDOVER.md). No fresh provider inference or raw data access.

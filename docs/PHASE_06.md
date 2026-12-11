@@ -124,3 +124,8 @@ Four current managed attempts (E02 three, E01 one), including one extended-timeo
 ## 06.6 final audit candidate
 
 Owner requested the next integration step and correction of identified issues. See [final audit](PHASE_06_INTEGRATION.md): narrow mixed-case HTTP field admission hardening, benchmark input/anchor consistency and deterministic regression assertions, explicit rejected-Critic journal reason assertion, active-document stop-rule reconciliation. New exact CI required. Integrate only verified partial work, not a waiver of #13; no new model call or demo changes.
+
+
+## Final integration verified / Phase 07 entry
+
+PR #120 standard merge 0ea39a97c781f31d83ec6be7fc42c7e6c3357d07, source 8f5a09d91013b137291bf36a84fd02a436a5d435 retained, identical tree, exact PR and merged-main CI passed (533 Python tests; 67 frontend PR tests and Chromium, Docker, advisory). #3 completed after main gate. #13 remains open for blocked live and independent human semantic evaluation. See [PRE_PHASE_07_HANDOVER.md](PRE_PHASE_07_HANDOVER.md) for exact workflow links, report evidence and next gate. No further live runs or demo regeneration.

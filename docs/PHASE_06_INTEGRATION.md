@@ -19,3 +19,8 @@ No new provider request, demo regeneration, raw private export, dependency/lock 
 Four exact candidate workflows required (offline Python, frontend/Chromium, Docker, dependency advisories); no bypass. Confirm unchanged main/head and repo merge settings. Standard merge only, preserve source ref; verify second parent, identical tree, ancestry, exact merged-main CI. Close #3 only once applicable integration verification is complete. #13 remains open (managed live feasibility, fresh automatic scope-fit, independent human and matched Critic evaluation), even if validated partial work is merged. #14/#15 handoff may prepare course report/agent spec and release with explicit limitations; do not misrepresent course grade or full internal issue acceptance. Keep seed local and student reflection human-authored.
 
 Both curated-only and expanded-comparison benchmark paths now share the same exact curated anchor consistency guard. Missing-reference rejection is tested in both modes; original historical results remain unchanged.
+
+
+## Actual final gate result
+
+All four exact candidate and merged-main CI passed; standard merge, exact second parent, identical tree and retained source verified. #3 completed after main gate, #13 stays open. See [pre-Phase 07 handover](PRE_PHASE_07_HANDOVER.md) for exact links and disposition. Earlier pending statements above describe the candidate stage.

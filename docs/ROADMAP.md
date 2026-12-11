@@ -88,12 +88,13 @@ Historical legacy milestones:
 - [x] Supplementary owner-local exact 19-snapshot/35-journal readback passed; no new generation.
 ## Phase 06
 
-See [PHASE_06.md](PHASE_06.md) for staged gates 06.0–06.6; 06.0 documentation, 06.1 proposed cases/rubric, 06.2 coverage/regressions and 06.3 live runbook prepared; initial CI passed; selected replacement native smoke passed; default-update CI passed; E02 three timeout failures, semantic result inconclusive; owner reference confirmation pending. 06.4 offline retrieval and historical semantic review candidate started; curated benchmark measured and reproduced, E01 control failed provider timeout, live comparison blocked, historical documentary Critic/revision consolidation prepared, human labels pending; 06.5 metrics/remediation documented; 06.6 owner-directed partial integration candidate pending exact CI and merge verification; #13 unresolved.
+See [PHASE_06.md](PHASE_06.md) for staged gates 06.0–06.6; 06.0 documentation, 06.1 proposed cases/rubric, 06.2 coverage/regressions and 06.3 live runbook prepared; initial CI passed; selected replacement native smoke passed; default-update CI passed; E02 three timeout failures, semantic result inconclusive; owner reference confirmation pending. 06.4 offline retrieval and historical semantic review candidate started; curated benchmark measured and reproduced, E01 control failed provider timeout, live comparison blocked, historical documentary Critic/revision consolidation prepared, human labels pending; 06.5 metrics/remediation documented; 06.6 partial integration verified on exact PR/main CI via #120; #3 completed, #13 unresolved. [Pre-Phase 07 handover](PRE_PHASE_07_HANDOVER.md) prepared.
 - [x] Offline functional, operational and safety tests; historical native/persistence/UI evidence and current retrieval benchmark recorded (see limitations).
 - [x] Owner normal native provider smoke (#3) recorded; successful three-stage smoke on three models.
 - [ ] Difficult-scope semantic outcome, fresh live automatic scope optimization, matched Critic study and independent human labels (#13); stop rule active, no further runs under current gate.
 - [x] Requirements/metrics traceability and proposed evaluation plan documented; no new feature expansion in final integration.
-- [ ] Exact final candidate and merged-main CI, retained branch, acceptance disposition.
+- [x] Exact final candidate and merged-main CI, retained branch, partial acceptance disposition (#3 completed; #13 open).
+- [x] Pre-Phase 07 evidence index and handover prepared; report/release work not yet started.
 ## Phase 07
 - [ ] README setup, sample data, dependency versions, final clean run.
 - [ ] Fill report and PPTX, actual AI declaration; each student writes reflection without AI.
