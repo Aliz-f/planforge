@@ -37,3 +37,19 @@ outputs/
 /frontend/test-results/
 /frontend/.env.local
 /frontend/.env.*.local
+
+# Keep local databases, leases, archives and tooling credentials out of Git.
+*.sqlite
+*.sqlite-*
+*.manager.lock
+*.log
+*.zip
+*.tar
+*.tar.gz
+*.jsonl
+*.p12
+*.pfx
+.npmrc
+.netrc
+.pypirc
+.ssh/
