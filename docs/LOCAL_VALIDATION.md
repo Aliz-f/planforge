@@ -3,7 +3,7 @@
 > **Current frontend direction (ADR-061, #104):** owner approved the [Figma redesign](https://www.figma.com/design/1S8Q8q1ivYX6TQUTZ0x01y). [PHASE_04_WEB.md](PHASE_04_WEB.md) is the active migration plan; Streamlit is retired in WEB.5F; historical code remains in retained Git commits. Existing native backend and data contracts remain. WEB.1–4 provide integrated local API and React frontend; WEB.5 accepted compiled serving, dashboard and offline browser acceptance. Owner real-provider acceptance was verified at 86904d7; final cutover CI/integration passed on PR #117; see [pre-Docker audit](PRE_DOCKER_AUDIT.md).
 
 
-Phases 01–04 functional acceptance is complete; no need to rerun successful samples solely for evidence. The dated Phase 04 legacy validation sections below are historical, not runnable procedures in the current React-only checkout. Current native UI launch is documented in README; Phase 05 acceptance evidence and deferred owner readback in [PHASE_05.md](PHASE_05.md). Historical commands, intermediate failures and earlier acceptance steps remain in the [immutable pre-audit validation log](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/LOCAL_VALIDATION.md).
+Phases 01–04 functional acceptance is complete; no need to rerun successful samples solely for evidence. The dated Phase 04 legacy validation sections below are historical, not runnable procedures in the current React-only checkout. Current native UI launch is documented in README; Phase 05 acceptance evidence and completed owner readback in [PHASE_05.md](PHASE_05.md). Historical commands, intermediate failures and earlier acceptance steps remain in the [immutable pre-audit validation log](https://github.com/Aliz-f/planforge/blob/79f760f91dd2f8238125bbe097e01e5b3a5928fd/docs/LOCAL_VALIDATION.md).
 
 ## Reproduce the locked baseline
 
@@ -22,7 +22,7 @@ No VPN/LLM credentials are needed for offline tests; native SDK integration test
 
 ## Provider compatibility and real workflows
 
-Set LEHMUS_API_KEY locally in .env (never commit it), use Chat Completions, connect campus/VPN. Normal selected-mode smoke remains #3 / Phase 06; prior comparative diagnostic passed native Chat Completions but not Responses.
+Set LEHMUS_API_KEY locally in .env (never commit it), use Chat Completions, connect campus/VPN. Normal selected-mode smoke #3 passed on replacement jwwqblcgkizlhxjjbkcp (ADR-082); prior comparative diagnostic on historical model passed native Chat Completions but not Responses. Phase 06 E01/E02 managed attempts timed out; do not repeat them or accepted smoke solely for evidence. See PHASE_06_METRICS.md.
 
 ```bash
 uv run --locked python -m scripts.smoke_test
@@ -61,7 +61,7 @@ Use synthetic answers, no credentials. Blank answer/EOF stops; up to two answere
 
 ## Later milestones
 
-Native RAG (#7/#85), MCP/project memory (#8–10) and React/FastAPI WEB.5 (#104/#116) are accepted. Streamlit retired; Docker is in development on #119. Use current README for compiled frontend launch; do not treat historical Streamlit procedures as current. Actual Docker acceptance remains pending. See ROADMAP, CONTRACTS and EVALUATION.
+Native RAG (#7/#85), MCP/project memory (#8–10) and React/FastAPI WEB.5 (#104/#116) are accepted. Streamlit retired; Docker #119 is accepted, including supplementary owner readback. Use current README for compiled frontend launch; do not treat historical Streamlit procedures as current. See ROADMAP, CONTRACTS and EVALUATION.
 
 ## Standalone retrieval (#6)
 
@@ -262,4 +262,9 @@ Run from the feature checkout on Docker Engine 28+ and Compose v2. `docker compo
 
 ## Docker validation (Phase 05)
 
-Use Docker Engine 28+ and Compose v2 with --wait. Normal `bash start.sh` and owner-local `bash start.sh --demo` (see [demo guide](DEMO_SAMPLES.md)) print the actual loopback browser address after readiness. Keep both databases and lease in the dedicated local volume; no down --volumes except isolated CI fixtures. With VPN and no provider key, owner container DNS/TCP/certificate TLSv1.3 passed. Offline CI uses actual native SDK/MCP/RAG/Critic with test-only loopback model responses, graceful/abrupt active-run lifecycle and immutable revision checks. Final code CI passed the post-native-commit SIGKILL test. The additional exact original demo GET-only readback is deferred to the owner's next local session. Run it as documented in DEMO_SAMPLES.md; do not regenerate or disclose raw seed/journals. Exact gate evidence and remaining limits: [PHASE_05.md](PHASE_05.md).
+Use Docker Engine 28+ and Compose v2 with --wait. Normal `bash start.sh` and owner-local `bash start.sh --demo` (see [demo guide](DEMO_SAMPLES.md)) print the actual loopback browser address after readiness. Keep both databases and lease in the dedicated local volume; no down --volumes except isolated CI fixtures. With VPN and no provider key, owner container DNS/TCP/certificate TLSv1.3 passed. Offline CI uses actual native SDK/MCP/RAG/Critic with test-only loopback model responses, graceful/abrupt active-run lifecycle and immutable revision checks. Final code CI passed the post-native-commit SIGKILL test. The additional exact original demo GET-only readback subsequently passed; do not repeat solely for evidence. Do not regenerate or disclose raw seed/journals. Exact gate evidence and remaining limits: [PHASE_05.md](PHASE_05.md).
+
+
+## Phase 06 live gates
+
+[PHASE_06_LIVE.md](PHASE_06_LIVE.md) is a historical reproducibility record, not an instruction to rerun. Normal smoke evidence recorded; E01/E02 stopped after four managed timeouts. Remaining live and independent human evaluation criteria are open in #13; see [metrics](PHASE_06_METRICS.md). No new live inference, sample generation or WEB.5 repeat under the current gate.

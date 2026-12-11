@@ -10,7 +10,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 | 02 | Accepted | RAG knowledge and retrieval | #6/#7/#85 accepted; PR #86, 357 tests, 748 docs/11,942 chunks, 90% Hit@5, native live passed |
 | 03 | #88 consistency audit accepted | MCP + SQLite durable project memory | #8/#9/#10 accepted; PR #95, 428 tests and live revision history |
 | 04 | Accepted | Figma-approved React + FastAPI workspace | WEB.0–5 accepted; PR #117 exact PR/main CI, owner live/restart/save/export/CLI parity; Streamlit retired |
-| 05 | After 04 | Docker and both databases volume | Implementation and automated acceptance passed; PR #119 integration and deferred owner readback tracked separately |
+| 05 | After 04 | Docker and both databases volume | Completed; PR #119 merged and supplementary owner readback passed |
 | 06 | After integration | Operational/security/semantic evaluation | Not started |
 | 07 | After 06 | Report, agent table, submission | Not started |
 
@@ -21,7 +21,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 - [ ] Coordinate teammate access and roles independently of merge.
 - [x] Verify uv lock, locked sync and CI on Python 3.12 (implementation and merged main CI passed).
 - [x] Pass text, native function and nested agent delegation diagnostics (Chat Completions, 2026-12-08).
-- [ ] Separate normal smoke (#3): deferred to Phase 06 (#13), not reported yet.
+- [x] Separate normal smoke (#3): owner reported all three PASS on replacement model jwwqblcgkizlhxjjbkcp; exact local SHA not supplied, default change CI/integration pending (ADR-082).
 ## Phase 01
 See [PHASE_01.md](PHASE_01.md) for precise acceptance.
 - [x] 01.1 Shared schemas and deterministic validation (#16): PR #19 merged, source ancestry/retention verified, CI passed.
@@ -85,11 +85,15 @@ Historical legacy milestones:
 - [x] 05.5 atomic fresh demo bootstrap: owner initialization and existing-workspace reopen passed; supplementary exact original history readback deferred by owner.
 - [x] 05.6 actual native Docker SDK/RAG/Critic/save, active SIGTERM/SIGKILL, committed-write crash, dotenv, launcher and VPN DNS/TLS passed.
 - [x] 05.7 final repository consistency audit and handover prepared; exact code CI passed. Standard merge/main CI/issue closure recorded in PR #119/#12, not presumed here. See [PHASE_05.md](PHASE_05.md).
-- [ ] Supplementary owner-local exact 19-snapshot/35-journal readback (deferred to owner's next local session; no new generation).
+- [x] Supplementary owner-local exact 19-snapshot/35-journal readback passed; no new generation.
 ## Phase 06
-- [ ] Offline/live functional, operational and safety tests; verify actual journal completeness, missing usage, redaction, cancellation, retries, limits, restart, UI and semantic Critic evaluation; record actual results.
-- [ ] Record separate normal provider smoke (#3) and difficult-scope live check; verify advanced planning live scenarios and integrated features. Do not rerun successful core sample solely to record evidence.
-- [ ] Confirm requirements and evaluation plan; freeze features.
+
+See [PHASE_06.md](PHASE_06.md) for staged gates 06.0–06.6; 06.0 documentation, 06.1 proposed cases/rubric, 06.2 coverage/regressions and 06.3 live runbook prepared; initial CI passed; selected replacement native smoke passed; default-update CI passed; E02 three timeout failures, semantic result inconclusive; owner reference confirmation pending. 06.4 offline retrieval and historical semantic review candidate started; curated benchmark measured and reproduced, E01 control failed provider timeout, live comparison blocked, historical documentary Critic/revision consolidation prepared, human labels pending; 06.5 metrics/remediation documented; 06.6 owner-directed partial integration candidate pending exact CI and merge verification; #13 unresolved.
+- [x] Offline functional, operational and safety tests; historical native/persistence/UI evidence and current retrieval benchmark recorded (see limitations).
+- [x] Owner normal native provider smoke (#3) recorded; successful three-stage smoke on three models.
+- [ ] Difficult-scope semantic outcome, fresh live automatic scope optimization, matched Critic study and independent human labels (#13); stop rule active, no further runs under current gate.
+- [x] Requirements/metrics traceability and proposed evaluation plan documented; no new feature expansion in final integration.
+- [ ] Exact final candidate and merged-main CI, retained branch, acceptance disposition.
 ## Phase 07
 - [ ] README setup, sample data, dependency versions, final clean run.
 - [ ] Fill report and PPTX, actual AI declaration; each student writes reflection without AI.

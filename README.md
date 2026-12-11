@@ -2,7 +2,7 @@
 
 A local agentic software project planning system. It turns a natural-language request and explicit effort capacity into requirements, an architecture comparison, a dependency-aware development roadmap and a reviewed or explicitly incomplete result.
 
-**Current milestone:** Phases 00–04 functionally accepted; WEB.0–5 are integrated on main through PR #117. WEB.5 (#116) adds compiled same-origin serving, browser/security checks, consolidated dashboard and pre-Docker integration corrections. Owner real-provider acceptance and React-only cutover are accepted in PR #117; exact PR and merged-main CI passed. Phase 05 (#12) implementation and final automated acceptance passed; PR #119 is the integration vehicle. See [Phase 05 evidence and handover](docs/PHASE_05.md). The owner will perform the supplementary exact demo history readback in their next local session. The private seed is not distributed; Phase 06 evaluation and Phase 07 release remain separate. See [current status](docs/STATUS.md), [verification](docs/VERIFICATION.md), [pre-Docker audit](docs/PRE_DOCKER_AUDIT.md) and [WEB.5 acceptance](docs/WEB5_ACCEPTANCE.md).
+**Current milestone:** Phases 00–05 functionally accepted; Phase 06 (#13, #3) evaluation has measured offline/historical results; current managed live evaluation stopped after four provider timeouts. Final partial integration is subject to exact CI; #13 live/human criteria remain unresolved. See [Phase 06](docs/PHASE_06.md), [status](docs/STATUS.md) and [verification](docs/VERIFICATION.md). Phase 05 PR #119 merged and supplementary owner readback passed; seed remains private.
 
 ## Implemented capabilities
 
@@ -95,7 +95,7 @@ Create explicitly, plan with a selected project, and inspect revision history. T
     uv run --locked python -m planforge.cli --project example --sample --critic --save
     uv run --locked --offline python -m planforge.cli --project-show example --revision 1
 
-Use an unused ID, review before approval, and check persistence status independently of planning status. No automatic replay. Continuation is additive; prior requirements, decisions and existing architecture selection/stack are protected. Selected-project interactive clarification and automatic workflow recovery are not supported. See [live validation](docs/LOCAL_VALIDATION.md); actual live continuation and immutable history verified; broader evaluation remains Phase 06.
+Use an unused ID, review before approval, and check persistence status independently of planning status. No automatic replay. Continuation is additive; prior requirements, decisions and existing architecture selection/stack are protected. Selected-project interactive clarification and automatic workflow recovery are not supported. See [live validation](docs/LOCAL_VALIDATION.md); actual live continuation and immutable history verified; broader semantic evaluation remains partial (see Phase 06 metrics).
 
 ## Interactive application (React + FastAPI)
 
@@ -125,7 +125,7 @@ uv run --locked python -m planforge.api --serve-ui
 
 Open http://127.0.0.1:8501 (or the configured PLANFORGE_UI_PORT). One local service serves both the compiled frontend and API; no Vite server required. Missing build fails before starting the owner. Restart after rebuilding. Without --serve-ui the launcher remains API-only for development. Do not run two managers on the same journal. See ADR-070, ADR-080 and WEB5_ACCEPTANCE.md for owner acceptance and the cutover evidence.
 
-To inspect the real five-project demo seed without new model calls, use the owner-reviewed local seed installer described in [DEMO_SAMPLES.md](docs/DEMO_SAMPLES.md). Generated seed files are not tracked or automatically distributed yet; Docker and release redistribution are Phase 05 tasks.
+To inspect the real five-project demo seed without new model calls, use the owner-reviewed local seed installer described in [DEMO_SAMPLES.md](docs/DEMO_SAMPLES.md). Generated seed files are not tracked or automatically distributed yet; Docker initialization is accepted; redistribution review is Phase 07 (#15).
 
 ### Docker Compose
 

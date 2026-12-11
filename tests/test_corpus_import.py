@@ -13,7 +13,7 @@ from planforge.rag import KnowledgeRetriever, KnowledgeCorpusError, _counts, _ve
 from scripts.import_knowledge import (ImportFailure, blob_id, import_corpus, normalize,
                                       read_manifest, source_id, validate_manifest, verify_import,
                                       verified, _NoRedirect, pinned_url)
-from scripts.evaluate_retrieval import evaluate
+from scripts.evaluate_retrieval import evaluate, run, run_curated, BENCHMARK
 from test_rag import document
 
 
@@ -224,3 +224,71 @@ class CorpusImportTests(unittest.TestCase):
         self.assertEqual(index.document_id_for_chunk("prefix-other-usage"),"prefix-other")
         self.assertIsNone(index.document_id_for_chunk("missing"))
         self.assertEqual(result["negative_results"][0]["results"][0]["id"],"prefix-other-usage")
+
+    def test_curated_benchmark_excludes_imported_without_verification(self):
+        self.install()
+        dataset = {"cases": [
+            {"id":"q1","query":"resource ownership authorization","curated":[],
+             "upstream":[{"collection":"owasp","path":"cheatsheets/Auth.md"}]},
+            {"id":"q2","query":"sqlite transaction database","curated":["alpha"],"upstream":[]}
+        ],"negative_queries":["qzxvqq"]}
+        report = run_curated(self.root,dataset,5)
+        self.assertEqual(report["mode"],"curated_only")
+        self.assertEqual(report["baseline"]["statistics"]["documents"],1)
+        self.assertEqual(report["baseline"]["anchor_hit_rate"],.5)
+        self.assertEqual(report["curated_anchor_subset"]["cases"],1)
+        self.assertEqual(report["curated_anchor_subset"]["anchor_hit_rate"],1)
+        self.assertNotIn("expanded",report)
+        dataset["cases"] = dataset["cases"][:1]
+        subset = run_curated(self.root,dataset,5)["curated_anchor_subset"]
+        self.assertEqual(subset["cases"],0)
+        self.assertIsNone(subset["anchor_hit_rate"])
+        self.assertIsNone(subset["anchor_mrr"])
+
+    def test_phase06_tracked_curated_benchmark(self):
+        raw = BENCHMARK.read_bytes()
+        dataset = json.loads(raw)
+        for k in (3,5):
+            with self.subTest(top_k=k):
+                report = run_curated(ROOT/"knowledge_base",dataset,k)
+                baseline = report["baseline"]
+                subset = report["curated_anchor_subset"]
+                self.assertEqual(baseline["statistics"]["documents"],15)
+                self.assertEqual(baseline["cases"],40)
+                # Freeze the observed baseline against accidental metric or
+                # ranking regressions; intentional dataset changes need review.
+                self.assertEqual(sum(row["hit"] for row in baseline["rows"]),15)
+                self.assertEqual(baseline["anchor_hit_rate"],.375)
+                self.assertAlmostEqual(baseline["anchor_mrr"],.3625)
+                self.assertEqual(len(baseline["negative_results"]),4)
+                self.assertTrue(all(row["returned_count"]==0 for row in baseline["negative_results"]))
+                self.assertEqual(subset["cases"],17)
+                self.assertEqual(subset["anchor_hits"],15)
+                self.assertAlmostEqual(subset["anchor_hit_rate"],15/17)
+                self.assertAlmostEqual(subset["anchor_mrr"],14.5/17)
+                self.assertTrue(all(len(row["results"])<=k for row in baseline["rows"]))
+                print("PHASE06_CURATED " + json.dumps({
+                    "dataset_sha256":hashlib.sha256(raw).hexdigest(),
+                    "top_k":k,"statistics":baseline["statistics"],
+                    "cases":baseline["cases"],"anchor_hits":sum(row["hit"] for row in baseline["rows"]),
+                    "anchor_hit_rate":baseline["anchor_hit_rate"],"anchor_mrr":baseline["anchor_mrr"],
+                    "query_p50_ms":baseline["query_p50_ms"],"query_p95_ms":baseline["query_p95_ms"],
+                    "index_build_seconds":baseline["index_build_seconds"],
+                    "curated_anchor_subset":subset,
+                    "missed_ids":[row["id"] for row in baseline["rows"] if not row["hit"]],
+                    "negative_results":baseline["negative_results"],
+                },sort_keys=True,allow_nan=False),flush=True)
+
+    def test_benchmark_rejects_empty_or_duplicate_case_ids(self):
+        index = KnowledgeRetriever.from_directory(self.root)
+        case = {"id":"q1","query":"sqlite transaction","curated":["alpha"],"upstream":[]}
+        for cases in ([], [case, case]):
+            with self.subTest(cases=len(cases)), self.assertRaisesRegex(ValueError,"unique case IDs"):
+                evaluate(index,{"cases":cases,"negative_queries":[]},5)
+
+    def test_curated_benchmark_refuses_missing_labelled_document(self):
+        dataset = {"cases":[{"id":"q1","query":"sqlite","curated":["missing"],"upstream":[]}],
+                   "negative_queries":[]}
+        for benchmark in (run_curated, run):
+            with self.subTest(mode=benchmark.__name__), self.assertRaisesRegex(ValueError,"curated anchor missing"):
+                benchmark(self.root,dataset,5)

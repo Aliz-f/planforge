@@ -224,6 +224,12 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(data["run"]["summary"]["metrics"]["specialist_artifact_rejections"],2)
         self.assertEqual(data["run"]["summary"]["metrics"]["agent_errors"],0)
         self.assertEqual(gateway.requests["critic"],3)
+        failures = [e for e in data["events"] if e["kind"]=="tool_end"
+                    and e["status"]=="error"
+                    and e["payload"].get("tool_name")=="consult_critic"]
+        self.assertEqual(len(failures),2)
+        self.assertTrue(all(e["payload"].get("reason_code")=="invalid_critic_output"
+                            for e in failures))
 
     def test_active_run_query_and_cursor_before_terminal(self):
         # Actual stored events are readable while the provider turn is pending.

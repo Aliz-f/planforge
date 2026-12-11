@@ -112,3 +112,29 @@ No actual live model quality or latency measurements from these synthetic fixtur
 
 ## Phase 02 follow-up evaluation cases (#13)
 Retain the fixed 40-query anchor dataset and original measured 90% Hit@5/.750833 MRR (748 docs/11,942 chunks). For future runs use exact document identity and record negative result IDs/URLs/scores (ADR-052). Investigate Q06/Q08/Q10/Q34 and the unrelated chocolate-cake hit without modifying labels to hide misses. Test independent topic queries versus combined queries, source entailment (token verification versus ownership; restart versus health check), and planning-only retrieval instructions not becoming deferred product requirements. Review health endpoint implementation and dependency ordering. Distinguish genuine retrieved source membership, relevance and semantic support; native functional acceptance is not semantic proof. The revised prompt guidance is unmeasured on campus; evaluate it with normal #13 scenarios instead of claiming a fix solely from prompts.
+
+
+## Phase 05 final reconciliation / Phase 06 baseline (2026-12-11)
+
+Phase 05 is complete: PR #119 merged at `0f88915f33fc4beebf31154147ac0f698adaf6e9`, source `5b3ca9f438b747643faf015750299d0695f055c0` retained, identical tree, exact PR and main CI passed, #12 closed completed. On 2026-12-11 the owner reported successful supplementary GET-only readback: 5 projects, 19 immutable snapshots, 35 journals, no historical save authority, zero provider calls, source unchanged, matching manifest pin. [PR evidence](https://github.com/Aliz-f/planforge/pull/119#issuecomment-7614220578), [issue evidence](https://github.com/Aliz-f/planforge/issues/12#issuecomment-7614221483). Earlier deferred statements are historical. No redistribution clearance.
+
+See [PHASE_06.md](PHASE_06.md) for current evaluation gates. No new provider execution or raw private data access.
+
+## Phase 06 staged evaluation
+
+See [cases and rubric](EVALUATION_CASES.md), [integration/security coverage](PHASE_06_SECURITY.md) and [owner live runbook](PHASE_06_LIVE.md). New cases/metrics are proposed, human labels and real runs pending. Do not treat functional CI as semantic scores.
+
+
+E02 managed live evaluation: 0/3 accepted plans; two baseline attempts and one extended diagnostic all provider timeouts. Semantic result inconclusive, not a feasibility verdict. See [actual records](PHASE_06.md#e02-actual-managed-attempts--2026-12-11). No additional E02 without reviewed justification.
+
+
+Phase 06.4 starts with [historical and retrieval review](PHASE_06_SEMANTIC.md). The new curated-only command keeps all 40 anchor cases and separately reports the pre-existing curated-anchor subset, at k=3 and k=5. No new import, label change or inference. Actual owner and exact CI metrics match at k=3/5: 37.5% overall, 88.24% eligible anchors, MRR .3625/.852941; no results on four negatives. Historical expanded measurements remain separate; see PHASE_06_SEMANTIC.md.
+
+
+E01 feasible control also failed with provider_attempt_timeout (86.30s shell wall, 40h capacity, baseline 180/45 limits, expanded corpus, no accepted output). Four managed live attempts across E01/E02 all failed. Stop further live runs; matched Critic study unavailable and human semantic metrics unmeasured. See PHASE_06_SEMANTIC.md.
+
+
+See [historical Critic and revision consolidation](PHASE_06_HISTORICAL.md). Actual historical revise/re-review observed, with 27→29h and two security findings addressed; residual limitations remain. Historical demo 14/16 accepted final-batch attempts, no matched comparison or independent human quality score. Current paired experiment 0 complete pairs; 1 attempted timeout, 5 unattempted. Do not infer semantic recall/precision from anchor metrics or Critic findings.
+
+
+[Phase 06.5 metrics and remediation](PHASE_06_METRICS.md) records measured cohorts/denominators, course/functional requirements, remaining limitations and prioritized follow-up. No new live runs or human labels, no runtime changes. #13 remains partial.

@@ -18,7 +18,7 @@ services:
     environment:
       LEHMUS_API_KEY: "${LEHMUS_API_KEY:-}"
       LEHMUS_BASE_URL: "${LEHMUS_BASE_URL:-https://api.lehmus-ai.oulu.fi/v1}"
-      LEHMUS_MODEL: "${LEHMUS_MODEL:-azsydsttjnlbfjbgqnwd}"
+      LEHMUS_MODEL: "${LEHMUS_MODEL:-jwwqblcgkizlhxjjbkcp}"
       LEHMUS_API_MODE: "${LEHMUS_API_MODE:-chat_completions}"
       PLANFORGE_RUN_TIMEOUT_SECONDS: "${PLANFORGE_RUN_TIMEOUT_SECONDS:-180}"
       PLANFORGE_MAX_INPUT_CHARS: "${PLANFORGE_MAX_INPUT_CHARS:-8000}"
