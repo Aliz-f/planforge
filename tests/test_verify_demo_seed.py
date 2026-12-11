@@ -1,5 +1,6 @@
 """Offline seed verifier regressions; no fabricated production seed."""
 import json
+import sqlite3
 from pathlib import Path
 import tempfile
 import unittest
@@ -77,7 +78,7 @@ class DemoSeedVerificationTests(unittest.TestCase):
             self.assertFalse(result["redistribution_approved"])
             self.assertEqual(result["database_sha256"], manifest["sha256"])
             checked_sources(source, manifest)
-            with self.assertRaises(sqlite_error_types()):
+            with self.assertRaises((sqlite3.DatabaseError, AcceptanceError)):
                 verify_seed(source)
 
     def test_raw_credential_scan_rejects_literal_and_pattern(self):
@@ -109,7 +110,53 @@ class DemoSeedVerificationTests(unittest.TestCase):
             with self.assertRaises(AcceptanceError):
                 verify_recorded_plan({}, planning, {}, evidence, model="test")
 
-
-def sqlite_error_types():
-    import sqlite3
-    return (sqlite3.DatabaseError, AcceptanceError)
+    def test_exact_recorded_acceptance_rejects_changed_plan_and_missing_consent(self):
+        # Minimal test-only evidence shapes exercise the real existing
+        # verify_saved predicate; these are not provider execution evidence.
+        from scripts.web5_owner_acceptance import FIELDS
+        rid, sid, pid = "plan-test", "save-test", "project-test"
+        def journal(run_id, snapshot, parent, events):
+            return {"run": {"run_id": run_id, "project_id": pid,
+                            "parent_run_id": parent, "settings_snapshot": snapshot,
+                            "state": "completed", "outcome": "complete",
+                            "capture_mode": "detailed", "journal_status": "complete"},
+                    "events": [{**e, "seq": i, "run_id": run_id}
+                               for i, e in enumerate(events + [{"kind": "run_end", "status": "ok"}], 1)]}
+        def tool(name):
+            return {"kind": "tool_end", "status": "ok",
+                    "payload": {"tool_name": name, "dispatched": True}}
+        record = {"id": pid, "run_id": rid, "revision": 1, "capacity_hours": 35,
+                  **{field: [] for field in FIELDS}}
+        live = {**{field: record[field] for field in FIELDS},
+                "status": "complete", "project_id": pid, "base_revision": 0,
+                "validation": {"valid": True, "capacity_hours": 35},
+                "critic_requested": True, "critic_review": {"verdict": "approve"}}
+        planning = journal(rid, {"provider": "lehmus", "model": "test",
+                                "critic_enabled": True}, None,
+                           [tool(n) for n in ("get_project", "consult_architect", "consult_planner",
+                                             "check_candidate", "consult_critic")] +
+                           [{"kind": "provider_attempt_end", "status": "ok",
+                             "payload": {"http_status": 200}}])
+        planning["run"]["summary"] = {"result_artifact_id": "result"}
+        planning["artifacts"] = [{"artifact_id": "result", "kind": "plan_result",
+                                  "redactions": 0, "omissions": 0,
+                                  "validation_status": "accepted", "payload": live}]
+        saving = journal(sid, {"operation": "save_project_plan", "accepted_run_id": rid,
+                               "expected_revision": 0}, rid,
+                         [{"kind": "feedback", "actor": "user", "status": "accepted",
+                           "payload": {"stage": "project_consent", "approved": True}},
+                          tool("save_project_plan"),
+                          {"kind": "tool_result", "status": "ok",
+                           "payload": {"protocol": "mcp_stdio", "tool_name": "save_project_plan"}},
+                          {"kind": "feedback", "actor": "system", "status": "ok",
+                           "payload": {"stage": "project_operation_outcome", "status": "committed",
+                                       "revision": 1}}])
+        evidence = {"planning_run_id": rid, "save_run_id": sid, "revision": 1,
+                    "planning_events": len(planning["events"]), "save_events": len(saving["events"]),
+                    "knowledge_source_count": 0, "critic_approved": True, "native_rag_observed": False}
+        self.assertEqual(verify_recorded_plan(record, planning, saving, evidence, model="test"), evidence)
+        with self.assertRaises(AcceptanceError):
+            verify_recorded_plan({**record, "tasks": ["changed"]}, planning, saving, evidence, model="test")
+        saving["events"][0]["payload"]["approved"] = False
+        with self.assertRaises(AcceptanceError):
+            verify_recorded_plan(record, planning, saving, evidence, model="test")

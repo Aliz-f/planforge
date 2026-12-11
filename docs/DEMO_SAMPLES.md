@@ -39,7 +39,7 @@ uv run --locked python -m scripts.generate_demo_samples --install-seed data/demo
 
 The installer validates the checksum manifest, copies only the two exact expected database files into a newly allocated isolated directory, checks project/revision counts, immutable snapshot digests and retained linked evidence, and prints the launch command. No provider or API credential required for installation itself. Never install an untrusted seed or copy into an existing live workspace. Existing receipt authority is not restored from historical records.
 
-Phase 05 is not yet implemented. Its owner-reviewed demo startup should use these real seed files (or an explicitly mounted seed), initialize **only a fresh demo volume** once, set the existing DB path variables to the initialized directory, and never overwrite a populated volume, run generation on every startup, or include credentials/private journals in image layers. A normal empty workspace must remain available. Existing retention policies may remove aged diagnostic records, so verify demo journal retention at release/startup without rewriting recorded timestamps. Final Docker integration and redistribution review remain pending. Generated data are ignored by Git and Docker build context by existing rules; no files are added to the image automatically.
+Historical handoff: Phase 05 Docker/Compose is now implemented and CI-verified on draft #119; demo bootstrap remains pending. Its owner-reviewed demo startup should use these real seed files (or an explicitly mounted seed), initialize **only a fresh demo volume** once, set the existing DB path variables to the initialized directory, and never overwrite a populated volume, run generation on every startup, or include credentials/private journals in image layers. A normal empty workspace must remain available. Existing retention policies may remove aged diagnostic records, so verify demo journal retention at release/startup without rewriting recorded timestamps. Final Docker integration and redistribution review remain pending. Generated data are ignored by Git and Docker build context by existing rules; no files are added to the image automatically.
 
 ## Verification boundary
 
@@ -67,3 +67,19 @@ Second owner archive: four successfully saved plans (Task Manager revisions 1–
 ### Owner generation result (2026-12-11)
 
 Owner supplied completed review(3).zip: all five projects at 0/2/3/4/5, 14 Critic-approved accepted plans, all 19 snapshot hashes and exact recorded-plan artifacts independently verified, 10 additive transitions, restart/seed copy validation reported passed. 16 planning attempts in final batch, one provider timeout and one incomplete. No raw seed databases reviewed here or committed. Owner browser acceptance now independently passed on dedicated WEB.5 workspace; keep actual portable seed local for redistribution review and offline installation/retention verification in Phase 05. Do not regenerate.
+
+## Phase 05.4 — Verify the existing completed seed (candidate)
+
+Do **not** run generation again. Stop any application accessing the original backup pair, switch to the feature branch and use the existing locked environment. The strengthened verifier searches completed manifests, not timestamps:
+
+```bash
+uv run --locked --offline python -m scripts.verify_demo_seed
+````
+
+If multiple completed manifests exist, the command lists them and refuses automatic selection. Use the actual original directory from that list:
+
+```bash
+uv run --locked --offline python -m scripts.verify_demo_seed --seed data/demo-samples-XXXX/seed
+````
+
+For an additional scan for the locally configured Lehmus key, add `--check-configured-key` (loads existing local Settings, no calls, never prints key). No key/VPN needed for the default verification. The verifier reads source files, checks hashes and SQLite sidecars, makes temporary private copies, checks integrity and exact recorded evidence including 14 Critic approvals and native consent/commits, 19 immutable snapshots and 35 expected journals, then rechecks original file hashes. It prints only local path, aggregate counts, hash identities and retention usage/age, not journal contents. The existing installer alone is not the final stronger verification gate. A pass establishes recorded-evidence consistency, not independent proof of authenticity, full secret detection or permission to redistribute. Raw-byte pattern checks may produce false positives and cannot find every unknown secret; inspect locally rather than editing the source or relaxing checks. Review provider/course data redistribution terms and actual private journal content with the owner, including residual DB bytes. Keep original backup intact and private. Share only inspected safe summary output; no raw SQLite, private journal or credentials. Demo volume initialization and independently reviewed manifest pin are 05.5 work. If the verifier fails, retain original data and diagnose privately; never regenerate or rewrite evidence to pass.
