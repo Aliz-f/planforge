@@ -140,11 +140,11 @@ docker compose -p planforge -f compose.yml stop
 LEHMUS_API_KEY= bash start.sh --demo
 ~~~
 
-Demo preparation needs host Python 3.11+ and Linux `setfacl` (the `acl` package for the usual rootful Docker UID mapping). It automatically chooses a previously prepared explicit seed, a verified local cache, the original archive at `data/planforge-demo-seed.tar.gz`, or the pinned GitHub Release asset `demo-samples-v1`. The two assets are attached to a draft release; automatic retrieval by readers requires publication of the reviewed release. For a private repository, the download can use an authenticated GitHub CLI (`gh`) if public HTTPS access fails.
+Demo preparation needs host Python 3.11+ and Linux `setfacl` (the `acl` package for the usual rootful Docker UID mapping). It automatically chooses a previously prepared explicit seed, a verified local cache, the original archive at `data/planforge-demo-seed.tar.gz`, or the pinned GitHub Release asset `demo-samples-v1`. The exact archive and checksum are available to authorized readers in the [demo-samples-v1 release](https://github.com/Aliz-f/planforge/releases/tag/demo-samples-v1). While the repository is private, authenticate GitHub CLI (`gh auth login`) for automatic retrieval if public HTTPS access fails.
 
 The launcher verifies the pinned archive and manifest SHA-256 values, extracts exactly three regular files, checks both database hashes and prepares a private read-only mount. The container independently verifies the seed before initializing a new demo volume. Later launches reuse the cache and existing volume. There is no model call or regeneration.
 
-The archive is intentionally not tracked in Git or baked into Docker. Until the release is published, place your authorized exact archive in `data/planforge-demo-seed.tar.gz` and use the same command. An existing `PLANFORGE_DEMO_SEED` environment or literal .env path remains supported. See [sample guide](docs/DEMO_SAMPLES.md) for permissions, [release guide](docs/PUBLIC_RELEASE.md) for the upload and privacy review.
+The archive is intentionally not tracked in Git or baked into Docker. For offline use, place your authorized exact archive in `data/planforge-demo-seed.tar.gz` and use the same command. An existing `PLANFORGE_DEMO_SEED` environment or literal .env path remains supported. See [sample guide](docs/DEMO_SAMPLES.md) for permissions, [release guide](docs/PUBLIC_RELEASE.md) for the upload and privacy review.
 
 Omit the empty key override only if you intend to run new live planning with a valid local key and university network/VPN.
 
@@ -601,9 +601,11 @@ Each serves a different purpose. A journal is not an accepted plan, and a techni
 
 | Measurement | Observed result |
 |---|---:|
-| Python regression suite | 541 passed on the verified pre-release candidate ([CI](https://github.com/Aliz-f/planforge/actions/runs/48796799819)); original integrated baseline: 533 |
+| Python regression suite | 545 passed on the verified software baseline ([CI](https://github.com/Aliz-f/planforge/actions/runs/48799275904)) |
 | Frontend unit tests | 67 passed |
-| Exact implementation PR and main CI | Four workflows passed on each |
+| Exact implementation PR and main CI | Four workflows passed on each ([verification](docs/EVALUATION.md#8-pre-release-repository-verification)) |
+| Clean source ZIP | 309 tracked files; locked installation, CLI and schema checks passed |
+| Owner-reported fresh demo readback | 5 projects, 19 snapshots, 35 journals; no provider calls, unchanged seed |
 | Bundled retrieval corpus | 15 documents / 45 chunks |
 | Overall bundled anchor Hit@3 and Hit@5 | 15/40 (37.5%) |
 | Bundled queries with labelled reference present | 15/17 hits (88.24%) |
@@ -613,7 +615,7 @@ Each serves a different purpose. A journal is not an accepted plan, and a techni
 | Historical immutable project snapshots | 19 |
 | Recent managed replacement-model attempts | 0/4 accepted; provider timeouts |
 
-These measurements have different denominators, configurations and dates. The expanded corpus result is historical; the bundled benchmark was reproduced locally and in CI. The recent timeout experiments do not establish the model's quality of the proposed plan. Independent human scoring and a matched Critic comparison remain unmeasured. Read [evaluation evidence and limitations](docs/EVALUATION.md) for exact run links, latency, MRR and scope.
+These measurements have different denominators, configurations and dates. The expanded corpus result is historical; the bundled benchmark was reproduced locally and in CI. The recent timeout experiments do not establish the quality of the model's proposed plans. Independent human scoring and a matched Critic comparison remain unmeasured. Read [evaluation evidence and limitations](docs/EVALUATION.md) for exact run links, latency, MRR and scope.
 
 <a name="section-8-1"></a>
 
@@ -692,4 +694,4 @@ Local-only scope: PlanForge is not a public multi-user service, production authe
 
 ## 11. Public source and release
 
-The project is designed for public source distribution and local execution. Public visibility does not grant remote service access or a project license. A license and the complete Git/GitHub history, third-party notices, Figma assets and demo seed require owner review before publication. The sample release is staged as a draft; no public visibility change or publication is claimed here. See [public release checklist](docs/PUBLIC_RELEASE.md) for the exact packaging, draft release and reader workflows. The original private demo is not a tracked database or a Docker image layer.
+The project is designed for public source distribution and local execution. Public visibility does not grant remote service access or a project license. A license and the complete Git/GitHub history, third-party notices, Figma assets and demo seed require owner review before publication. The sample archive is published within the private repository; the application release is tracked separately. See [GitHub Releases](https://github.com/Aliz-f/planforge/releases) for current availability and [public release checklist](docs/PUBLIC_RELEASE.md) for publication and reader workflows. The dated [evaluation record](docs/EVALUATION.md#8-pre-release-repository-verification) distinguishes verified source, owner-reported acceptance and unresolved privacy review. The original private demo is not a tracked database or a Docker image layer.

@@ -67,11 +67,13 @@ printf '%s  %s\n' 856566a852b988a8043caf9d1c102de91bd948338331fb81b960396c8abbb3
 
 If a check fails, stop; do not replace the pinned digest or disable validation.
 
-## 4. Finalize the existing draft release
+## 4. Finalize the software release
 
-The release `demo-samples-v1` already contains both original assets. Do not create a duplicate release or re-compress/re-upload the sample archive. GitHub reports its SHA-256 matches the launcher's pin. The archive is not committed to source.
+The fixed sample release [demo-samples-v1](https://github.com/Aliz-f/planforge/releases/tag/demo-samples-v1) is already published within the private repository. Its tag resolves to the verified software commit `7b20ee88964dbe4bafce1080f85d495c1a395b26`. Both asset digests match the original archive and checksum. Do not move the sample tag, duplicate the release, or change its pinned bytes.
 
-After PR #122 has been merged and all four exact merged-main workflows pass, obtain the verified source commit:
+As of 11 December 2026, the application version `v0.1.0` matches pyproject.toml and already exists as a draft. The application version and fixed sample-data tag are separate: documentation-only changes do not require retagging the sample dataset.
+
+Before publishing the application draft, use the final merged-main commit **after all four exact CI workflows pass**, and inspect the actual release state:
 
 ~~~bash
 git switch main
@@ -79,26 +81,20 @@ git pull --ff-only origin main
 git status --short
 sha=$(git rev-parse HEAD)
 gh release view demo-samples-v1 --repo Aliz-f/planforge
+gh release view v0.1.0 --repo Aliz-f/planforge
 ~~~
 
-Confirm that the working tree is clean, the SHA equals the verified main commit, and the draft assets and digest are still correct. Confirm the tag has not already been published or assigned to an incompatible commit. After the required privacy/redistribution review, edit the existing draft target to that exact SHA. Only then publish it:
+If v0.1.0 is still a draft and the version tag has not already been assigned, set its target to the final verified main SHA in the release editor. Add the application-specific notes and review the exact target before publishing. The sample release should describe the recorded demo dataset rather than the application release. Do not create another draft or attach duplicate databases. If a version is already published, never move its tag; use an authorized new version for subsequent changes.
+
+After the owner approves distribution to the intended audience, the existing draft can be published with:
 
 ~~~bash
-gh release edit demo-samples-v1 --repo Aliz-f/planforge \
-  --target "$sha" --draft=false --latest=false
+# Only for the existing unpublished draft and verified target:
+gh release edit v0.1.0 --repo Aliz-f/planforge \
+  --target "$sha" --draft=false --latest
 ~~~
 
-This publishes the sample release in the repository's current visibility; it does not make the repository public. Do not execute it until the owner clears the sample content for its intended audience. The pinned sample tag is independent from the application version.
-
-For a separate application source release, the current Python package version is 0.1.0. After the exact main gate and any required owner approval, create a draft `v0.1.0` release on that same commit (only if the tag is unused):
-
-~~~bash
-gh release create v0.1.0 --repo Aliz-f/planforge \
-  --target "$sha" --draft --title "PlanForge v0.1.0" \
-  --notes "Local AI planning workspace. See README, evaluation and the optional demo-samples-v1 release."
-~~~
-
-GitHub provides a source ZIP and tarball for a published tag. The application version release need not duplicate the sample assets. The offline CI now checks a clean ZIP of the tracked tree, extracts it into an isolated directory and tests the locked Python installation, CLI entry point and generated schema. Do not claim this gate passed before the actual workflow completes. Final report and agent-table deliverables are separate and have not been prepared here.
+Publishing in the private repository does not change repository visibility. Public distribution still requires the separate review in section 1. GitHub provides a source ZIP and tarball for a published tag. The verified source baseline passed clean 309-file ZIP extraction, locked install, CLI entry point and schema checks. A final version-specific download check is still needed after publication. Final report and agent-table deliverables are separate.
 
 ## 5. Reader workflow after an approved asset is published
 
@@ -118,4 +114,6 @@ A later launch reuses the demo volume; the original sample archive is not modifi
 
 ## 6. Release status
 
-Current state: pinned automatic sample preparation implemented; exact source CI is required for each final candidate. The original archive integrity has been checked; both files are already attached to the private draft `demo-samples-v1` release, and GitHub reports the expected archive digest. The owner confirmed local startup. Sample privacy/licensing approval, project license, public-history review, a fresh remote download test and publication remain outstanding. This guide deliberately does not claim that a public sample asset exists. See [evaluation](EVALUATION.md) for unresolved live/human quality criteria.
+Status checkpoint, 11 December 2026: the original sample archive is published privately at the pinned tag; the application version is staged as a draft. The exact software baseline passed all four main workflows. The owner reported successful fresh demo readback after using a home-directory checkout (5 projects, 19 snapshots, 35 journals; no provider calls and unchanged original seed). The earlier missing bind-source error did not recur; its root cause and actual download transport/cache state were not independently observed. See [issue #15](https://github.com/Aliz-f/planforge/issues/15) for the current release checklist and [evaluation](EVALUATION.md) for evidence and outstanding quality criteria.
+
+Application publication, final release download verification, public-history/privacy and sample redistribution review, owner-approved license and public visibility remain separate tasks. This documentation does not authorize public redistribution or claim a public sample asset exists.

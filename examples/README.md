@@ -15,7 +15,7 @@ Use these examples to learn what PlanForge accepts and returns. They are example
 - [5. Export and inspect history](#section-5)
 - [6. Understand the result](#section-6)
 - [7. Check missing input offline](#section-7)
-- [8. Download reviewed sample assets when published](#section-8)
+- [8. Download recorded sample assets](#section-8)
 
 ---
 
@@ -35,7 +35,7 @@ Use these examples to learn what PlanForge accepts and returns. They are example
 
 ### 1.1. Browse recorded sample projects
 
-For offline browsing of actual historical projects, see [the five recorded sample projects and demo Docker mode](../docs/DEMO_SAMPLES.md). Use bash start.sh --demo to prepare the pinned archive from a local cache/file or the approved GitHub Release once published. The original sample seed is not tracked in the repository. The CLI --sample option below is a new live planning request, not a load of this historical sample workspace.
+For offline browsing of actual historical projects, see [the five recorded sample projects and demo Docker mode](../docs/DEMO_SAMPLES.md). Use bash start.sh --demo to prepare the pinned archive from a local cache/file or the published private GitHub Release (authorized access required). The original sample seed is not tracked in the repository. The CLI --sample option below is a new live planning request, not a load of this historical sample workspace.
 
 ---
 
@@ -148,6 +148,6 @@ Missing explicit capacity yields a controlled incomplete result without a provid
 <a name="section-8"></a>
 <a name="obtain-samples-when-published"></a>
 
-## 8. Download reviewed sample assets when published
+## 8. Download recorded sample assets
 
-The normal checkout works without private data. If a compatible reviewed sample release is later published, follow [public release download](../docs/PUBLIC_RELEASE.md#5-reader-workflow-after-an-approved-asset-is-published) and [demo setup](../docs/DEMO_SAMPLES.md). No downloadable asset is promised until it actually exists.
+The normal checkout works without private data. Authorized readers can use the existing pinned sample release. Follow [release download](../docs/PUBLIC_RELEASE.md#5-reader-workflow-after-an-approved-asset-is-published) and [demo setup](../docs/DEMO_SAMPLES.md); authenticate gh for the private repository. Public redistribution remains subject to review.
