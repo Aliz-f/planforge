@@ -40,7 +40,7 @@ Live checks are separate and require valid provider access; do not fake traces o
 Use plain-language component guides and current product names. Record actual decisions and reasons in the relevant component guide rather than duplicating development logs. Keep private data, keys, raw journals, personal reflections and unreviewed sample archives out of the repository. The historical [development evidence](https://github.com/Aliz-f/planforge/tree/ef15c3154c67ec6fa7553ffe5a5cca5179278779/docs) includes the original AI assistance record needed for accurate course disclosure. Preserve that evidence and record further AI use in PR descriptions; removing the old active log does not remove the requirement for an accurate declaration. Students write their own reflection without AI.
 
 
-Before public visibility or sample asset publication, follow the [public release checklist](docs/PUBLIC_RELEASE.md). A clean tracked tree and passing CI do not establish that all Git history, issues, PRs or Actions logs are suitable for publication. Do not add a license without the authors' approval.
+For ongoing public repository maintenance and any future sample asset publication, follow the [public release checklist](docs/PUBLIC_RELEASE.md). A clean tracked tree and passing CI do not establish that all Git history, issues, PRs or Actions logs are suitable for publication. Do not add a license without the authors' approval.
 
 ## README writing conventions
 
