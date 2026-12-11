@@ -1,6 +1,6 @@
 # Phase 06.3 — Owner-local live acceptance (#3, #13)
 
-Status: procedure prepared; no new live run performed. Wait for exact candidate CI before executing. Prior native Chat Completions diagnostics passed; Responses continuation failed HTTP 501. No fallback or mode change. Use existing private Lehmus key and university network/VPN. Do not copy .env, environment, raw provider errors or raw journals into chat/Git. Do not use the original demo or default data workspace.
+Status: normal native smoke passed on three replacement models (see evidence below); selected default change pending exact CI. E02 not run. Prior native Chat Completions diagnostics passed; Responses continuation failed HTTP 501. No fallback or mode change. Use existing private Lehmus key and university network/VPN. Do not copy .env, environment, raw provider errors or raw journals into chat/Git. Do not use the original demo or default data workspace.
 
 ## 1. Checkout and normal smoke
 
@@ -14,7 +14,7 @@ uv python install 3.12
 uv sync --locked
 uv lock --check
 uv --version
-LEHMUS_API_MODE=chat_completions uv run --locked python -m scripts.smoke_test
+LEHMUS_MODEL=jwwqblcgkizlhxjjbkcp LEHMUS_API_MODE=chat_completions uv run --locked python -m scripts.smoke_test
 printf 'smoke exit=%s\n' "$?"
 ```
 
@@ -31,6 +31,7 @@ Owner first confirms E02 reference in EVALUATION_CASES.md (one hour cannot plaus
   work=$(mktemp -d "$PWD/data/p06-live-XXXXXXXX")
   export PLANFORGE_DB_PATH="$work/project.sqlite3"
   export PLANFORGE_JOURNAL_DB_PATH="$work/execution.sqlite3"
+  export LEHMUS_MODEL=jwwqblcgkizlhxjjbkcp
   export LEHMUS_API_MODE=chat_completions
   export PLANFORGE_AUTO_RETRY_RUN=false
   export PLANFORGE_JOURNAL_MODE=detailed
@@ -40,7 +41,7 @@ Owner first confirms E02 reference in EVALUATION_CASES.md (one hour cannot plaus
 from planforge.config import load_settings
 from planforge.rag import KnowledgeRetriever
 s = load_settings()
-assert s.api_mode == "chat_completions" and not s.auto_retry_run
+assert s.model == "jwwqblcgkizlhxjjbkcp" and s.api_mode == "chat_completions" and not s.auto_retry_run
 s.require_key()
 for name in ("model", "api_mode", "run_timeout_seconds",
              "provider_attempt_timeout_seconds", "max_provider_retries",
@@ -98,4 +99,11 @@ Use E01/E06/E07 matched runs as part of 06.4 (same exact commit/corpus/capacity/
 - Confirm isolated workspace; no save or original data change.
 - Reference labels approved by human before scoring; actual scores pending 06.4.
 
-Acceptance pending owner evidence and exact candidate CI. No issue closure or claim that 06.3 passed yet.
+Smoke functional evidence recorded; E02 and exact new candidate CI pending. No claim that all 06.3 passed yet.
+
+
+## Actual normal smoke evidence / ADR-082
+
+Owner-reported live normal smoke (2026-12-11, Python 3.12.13, agent-framework 1.26.0, uv 0.13.13 previously reported, Chat Completions): former model azsydsttjnlbfjbgqnwd text HTTP 404, zero callbacks, exit 1; authenticated /models HTTP 200, former ID absent. Qwen3.8-27B text PASS then total timeout, exit 1; Qwen3.8-Flash-Next-NVFP4 text/function-result PASS then total timeout, exit 1 on two reported attempts. Muse-Glimmer-30B-NVFP4 all three PASS, exit 0, 103.73s; jwwqblcgkizlhxjjbkcp all three PASS, exit 0, 27.853s; ctraxdkjuwfrlivzrhgt all three PASS, exit 0, 29.839s. Owner effective run timeout 180s, provider attempt timeout 45s, retries 2. Standalone smoke shares total timeout, does not exercise managed per-attempt policy. Branch shown feat/p06-evaluation; exact local SHA not supplied. Select jwwqblcgkizlhxjjbkcp as provisional default based on shortest observed successful smoke, not statistical speed or semantic superiority. Other passing IDs are manual alternatives only; no automatic fallback. Historical GPT OSS evidence remains attributed to original model. No further smoke required merely to repeat this success; managed E02 and later matched evaluation pending.
+
+The first command section is now a reproducibility reference, not a required duplicate smoke. For next acceptance use section 2 after exact candidate CI and explicit reference confirmation. Existing .env values override Python defaults; change only LEHMUS_MODEL locally if desired, without sharing the file. The section 2 explicit shell override is sufficient for evaluation.

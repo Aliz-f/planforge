@@ -25,6 +25,14 @@ class ConfigTests(unittest.TestCase):
     def test_repr_does_not_leak(self):
         self.assertNotIn("example-secret",repr(Settings.from_env({"LEHMUS_API_KEY":"example-secret"})))
 
+    def test_model_default_and_operator_override(self):
+        self.assertEqual(Settings.from_env({}).model, "jwwqblcgkizlhxjjbkcp")
+        for value in ("ctraxdkjuwfrlivzrhgt", "Muse-Glimmer-30B-NVFP4"):
+            with self.subTest(model=value):
+                self.assertEqual(Settings.from_env({"LEHMUS_MODEL":value}).model,value)
+        with self.assertRaises(ValueError):
+            Settings.from_env({"LEHMUS_MODEL":"invalid model"})
+
     def test_api_mode(self):
         self.assertEqual(Settings.from_env({}).api_mode, "chat_completions")
         self.assertEqual(Settings.from_env({"LEHMUS_API_MODE":"responses"}).api_mode, "responses")

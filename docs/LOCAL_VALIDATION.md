@@ -22,7 +22,7 @@ No VPN/LLM credentials are needed for offline tests; native SDK integration test
 
 ## Provider compatibility and real workflows
 
-Set LEHMUS_API_KEY locally in .env (never commit it), use Chat Completions, connect campus/VPN. Normal selected-mode smoke remains #3 / Phase 06; prior comparative diagnostic passed native Chat Completions but not Responses.
+Set LEHMUS_API_KEY locally in .env (never commit it), use Chat Completions, connect campus/VPN. Normal selected-mode smoke #3 passed on replacement jwwqblcgkizlhxjjbkcp (ADR-082); prior comparative diagnostic on historical model passed native Chat Completions but not Responses. Use Phase 06 live runbook for E02, do not repeat accepted smoke solely for evidence.
 
 ```bash
 uv run --locked python -m scripts.smoke_test

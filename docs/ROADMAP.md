@@ -21,7 +21,7 @@ Team of three. Proposed dates only; verify official Moodle deadline (prior plann
 - [ ] Coordinate teammate access and roles independently of merge.
 - [x] Verify uv lock, locked sync and CI on Python 3.12 (implementation and merged main CI passed).
 - [x] Pass text, native function and nested agent delegation diagnostics (Chat Completions, 2026-12-08).
-- [ ] Separate normal smoke (#3): deferred to Phase 06 (#13), not reported yet.
+- [x] Separate normal smoke (#3): owner reported all three PASS on replacement model jwwqblcgkizlhxjjbkcp; exact local SHA not supplied, default change CI/integration pending (ADR-082).
 ## Phase 01
 See [PHASE_01.md](PHASE_01.md) for precise acceptance.
 - [x] 01.1 Shared schemas and deterministic validation (#16): PR #19 merged, source ancestry/retention verified, CI passed.
@@ -88,7 +88,7 @@ Historical legacy milestones:
 - [x] Supplementary owner-local exact 19-snapshot/35-journal readback passed; no new generation.
 ## Phase 06
 
-See [PHASE_06.md](PHASE_06.md) for staged gates 06.0–06.6; 06.0 documentation, 06.1 proposed cases/rubric, 06.2 coverage/regressions and 06.3 live runbook prepared; exact CI, owner reference confirmation and live provider acceptance pending. 06.4–06.6 not implemented.
+See [PHASE_06.md](PHASE_06.md) for staged gates 06.0–06.6; 06.0 documentation, 06.1 proposed cases/rubric, 06.2 coverage/regressions and 06.3 live runbook prepared; initial CI passed; selected replacement native smoke passed; default-update CI, E02 and owner reference confirmation pending. 06.4–06.6 not implemented.
 - [ ] Offline/live functional, operational and safety tests; verify actual journal completeness, missing usage, redaction, cancellation, retries, limits, restart, UI and semantic Critic evaluation; record actual results.
 - [ ] Record separate normal provider smoke (#3) and difficult-scope live check; verify advanced planning live scenarios and integrated features. Do not rerun successful core sample solely to record evidence.
 - [ ] Confirm requirements and evaluation plan; freeze features.

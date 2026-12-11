@@ -85,7 +85,7 @@ class Settings:
             valid_url = False
         if not valid_url:
             raise ValueError("LEHMUS_BASE_URL must be an HTTPS /v1 base URL without credentials")
-        model = e.get("LEHMUS_MODEL", "azsydsttjnlbfjbgqnwd")
+        model = e.get("LEHMUS_MODEL", "jwwqblcgkizlhxjjbkcp")
         if not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", model):
             raise ValueError("LEHMUS_MODEL is invalid")
         api_mode = e.get("LEHMUS_API_MODE", "chat_completions")
