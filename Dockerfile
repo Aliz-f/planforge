@@ -1,0 +1,63 @@
+# Build-only frontend toolchain; the final image receives only dist/.
+FROM node:22.16.0-bookworm-slim AS frontend-build
+WORKDIR /build/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN test "$(node --version)" = v22.16.0 \
+    && test "$(npm --version)" = 10.9.2 \
+    && sha256sum package.json package-lock.json > /tmp/frontend-lock.sha256 \
+    && npm ci --no-audit --no-fund \
+    && sha256sum -c /tmp/frontend-lock.sha256
+COPY docs/openapi.json /build/docs/openapi.json
+COPY frontend/index.html frontend/tsconfig.json frontend/vite.config.ts ./
+COPY frontend/dev/localProxy.ts ./dev/
+COPY frontend/scripts/generate-api.mjs frontend/scripts/verify-production.mjs ./scripts/
+COPY frontend/public/favicon.png ./public/
+COPY frontend/src/ ./src/
+RUN npm run verify:api && npm run typecheck && npm run build \
+    && npm run verify:production && sha256sum -c /tmp/frontend-lock.sha256
+
+# Use the same Python base for dependency installation and runtime. Python
+# patch updates within the documented 3.12 line are allowed; record resolved
+# image digests from the clean CI build before claiming immutable pinning.
+FROM python:3.12-slim-bookworm AS python-base
+FROM python-base AS python-build
+COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /usr/local/bin/uv
+ENV UV_PYTHON_DOWNLOADS=never \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/opt/venv
+WORKDIR /build
+COPY pyproject.toml uv.lock ./
+RUN test "$(uv --version | cut -d ' ' -f 2)" = 0.13.9 \
+    && sha256sum pyproject.toml uv.lock > /tmp/python-lock.sha256 \
+    && uv sync --locked --no-dev --python /usr/local/bin/python3.12 \
+    && sha256sum -c /tmp/python-lock.sha256
+
+# Application source and dependencies are root-owned and readable by the
+# unprivileged runtime. Only data and private temporary/home storage need writes.
+FROM python-base AS runtime
+ENV PATH="/opt/venv/bin:${PATH}" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    HOME=/home/planforge
+RUN groupadd --gid 10001 planforge \
+    && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /home/planforge --shell /usr/sbin/nologin planforge \
+    && install -d -m 0700 -o 10001 -g 10001 /home/planforge /app/data
+WORKDIR /app
+COPY --from=python-build /opt/venv /opt/venv
+COPY planforge/*.py ./planforge/
+COPY planforge/api/*.py ./planforge/api/
+COPY prompts/*.md ./prompts/
+COPY knowledge_base/README.md ./knowledge_base/
+COPY knowledge_base/architecture/*.md ./knowledge_base/architecture/
+COPY knowledge_base/backend/*.md ./knowledge_base/backend/
+COPY knowledge_base/databases/*.md ./knowledge_base/databases/
+COPY knowledge_base/deployment/*.md ./knowledge_base/deployment/
+COPY knowledge_base/reliability/*.md ./knowledge_base/reliability/
+COPY knowledge_base/security/*.md ./knowledge_base/security/
+COPY knowledge_base/testing/*.md ./knowledge_base/testing/
+COPY --from=frontend-build /build/frontend/dist/ ./frontend/dist/
+USER 10001:10001
+EXPOSE 8501
+# Do not publish this port publicly. Compose will restrict host publication
+# to loopback; the explicit listener is not public authentication.
+CMD ["/opt/venv/bin/python", "-m", "planforge.api", "--serve-ui", "--container"]

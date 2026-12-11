@@ -1,0 +1,65 @@
+name: Docker image checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      IMAGE: planforge:ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record Docker engine and resolved base image manifests
+        run: |
+          docker version
+          for image in node:22.16.0-bookworm-slim python:3.12-slim-bookworm ghcr.io/astral-sh/uv:0.13.9; do
+            docker buildx imagetools inspect "$image"
+          done
+      - name: Build from clean checkout with harmless excluded-file probes
+        run: |
+          mkdir -p data knowledge_base/imported
+          for path in .env frontend/.env.local data/private.sqlite3 knowledge_base/imported/private.md planforge/local-secret.txt; do
+            test ! -e "$path"
+            printf '%s\n' PLANFORGE_DOCKER_TEST_SENTINEL > "$path"
+          done
+          docker build --pull --no-cache --progress=plain -t "$IMAGE" .
+          git diff --exit-code -- pyproject.toml uv.lock frontend/package.json frontend/package-lock.json
+      - name: Inspect final image and locked runtime without network
+        run: |
+          test "$(docker image inspect --format '{{.Config.User}}' "$IMAGE")" = 10001:10001
+          docker image inspect --format 'Image ID={{.Id}} Size(bytes)={{.Size}}' "$IMAGE"
+          docker run --rm -i --network none --entrypoint /opt/venv/bin/python "$IMAGE" - < scripts/docker_image_smoke.py
+      - name: Start actual compiled application without key or external network
+        run: |
+          name=planforge-image-ci
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --network none "$IMAGE"
+          docker exec -i "$name" /opt/venv/bin/python - <<'PY'
+          import json
+          import time
+          from urllib.request import urlopen
+
+          base = "http://127.0.0.1:8501"
+          deadline = time.monotonic() + 60
+          while True:
+              try:
+                  with urlopen(base + "/health", timeout=2) as response:
+                      assert json.load(response) == {"ready": True}
+                  break
+              except OSError:
+                  if time.monotonic() >= deadline:
+                      raise
+                  time.sleep(1)
+          with urlopen(base + "/", timeout=5) as response:
+              assert response.status == 200 and b"<html" in response.read().lower()
+          with urlopen(base + "/api/v1/workspace", timeout=5) as response:
+              value = json.load(response)
+              assert value["credential_configured"] is False
+          print("Actual no-key compiled application and health passed inside isolated container.")
+          PY
+          docker stop --time 20 "$name"
