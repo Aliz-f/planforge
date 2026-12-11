@@ -98,9 +98,9 @@ def submit(name, csrf, body):
     return request(name, "/api/v1/runs", body=body, token=csrf, status=202)["run_id"]
 
 
-def plan_body():
+def plan_body(project_id="lifecycle"):
     return {"request": "Test-only selected project planning", "capacity_hours": 10,
-            "critic_enabled": True, "project_id": "lifecycle",
+            "critic_enabled": True, "project_id": project_id,
             "submission_id": uuid.uuid4().hex}
 
 
@@ -155,7 +155,7 @@ def assert_recovered(name, rid, body, expected, snapshot, count, inode):
 
 def main():
     docker("volume", "create", VOLUME)
-    names = [TAG + "-" + suffix for suffix in ("native", "term", "kill", "reopen")]
+    names = [TAG + "-" + suffix for suffix in ("native", "term", "kill", "reopen", "save-crash", "save-reopen")]
     try:
         name = start("native", "complete")
         csrf = token(name)
@@ -205,6 +205,66 @@ def main():
         assert request(reopened, path + "/recorded-result") == recorded
         stop(reopened)
         print("Active SIGTERM cancelled, SIGKILL reconciled as interrupted; no replay, no stale save authority, immutable revision and stable lease retained.", flush=True)
+
+        # A separate project keeps the previous immutable revision unchanged.
+        crash = start("save-crash", "save-crash")
+        csrf = token(crash)
+        created = request(crash, "/api/v1/projects", body={
+            "project_id": "save-crash", "name": "Disposable write interruption",
+            "capture_mode": "detailed"}, token=csrf)
+        assert created["status"] == "committed"
+        body = plan_body("save-crash")
+        rid = submit(crash, csrf, body)
+        crash_path = "/api/v1/runs/" + rid
+
+        def ready_to_save():
+            value = request(crash, crash_path)
+            return value if value["save_available"] and not value["live_pending"] else None
+        accepted = until(ready_to_save, timeout=60)["result"]
+        headers = {"Origin": "http://127.0.0.1:8501", "Content-Type": "application/json",
+                   "X-PlanForge-CSRF": csrf}
+        # Run the actual HTTP consent command concurrently; no retry on lost reply.
+        with subprocess.Popen(["docker", "exec", crash, "/opt/venv/bin/python", "-c", CLIENT,
+                               json.dumps(["POST", crash_path + "/save", {"approved": True}, headers])],
+                              env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as caller:
+            try:
+                until(lambda: docker("exec", crash, "test", "-f", "/tmp/save-committed",
+                                     check=False).returncode == 0)
+                # Independent read-only DB inspection while the native reply is held.
+                committed = json.loads(docker("exec", crash, "/opt/venv/bin/python", "-c",
+                    "import json; from planforge.config import Settings; "
+                    "from planforge.memory import ProjectRepository; "
+                    "print(json.dumps(ProjectRepository.from_settings(Settings.from_env({}),read_only=True).get('save-crash')))").stdout)
+                assert committed["revision"] == 1 and committed["run_id"] == rid
+                assert all(committed[field] == accepted[field] for field in
+                           ("requirements", "assumptions", "architecture", "tasks",
+                            "deferred_requirements", "decisions", "knowledge_sources"))
+                stop(crash, force=True)
+            finally:
+                if caller.poll() is None:
+                    caller.terminate()
+                    caller.wait(timeout=10)
+        after = start("save-reopen")
+        assert lock_inode(after) == inode
+        assert request(after, "/api/v1/projects/save-crash") == committed
+        assert request(after, "/api/v1/projects/save-crash/revisions/0")["run_id"] is None
+        assert request(after, "/api/v1/projects/lifecycle/revisions/1") == snapshot
+        operations = request(after, "/api/v1/runs?project_id=save-crash")
+        assert len(operations) == 3
+        save_rows = [row for row in operations if row["operation"] == "save_project_plan"]
+        assert len(save_rows) == 1 and save_rows[0]["state"] == "interrupted"
+        assert save_rows[0]["parent_run_id"] == rid
+        interrupted = request(after, "/api/v1/runs/" + save_rows[0]["run_id"] + "/export")
+        assert interrupted["events"][-1]["kind"] == "run_end"
+        assert interrupted["run"]["summary"]["reason_code"] == "workspace_restarted"
+        # Journal must not invent a successful response or committed outcome.
+        assert not any(e["kind"] == "tool_result" for e in interrupted["events"])
+        assert not request(after, crash_path)["save_available"]
+        request(after, crash_path + "/save", body={"approved": True}, token=token(after), status=409)
+        assert request(after, "/api/v1/projects/save-crash") == committed
+        assert len(request(after, "/api/v1/runs?project_id=save-crash")) == 3
+        stop(after)
+        print("Real MCP commit before SIGKILL retained exactly once; unsettled journal interrupted, no replay or invented outcome.", flush=True)
     finally:
         for name in names:
             docker("rm", "-f", name, check=False)

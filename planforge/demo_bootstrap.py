@@ -16,7 +16,7 @@ import sys
 from planforge.config import ROOT, load_settings
 from planforge.demo_evidence import AcceptanceError, require
 from planforge.demo_samples import SEED_FILES, sha256_file
-from planforge.demo_seed import checked_sources, read_manifest, verify_seed, unique, regular, MAX_DATABASE
+from planforge.demo_seed import checked_sources, read_manifest, verify_seed, unique, MAX_DATABASE
 from planforge.run_manager import WorkspaceLease
 
 # Identity supplied by the owner after both offline verification runs passed.
