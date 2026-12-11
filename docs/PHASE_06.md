@@ -114,3 +114,8 @@ Four current managed attempts (E02 three, E01 one), including one extended-timeo
 ## 06.4 historical consolidation
 
 [PHASE_06_HISTORICAL.md](PHASE_06_HISTORICAL.md) reconciles historical live Critic revise/re-review, approved plan concerns, exact prior revision evidence, offline control test names and E01–E12 outcome matrix. Historical revise/re-review was observed; fresh replacement-model evidence is absent. 0 complete matched pairs; 1 attempted timeout, 5 not attempted. Human scores remain pending. No new live run, raw seed access, regeneration or runtime change. 06.5 next; #13 partial, keep open.
+
+
+## 06.5 metrics and remediation
+
+[PHASE_06_METRICS.md](PHASE_06_METRICS.md) consolidates measured denominators, C01–C09/FR01–FR22 evidence dispositions, prioritized remediation and explicit 06.6 integration decision. Exact 66a12a2 Python 530/530 (80.511s); current frontend/advisory success, Docker pending at check. No new confirmed runtime defect from limited review, no changes to production code/settings/corpus/seed. #13 partial, owner decision needed before any integration of incomplete acceptance; no closure or silent waiver.

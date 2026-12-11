@@ -135,3 +135,6 @@ E01 feasible control also failed with provider_attempt_timeout (86.30s shell wal
 
 
 See [historical Critic and revision consolidation](PHASE_06_HISTORICAL.md). Actual historical revise/re-review observed, with 27→29h and two security findings addressed; residual limitations remain. Historical demo 14/16 accepted final-batch attempts, no matched comparison or independent human quality score. Current paired experiment 0 complete pairs; 1 attempted timeout, 5 unattempted. Do not infer semantic recall/precision from anchor metrics or Critic findings.
+
+
+[Phase 06.5 metrics and remediation](PHASE_06_METRICS.md) records measured cohorts/denominators, course/functional requirements, remaining limitations and prioritized follow-up. No new live runs or human labels, no runtime changes. #13 remains partial.
